@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { supabase } from '../../../../lib/supabase';
+import { supabase } from '@/lib/supabase';
 import { GoogleGenAI } from '@google/genai';
 
 export const dynamic = 'force-dynamic';
