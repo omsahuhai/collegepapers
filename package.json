@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "check:env": "node scripts/assert-dev-env.mjs",
+    "test:env": "node --test scripts/assert-dev-env.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.13.0",
