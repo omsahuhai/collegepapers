@@ -21,4 +21,9 @@ Thumbs.db
 .agents/
 *.md
 !README.md
+!docs/architecture/**/*.md
+!docs/runbooks/**/*.md
+!docs/decisions/**/*.md
+!docs/PROGRESS.md
+!docs/baseline/dev-schema-catalog.md
 Online Hackathon Themes & Guidelines.docx
