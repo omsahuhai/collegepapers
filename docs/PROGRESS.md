@@ -1,0 +1,19 @@
+# Project Progress Log
+
+A running, append-only log of tasks completed across the project.
+
+| Task ID | Phase | One-line description | Approval level | Outcome (pass/fail/partial) | Date |
+| --- | --- | --- | --- | --- | --- |
+| 0.1 | Phase 0 | Repository and code audit of architecture/database-v2 branch | L1 | pass | 2026-11-26 |
+| 0.2 | Phase 0 | Production database schema baseline catalog (read-only audit) | L1 | pass | 2026-11-26 |
+| 0.3 | Phase 0 | Vercel Preview verification and UI baseline screenshot capture | L4 | pass | 2026-11-26 |
+| 0.4 | Phase 0 | Environment variable audit and configuration mapping | L1 | pass | 2026-11-26 |
+| 0.5 | Phase 0 | Development database schema catalog audit (20 legacy tables) | L1 | pass | 2026-11-26 |
+| 0.6 | Phase 0 | Environment guard script and Preview build path fix | L2 | pass | 2026-11-26 |
+| 1.0 | Phase 1 | Gap analysis of existing v2 schema against requirements and founder decisions | L2 | pass | 2026-11-26 |
+| 1.1 | Phase 1 | Architecture Decision Records (ADR-01 through ADR-08) and Target ERD | L2 | pass | 2026-11-26 |
+| 1.2 | Phase 1 | Authored clean replacement baseline migration series (1-8) and dry-run verified | L2 | pass | 2026-11-26 |
+| 1.3 | Phase 1 | Applied clean replacement baseline (9 migrations) to dev, replacing legacy v2 schema | L3 | pass | 2026-11-27 |
+| 1.4 | Phase 1 | Authored hardening patch migration and verified all 7 invariant gap probes | L2 | pass | 2026-11-27 |
+| 1.5 | Phase 1 | Applied hardening patch migration (20261127072425) to dev, re-verified 7 probes | L3 | pass | 2026-11-27 |
+| 1.6 | Phase 1 | Fix documentation tracking in .gitignore and establish running project log | L2 | pass | 2026-11-27 |
