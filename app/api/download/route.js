@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
-import { supabase } from '../../../lib/supabase';
+import { supabase } from '../../../lib/supabase.js';
 
 export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
 export const runtime = 'nodejs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -14,10 +15,14 @@ export async function GET(request) {
   const studentCategory = (searchParams.get('category') || '').toLowerCase();
 
   if (!UUID.test(paperId || '') || !UUID.test(institutionId || '') || !CATEGORIES.has(studentCategory)) {
-    return NextResponse.json({ error: 'A valid paper, institution and student category are required.' }, { status: 400 });
+    return NextResponse.json(
+      { error: 'A valid paper, institution and student category are required.' },
+      { status: 400 }
+    );
   }
 
   try {
+    // 1. Verify paper eligibility against the 3-argument security definer function
     const { data: allowed, error: eligibilityError } = await supabase.rpc(
       'is_paper_visible_to_institution',
       {
@@ -32,12 +37,33 @@ export async function GET(request) {
       return NextResponse.json({ error: 'Unable to verify paper eligibility.' }, { status: 503 });
     }
     if (allowed !== true) {
-      return NextResponse.json({ error: 'This paper is not available for the selected institution and student category.' }, { status: 403 });
+      return NextResponse.json(
+        { error: 'This paper is not available for the selected institution and student category.' },
+        { status: 403 }
+      );
     }
 
+    // 2. Query papers table joining scheme_subjects or offering_local_subjects (ADR-03 / ADR-07)
     const { data: paper, error: paperError } = await supabase
       .from('papers')
-      .select('id, storage_bucket, storage_path, original_filename, mime_type, file_size_bytes, examination_session, course_subjects(subject_name, subject_code)')
+      .select(`
+        id,
+        storage_bucket,
+        storage_path,
+        original_filename,
+        mime_type,
+        file_size_bytes,
+        examination_session,
+        examination_year,
+        conducting_institution_id,
+        examination_category_id,
+        assessment_type_id,
+        scheme_subject_id,
+        offering_local_subject_id,
+        is_published,
+        scheme_subject:scheme_subjects(subject_name, subject_code),
+        offering_local_subject:offering_local_subjects(subject_name, subject_code)
+      `)
       .eq('id', paperId)
       .eq('is_published', true)
       .single();
@@ -49,10 +75,20 @@ export async function GET(request) {
       return NextResponse.json({ error: 'Invalid paper storage configuration.' }, { status: 500 });
     }
 
+    // 3. Resolve subject display name and clean download filename
+    const subjectName = paper.scheme_subject?.subject_name || paper.offering_local_subject?.subject_name;
+    const subjectCode = paper.scheme_subject?.subject_code || paper.offering_local_subject?.subject_code;
+    const fallbackFilename = subjectCode
+      ? `${subjectCode}_${(subjectName || 'paper').replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`
+      : 'question-paper.pdf';
+
+    const downloadFilename = paper.original_filename || fallbackFilename;
+
+    // 4. Generate short-lived signed URL (60-second expiry)
     const { data: signed, error: signedError } = await supabase.storage
       .from('papers')
       .createSignedUrl(paper.storage_path, 60, {
-        download: paper.original_filename || undefined,
+        download: downloadFilename,
       });
 
     if (signedError || !signed?.signedUrl) {
@@ -60,6 +96,7 @@ export async function GET(request) {
       return NextResponse.json({ error: 'Unable to create a secure download link.' }, { status: 503 });
     }
 
+    // 5. 302 redirect to signed URL with no-store cache control
     return NextResponse.redirect(signed.signedUrl, {
       status: 302,
       headers: { 'Cache-Control': 'private, no-store, max-age=0' },

@@ -23,3 +23,4 @@ A running, append-only log of tasks completed across the project.
 | 3.2 | Phase 3 | Applied role model and RLS policies migration (20261128145223) to dev | L3 | pass | 2026-11-28 |
 | 3.3 | Phase 3 | Post-apply functional spot-check of RLS policies with committed TEST_ fixtures | L2/L3 | pass | 2026-11-28 |
 | 4.0 | Phase 4 | Storage bucket audit for project inwwoxirmmmhtjpdeflm (papers bucket) | L1 | pass | 2026-11-28 |
+| 4.1 | Phase 4 | Secure upload/finalize pipeline, orphaned sweep, and repaired download route | L2 | pass | 2026-11-29 |
