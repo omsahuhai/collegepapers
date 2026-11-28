@@ -6,7 +6,7 @@
 **Status:** Complete Analysis  
 **Ground Truth Sources:**  
 - `backend-requirements.md` (Founder's Requirements Document)
-- `docs/baseline/dev-schema-catalog.md` (Live Schema Catalog on Dev `inwwoxirmmmhtjpdeflm`)
+- `docs/baseline/dev-schema-catalog-PRE-BASELINE-REPLACEMENT.md` (Live Schema Catalog on Dev `inwwoxirmmmhtjpdeflm`)
 - `supabase/migrations/` (Migrations 1 through 5)
 
 ---

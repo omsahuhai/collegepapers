@@ -1,3 +1,6 @@
+> [!WARNING]
+> **HISTORICAL SNAPSHOT** — this describes the legacy v2 schema as it existed before the clean baseline replacement in Task 1.3 (2026-11-27). It does NOT reflect the current schema. See the 21-table design in docs/architecture/02-adr-and-erd.md for the current structure.
+
 # Live Dev Database Schema Catalog
 
 **Project Reference:** `inwwoxirmmmhtjpdeflm` (Development Database)

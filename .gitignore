@@ -25,5 +25,5 @@ Thumbs.db
 !docs/runbooks/**/*.md
 !docs/decisions/**/*.md
 !docs/PROGRESS.md
-!docs/baseline/dev-schema-catalog.md
+!docs/baseline/dev-schema-catalog-PRE-BASELINE-REPLACEMENT.md
 Online Hackathon Themes & Guidelines.docx

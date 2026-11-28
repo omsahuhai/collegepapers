@@ -17,3 +17,4 @@ A running, append-only log of tasks completed across the project.
 | 1.4 | Phase 1 | Authored hardening patch migration and verified all 7 invariant gap probes | L2 | pass | 2026-11-27 |
 | 1.5 | Phase 1 | Applied hardening patch migration (20261127072425) to dev, re-verified 7 probes | L3 | pass | 2026-11-27 |
 | 1.6 | Phase 1 | Fix documentation tracking in .gitignore and establish running project log | L2 | pass | 2026-11-27 |
+| 1.7 | Phase 1 | Relabel dev-schema-catalog as historical snapshot and track Standard Preamble | L2 | pass | 2026-11-28 |
