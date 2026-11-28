@@ -20,3 +20,4 @@ A running, append-only log of tasks completed across the project.
 | 1.7 | Phase 1 | Relabel dev-schema-catalog as historical snapshot and track Standard Preamble | L2 | pass | 2026-11-28 |
 | 3.1 | Phase 3 | Authored role model and RLS policies across all 21 tables; dry-run tested 48 matrix checks | L2 | pass | 2026-11-28 |
 | 3.1b | Phase 3 | Verified and tested semesters table policy in rolled-back transaction | L2 | pass | 2026-11-28 |
+| 3.2 | Phase 3 | Applied role model and RLS policies migration (20261128145223) to dev | L3 | pass | 2026-11-28 |
