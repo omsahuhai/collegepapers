@@ -28,3 +28,4 @@ A running, append-only log of tasks completed across the project.
 | 4.2 | Phase 4 | Publish/unpublish workflow, visibility override API with D1a guard, and admin list route | L2 | pass | 2026-11-29 |
 | 4.2b | Phase 4 | Verification of audit logging content and admin-list scoping content | L2 | pass | 2026-11-29 |
 | 5.1 | Phase 5 | Public catalogue data layer (anon/RLS) and student-facing paper listing endpoint | L2 | pass | 2026-11-29 |
+| 5.1b | Phase 5 | Verification of local-subject resolution and examination-category filtering evidence | L2 | pass | 2026-11-29 |
