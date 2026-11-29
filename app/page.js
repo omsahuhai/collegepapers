@@ -1,17 +1,13 @@
 import React from 'react';
 import Header from '../components/Header';
 import SelectionCard from '../components/SelectionCard';
-import { supabase } from '../lib/supabase';
+import { listInstitutions } from '../lib/data/catalogue.js';
 import styles from '../styles/components/cards.module.css';
 
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const { data: institutions, error } = await supabase
-    .from('institutions')
-    .select('id, name, short_name, code, logo_url, district, state')
-    .eq('is_active', true)
-    .order('name', { ascending: true });
+  const { data: institutions, error } = await listInstitutions();
 
   return (
     <main className="container animate-fade-in">

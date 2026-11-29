@@ -1,49 +1,25 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { supabase } from '../../../lib/supabase';
+import { getInstitutionWithOfferings } from '../../../lib/data/catalogue.js';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }) {
-  const { institution } = await params;
-  const { data } = await supabase.from('institutions').select('name').eq('code', institution).eq('is_active', true).maybeSingle();
-  return { title: data ? `Programs at ${data.name} | CollegePapers` : 'Institution | CollegePapers' };
+  const { institution: code } = await params;
+  const { institution } = await getInstitutionWithOfferings(code);
+  return { title: institution ? `Programs at ${institution.name} | CollegePapers` : 'Institution | CollegePapers' };
 }
 
 export default async function InstitutionPage({ params }) {
   const { institution: code } = await params;
-  const { data: institution, error: institutionError } = await supabase
-    .from('institutions')
-    .select('id, code, name, short_name, institution_type, website_url, district, state')
-    .eq('code', code)
-    .eq('is_active', true)
-    .maybeSingle();
+  const { institution, offerings: grouped, error: institutionError } = await getInstitutionWithOfferings(code);
 
-  if (institutionError) {
+  if (institutionError && !institution) {
     return <main className="container"><section className="glass-panel" style={{ padding: '2rem' }}><h1>Directory temporarily unavailable</h1><p>Please try again later.</p><Link href="/">Back to institutions</Link></section></main>;
   }
   if (!institution) notFound();
 
-  const { data: offerings, error: offeringsError } = await supabase
-    .from('institution_course_offerings')
-    .select('id, code, display_name, role, academic_programs(name, code, award_name, degree_level), academic_schemes(name, code), awarding_institution:institutions!institution_course_offerings_awarding_institution_id_fkey(name, code), examination_authority:institutions!institution_course_offerings_examination_authority_id_fkey(name, code)')
-    .eq('institution_id', institution.id)
-    .eq('is_active', true)
-    .order('display_name');
-
-  const offeringIds = (offerings || []).map((item) => item.id);
-  const { data: subjectRows } = offeringIds.length
-    ? await supabase.from('course_subjects')
-        .select('id, institution_course_offering_id, subject_code, subject_name, semester:semesters!inner(id, semester_number, name, academic_scheme_id)')
-        .in('institution_course_offering_id', offeringIds)
-        .eq('is_active', true)
-        .order('subject_name')
-    : { data: [] };
-
-  const grouped = (offerings || []).map((offering) => ({
-    ...offering,
-    subjects: (subjectRows || []).filter((subject) => subject.institution_course_offering_id === offering.id),
-  }));
+  const offeringsError = institutionError;
 
   return (
     <main className="container animate-fade-in">
