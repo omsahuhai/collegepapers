@@ -11,6 +11,7 @@ export default function PapersFilterBar({ examTypes, years }) {
 
   const [selectedType, setSelectedType] = useState(searchParams.get('type') || '');
   const [selectedYear, setSelectedYear] = useState(searchParams.get('year') || '');
+  const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || 'regular');
   const [isPending, startTransition] = useTransition();
   const clickedSeePapers = useRef(false);
 
@@ -27,12 +28,25 @@ export default function PapersFilterBar({ examTypes, years }) {
     }
   }, [isPending, searchParams]);
 
+  const handleCategoryChange = (e) => {
+    const newCategory = e.target.value;
+    setSelectedCategory(newCategory);
+    const params = new URLSearchParams(searchParams);
+    params.set('category', newCategory);
+    if (selectedType) params.set('type', selectedType);
+    if (selectedYear) params.set('year', selectedYear);
+    startTransition(() => {
+      router.push(`${pathname}?${params.toString()}`);
+    });
+  };
+
   const handleSeePapers = () => {
     if (!selectedType || !selectedYear) return;
     
     const params = new URLSearchParams(searchParams);
     params.set('type', selectedType);
     params.set('year', selectedYear);
+    params.set('category', selectedCategory);
     
     clickedSeePapers.current = true;
     startTransition(() => {
@@ -67,6 +81,20 @@ export default function PapersFilterBar({ examTypes, years }) {
 
       <div className={styles.formControls}>
         <div className={styles.selectsGroup}>
+          <div className={styles.selectWrapper}>
+            <label className={styles.label}>
+              Category
+            </label>
+            <select
+              value={selectedCategory}
+              onChange={handleCategoryChange}
+              className={styles.select}
+            >
+              <option value="regular">Regular</option>
+              <option value="private">Private</option>
+            </select>
+          </div>
+
           <div className={styles.selectWrapper}>
             <label className={styles.label}>
               Exam Type

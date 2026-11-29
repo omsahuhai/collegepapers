@@ -118,7 +118,7 @@ export default function QuickPreviewModal({ paper, isOpen, onClose }) {
           </button>
 
           <a
-            href={`/api/download?id=${paper.id}`}
+            href={paper.download_url || `/api/download?id=${paper.id}&institution=${paper.institution_id}&category=${paper.student_category || 'regular'}`}
             className={styles.downloadButton}
             download
             onClick={handleClose}

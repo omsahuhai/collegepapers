@@ -34,3 +34,4 @@ A running, append-only log of tasks completed across the project.
 | 6.1 | Phase 6 | Wire home page and institution funnel to anon catalogue data layer with screenshot validation | L2 | pass | 2026-11-29 |
 | 6.1b | Phase 6 | Add university-to-college selection step with time-bounded affiliations, direct campus offerings, and UI parity | L2 | pass | 2026-11-29 |
 | 6.1c | Phase 6 | Visual inspection of college selection screenshots across 6 pairs replacing byte-size proxy | L1 | pass | 2026-11-29 |
+| 6.2 | Phase 6 | Wire programme/semester/subject paper-listing funnel step to /api/papers/list and /api/download | L2 | pass | 2026-11-29 |
