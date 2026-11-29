@@ -31,17 +31,21 @@ export default function CollegeSelector({ university, uniRecord, colleges }) {
           Select your college or department to browse available degree programs and question paper archives.
         </p>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))', gap: '1.35rem' }}>
-          {colleges.map((college) => (
-            <SelectionCard
-              key={college.id}
-              name={college.name}
-              logoUrl={college.logo_url}
-              href={`/institutes/${university}/c/${college.code}`}
-              metaText={college.district}
-            />
-          ))}
-        </div>
+        {(!colleges || colleges.length === 0) ? (
+          <p>No affiliated colleges or degree programmes have been published for this university yet.</p>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))', gap: '1.35rem' }}>
+            {colleges.map((college) => (
+              <SelectionCard
+                key={college.id}
+                name={college.name}
+                logoUrl={college.logo_url}
+                href={college.href || `/institutions/${college.code}`}
+                metaText={college.district}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </main>
   );

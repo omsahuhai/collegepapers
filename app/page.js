@@ -37,7 +37,11 @@ export default async function HomePage() {
               key={institution.id}
               name={institution.name}
               logoUrl={institution.logo_url}
-              href={`/institutions/${institution.code}`}
+              href={
+                institution.institution_type === 'university'
+                  ? `/institutions/${institution.code}/colleges`
+                  : `/institutions/${institution.code}`
+              }
               metaText={[institution.district, institution.state].filter(Boolean).join(', ') || institution.short_name}
             />
           ))}
