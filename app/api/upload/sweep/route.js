@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { supabase } from '../../../../lib/supabase';
-import { sweepOrphanedIncoming, writeAuditLog } from '../../../../lib/papers-storage';
-import { extractAdminUserId } from '../intent/route';
+import { supabase } from '../../../../lib/supabase.js';
+import { sweepOrphanedIncoming, writeAuditLog } from '../../../../lib/papers-storage.js';
+import { extractAdminUserId } from '../intent/route.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -19,7 +19,7 @@ export async function POST(request) {
     const userId = await extractAdminUserId(request);
     if (!userId) {
       return NextResponse.json(
-        { error: 'Authentication required. Provide a valid Bearer token or admin user header.' },
+        { error: 'Authentication required. Provide a valid Bearer token.' },
         { status: 401 }
       );
     }

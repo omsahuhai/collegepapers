@@ -1,7 +1,14 @@
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase.js';
 import { MAX_FILE_SIZE_BYTES, buildCanonicalStoragePath } from '../lib/papers-storage.js';
+
+function createAuthClient() {
+  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
 
 const PORT = 3005;
 const BASE_URL = `http://localhost:${PORT}`;
@@ -52,9 +59,10 @@ async function run() {
 
     // 2a. Synthetic Admin User in auth.users
     const testEmail = `test_admin_${Date.now()}@example.com`;
+    const testPassword = 'TestPassword123!';
     const { data: userData, error: userErr } = await supabase.auth.admin.createUser({
       email: testEmail,
-      password: 'TestPassword123!',
+      password: testPassword,
       email_confirm: true,
     });
     if (userErr || !userData?.user) {
@@ -62,6 +70,17 @@ async function run() {
     }
     const adminUserId = userData.user.id;
     console.log('  - Created auth.user:', adminUserId);
+
+    const authClient = createAuthClient();
+    const { data: signInData, error: signInErr } = await authClient.auth.signInWithPassword({
+      email: testEmail,
+      password: testPassword,
+    });
+    if (signInErr || !signInData?.session?.access_token) {
+      throw new Error(`Failed to sign in as admin: ${signInErr?.message}`);
+    }
+    const adminToken = signInData.session.access_token;
+    console.log('  - Obtained real session JWT for admin user');
 
     // 2b. Synthetic Institution
     const testInstId = crypto.randomUUID();
@@ -192,7 +211,7 @@ async function run() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-admin-user-id': adminUserId,
+        Authorization: `Bearer ${adminToken}`,
       },
       body: JSON.stringify({
         conducting_institution_id: testInstId,
@@ -235,7 +254,7 @@ async function run() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-admin-user-id': adminUserId,
+        Authorization: `Bearer ${adminToken}`,
       },
       body: JSON.stringify({ paper_id: test1PaperId }),
     });
@@ -301,7 +320,7 @@ async function run() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-admin-user-id': adminUserId,
+        Authorization: `Bearer ${adminToken}`,
       },
       body: JSON.stringify({
         conducting_institution_id: testInstId,
@@ -330,7 +349,7 @@ async function run() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-admin-user-id': adminUserId,
+        Authorization: `Bearer ${adminToken}`,
       },
       body: JSON.stringify({ paper_id: test2PaperId }),
     });
@@ -380,7 +399,7 @@ async function run() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-admin-user-id': adminUserId,
+        Authorization: `Bearer ${adminToken}`,
       },
       body: JSON.stringify({
         conducting_institution_id: testInstId,
@@ -409,7 +428,7 @@ async function run() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-admin-user-id': adminUserId,
+        Authorization: `Bearer ${adminToken}`,
       },
       body: JSON.stringify({ paper_id: test3PaperId }),
     });
@@ -495,7 +514,7 @@ async function run() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-admin-user-id': adminUserId,
+        Authorization: `Bearer ${adminToken}`,
       },
       body: JSON.stringify({ dry_run: true, older_than_minutes: 0 }),
     });

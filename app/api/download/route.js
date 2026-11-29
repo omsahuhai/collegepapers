@@ -38,8 +38,8 @@ export async function GET(request) {
     }
     if (allowed !== true) {
       return NextResponse.json(
-        { error: 'This paper is not available for the selected institution and student category.' },
-        { status: 403 }
+        { error: 'Paper not found or not available.' },
+        { status: 404 }
       );
     }
 
@@ -69,7 +69,7 @@ export async function GET(request) {
       .single();
 
     if (paperError || !paper || paper.mime_type !== 'application/pdf' || !paper.storage_path) {
-      return NextResponse.json({ error: 'Published paper not found.' }, { status: 404 });
+      return NextResponse.json({ error: 'Paper not found or not available.' }, { status: 404 });
     }
     if (paper.storage_bucket !== 'papers') {
       return NextResponse.json({ error: 'Invalid paper storage configuration.' }, { status: 500 });

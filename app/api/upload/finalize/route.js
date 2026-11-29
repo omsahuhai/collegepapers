@@ -22,7 +22,7 @@ export async function POST(request) {
     const userId = await extractAdminUserId(request);
     if (!userId) {
       return NextResponse.json(
-        { error: 'Authentication required. Provide a valid Bearer token or admin user header.' },
+        { error: 'Authentication required. Provide a valid Bearer token.' },
         { status: 401 }
       );
     }
