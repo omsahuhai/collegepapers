@@ -26,3 +26,4 @@ A running, append-only log of tasks completed across the project.
 | 4.1 | Phase 4 | Secure upload/finalize pipeline, orphaned sweep, and repaired download route | L2 | pass | 2026-11-29 |
 | 4.1b | Phase 4 | Security verification of upload auth, real 51MB size limit test, download denial consistency | L2 | pass | 2026-11-29 |
 | 4.2 | Phase 4 | Publish/unpublish workflow, visibility override API with D1a guard, and admin list route | L2 | pass | 2026-11-29 |
+| 4.2b | Phase 4 | Verification of audit logging content and admin-list scoping content | L2 | pass | 2026-11-29 |
