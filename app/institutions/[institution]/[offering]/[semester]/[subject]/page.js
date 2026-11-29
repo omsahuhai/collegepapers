@@ -68,6 +68,19 @@ export default async function SubjectPapersPage({ params, searchParams }) {
   const extractYear = (p) => String(p.examination_year || p.examination_session?.match(/\d{4}/)?.[0] || '');
   const years = [...new Set(papers.map(extractYear).filter(Boolean))].sort((a, b) => b.localeCompare(a));
 
+  // 3b. Inject bookmark navigation context into each paper so toggleSave stores a complete v2 shape.
+  //     These fields are known server-side from the URL params and offering; they are not in
+  //     /api/papers/list's response body, so we add them here before passing to the client component.
+  const papersWithNav = papers.map((p) => ({
+    ...p,
+    institution_id: institution.id,
+    institution_code: institution.code,
+    offering_id: offering.id,
+    offering_code: offering.code,
+    semester_number: Number(semesterNumber),
+    _category: category,
+  }));
+
   // 4. Construct navigation records
   const uniRecord = {
     id: institution.id,
@@ -98,7 +111,7 @@ export default async function SubjectPapersPage({ params, searchParams }) {
       courseRecord={courseRecord}
       selectedSemester={`Semester ${semesterNumber}`}
       selectedSubject={subject.subject_name}
-      allPapers={papers}
+      allPapers={papersWithNav}
       examTypes={examTypes}
       years={years}
     />

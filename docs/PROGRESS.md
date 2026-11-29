@@ -36,3 +36,4 @@ A running, append-only log of tasks completed across the project.
 | 6.1c | Phase 6 | Visual inspection of college selection screenshots across 6 pairs replacing byte-size proxy | L1 | pass | 2026-11-29 |
 | 6.2 | Phase 6 | Wire programme/semester/subject paper-listing funnel step to /api/papers/list and /api/download | L2 | pass | 2026-11-29 |
 | 6.2b | Phase 6 | Re-verify real database cleanliness across all 21 canonical tables by real name after Task 6.2 | L1 | pass | 2026-11-29 |
+| 6.3 | Phase 6 | Wire Saved PYQs bookmarks (D2 Stage 1) with v2 schema, legacy migration via /api/papers/by-id, unavailable fallback, and fixed drawer links/downloads | L2 | pass | 2026-11-29 |
