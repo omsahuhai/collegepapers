@@ -38,3 +38,4 @@ A running, append-only log of tasks completed across the project.
 | 6.2b | Phase 6 | Re-verify real database cleanliness across all 21 canonical tables by real name after Task 6.2 | L1 | pass | 2026-11-29 |
 | 6.3 | Phase 6 | Wire Saved PYQs bookmarks (D2 Stage 1) with v2 schema, legacy migration via /api/papers/by-id, unavailable fallback, and fixed drawer links/downloads | L2 | pass | 2026-11-29 |
 | 6.3a | Phase 6 | Write docs/HANDOVER.md for a fresh session covering decisions, 21 canonical tables/triggers, rules, status, and sharp edges | L1 | pass | 2026-11-29 |
+| 7.0 | Phase 7 | AI pipeline audit & design doc | L1 | pass | 2026-11-30 |
