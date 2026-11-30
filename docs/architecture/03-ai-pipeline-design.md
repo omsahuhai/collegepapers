@@ -183,8 +183,26 @@ flowchart TD
    - **Worker write idempotency:** Finalization RPC checks `worker_run_id` matches the active lease, upserts `paper_intelligence` (`ON CONFLICT (paper_id) DO UPDATE`), deletes & re-inserts `paper_questions` in a single Postgres transaction, and marks the job `'completed'` (`finished_at = now()`). Duplicate worker deliveries cannot produce duplicate question rows.
 
 5. **Unpublish & Re-Publish Semantics:**
-   - **Unpublish (`POST /api/papers/unpublish`):** Cancels/marks any `'pending'` job for that `paper_id` as `'cancelled'` (or worker aborts if `papers.is_published = false` at claim time). **Preserves** existing `completed` `paper_intelligence` and `paper_questions` rows so temporary unpublish does not waste LLM quota. Student access is immediately blocked because `paper-analysis` and `pass-strategy` gate on `is_paper_visible_to_institution` (`p.is_published = true`).
-   - **Re-publish (`POST /api/papers/publish`):** Checks `paper_intelligence` for `(paper_id, status='completed')`. If already completed for current checksum/prompt, no new job is queued; otherwise idempotently inserts a `'pending'` job.
+   - **Unpublish (`POST /api/papers/unpublish`):** Cancels/marks any `'pending'`/`'processing'` job for that `paper_id` as `'cancelled'` via `cancel_paper_processing_jobs(p_paper_id)` (and `claim_next_paper_processing_job` skips/cancels if `papers.is_published = false`). **Preserves** existing `completed` `paper_intelligence` and `paper_questions` rows so temporary unpublish does not waste LLM quota. Student access is immediately blocked because `paper-analysis` and `pass-strategy` gate on `is_paper_visible_to_institution` (`p.is_published = true`).
+   - **Re-publish (`POST /api/papers/publish`):** Calls `enqueue_paper_processing_job(p_paper_id, false)`, which skips enqueueing (`status = 'already_completed'`) when `paper_intelligence` already has `status = 'completed'` for the matching `papers.checksum_sha256`; otherwise idempotently inserts a `'pending'` job.
+
+6. **State-Transition Table & Status Semantics (Implemented in Task 7.1 Migrations `20261130182042`, `20261130182157`, `20261130182450`):**
+
+   **`'failed'` vs `'dead_letter'` semantics:**
+   - **`paper_processing_jobs` (`'dead_letter'` vs `'failed'`):** Active/retrying jobs use `'pending'` and `'processing'`. When a job hits a **permanent error** (`p_is_permanent = true`) or **exhausts `max_attempts`** (`attempt_count >= max_attempts` via `fail_paper_processing_job` or expired-lease reclamation in `claim_next_paper_processing_job`), the job transitions to **`'dead_letter'`** (terminal queue state requiring manual admin intervention/reprocess; `'failed'` is reserved on jobs for legacy/manual status compatibility and is never written by the Task 7.1 RPCs).
+   - **`paper_intelligence` (`'failed'`):** `paper_intelligence` represents the paper's extracted-output state (not a retry queue), so whenever a job reaches `'dead_letter'`, `paper_intelligence.status` is set to **`'failed'`** with a 1,000-char capped `error_message`. During transient retries (`fail_paper_processing_job(..., p_is_permanent = false)` while `attempt_count < max_attempts`), `paper_intelligence` is left untouched and the job returns to `'pending'` with exponential backoff.
+
+   | Entity | From Status | To Status | Trigger / Condition | Caller / RPC (`service_role` only) |
+   |---|---|---|---|---|
+   | `paper_processing_jobs` | *(none)* / terminal | `pending` | Published, finalized paper; no active job and no `completed` `paper_intelligence` matching `papers.checksum_sha256` (or `p_force = true`) | Publish route / Admin reprocess -> `public.enqueue_paper_processing_job(p_paper_id, p_force)` |
+   | `paper_processing_jobs` | `pending` | `processing` | `scheduled_at <= now()`, `attempt_count < max_attempts`, paper still published; increments `attempt_count`, sets `worker_run_id` & `lease_expires_at` (`FOR UPDATE SKIP LOCKED`) | Worker route -> `public.claim_next_paper_processing_job(p_worker_run_id, p_lease_seconds)` |
+   | `paper_processing_jobs` | `processing` | `processing` (reclaimed) | `lease_expires_at < now()` and `attempt_count < max_attempts`; increments `attempt_count`, assigns new `worker_run_id` & lease | Worker route -> `public.claim_next_paper_processing_job(p_worker_run_id, p_lease_seconds)` |
+   | `paper_processing_jobs` | `processing` | `pending` | Transient error (`p_is_permanent = false` and `attempt_count < max_attempts`); sets `scheduled_at = now() + backoff`, clears lease & `worker_run_id` | Worker route -> `public.fail_paper_processing_job(...)` |
+   | `paper_processing_jobs` | `processing` | `completed` | Valid `worker_run_id` + unexpired lease; atomically upserts `paper_intelligence` (`completed`) and replaces `paper_questions` | Worker route -> `public.complete_paper_processing_job(...)` |
+   | `paper_processing_jobs` | `pending` / `processing` | `dead_letter` | `p_is_permanent = true` OR `attempt_count >= max_attempts` (on `fail_paper_processing_job` or expired-lease claim); also sets `paper_intelligence.status = 'failed'` | Worker route -> `public.fail_paper_processing_job(...)` or `claim_next_paper_processing_job(...)` |
+   | `paper_processing_jobs` | `pending` / `processing` | `cancelled` | Paper unpublished or missing (`cancel_paper_processing_jobs`, or detected at claim time) | Unpublish route -> `public.cancel_paper_processing_jobs(p_paper_id, p_reason)` or `claim_next_paper_processing_job(...)` |
+   | `paper_intelligence` | *(none)* / `pending` / `failed` / `completed` | `completed` | Worker finishes extraction & question replacement inside transaction; records `source_checksum` | `public.complete_paper_processing_job(...)` |
+   | `paper_intelligence` | *(none)* / `pending` / `failed` / `completed` | `failed` | Job transitions to `dead_letter`; records capped `error_message` (max 1,000 chars) | `public.fail_paper_processing_job(...)` or `claim_next_paper_processing_job(...)` |
 
 ---
 
@@ -249,9 +267,9 @@ flowchart TD
 
 | Task ID | Scope | Approval Level |
 |---|---|---|
-| **7.1** | **DB Extensions, Vault Schema & Queue Migration:** Enable `pg_cron` and `pg_net` on dev; add `lease_expires_at`, `worker_run_id`, `max_attempts`, `source_checksum`, active-job partial unique index, `claim_next_paper_processing_job` & `complete_paper_processing_job` RPCs, and `cron.job_run_details` pruning job. (Note: Rule #13 `audit_logs` untouched.) | **L3** (dev DB migration + extension install) |
+| **7.1** | **AI Job Queue Schema & RPCs (Done):** Added `'dead_letter'`/`'cancelled'` enum values (`20261130182042`), lease/checksum columns, partial unique & claim indexes, and 5 `service_role`-only RPCs (`20261130182157`, `20261130182450`). (`pg_cron`/`pg_net` deferred to Task 7.3; Rule #13 `audit_logs` untouched.) | **L3** (dev DB migrations) |
 | **7.2** | **AI Worker & Extractor Core:** Fix `lib/ai/extractor.js` (`response.text` getter, lazy key check, v2 schema output, systemInstruction prompt-injection delimiters, size/page/null-byte validation, PDF extraction); implement `POST /api/internal/ai/process-jobs` authenticated via `AI_WORKER_SECRET` with `maxDuration = 300`, `runtime = 'nodejs'`. | **L2** (edit/create app files + unit tests) |
-| **7.3** | **Enqueue Trigger & `pg_cron` Schedule Wiring:** Hook idempotent job enqueue into `POST /api/papers/publish` (and cancellation/guard on `unpublish`); add admin manual enqueue/reprocess route (`POST /api/admin/papers/[id]/ai-reprocess`); configure Vault secrets and `pg_cron` schedule on dev. | **L2 / L3** (route edits + dev Vault/`pg_cron` setup) |
+| **7.3** | **Extensions, Enqueue Trigger & `pg_cron` Schedule Wiring:** Enable `pg_cron` and `pg_net` on dev; hook idempotent `enqueue_paper_processing_job` into `POST /api/papers/publish` and `cancel_paper_processing_jobs` into `POST /api/papers/unpublish`; add admin manual enqueue/reprocess route; configure Vault secrets, `pg_cron` worker trigger, and `cron.job_run_details` pruning. | **L2 / L3** (route edits + dev extensions/Vault/`pg_cron`) |
 | **7.4** | **Repair Student AI Endpoints & Modals:** Fix `app/api/ai/pass-strategy/route.js` (replace `course_subjects` with `scheme_subjects`/`offering_local_subjects`, add rate/quota controls, align JSON schema); align `app/api/ai/paper-analysis/route.js`, `ExamIntelligenceModal.jsx`, `PassTomorrowModal.jsx`, and `PaperRow.jsx` (`institution` + `category` params & UI contract). | **L2** (edit routes & components) |
 | **7.5** | **End-to-End & Preview Verification:** Configure Preview bypass/secrets if needed; run synthetic `TEST_` end-to-end test (upload -> finalize -> publish -> `pg_cron`/`pg_net` -> worker -> `paper_intelligence` + `paper_questions` -> D1/D1a/D5 negative isolation checks -> modal UI verification on Vercel Preview + 21-table cleanup). | **L4** (preview verification + `TEST_` cleanup) |
 
@@ -259,7 +277,7 @@ flowchart TD
 
 ## 6. OPEN QUESTIONS FOR FOUNDER
 
-Please confirm your preference (A/B/C) on each decision before Phase 7 implementation begins:
+*(Questions 2, 4, and 6 were locked by the founder in Task 7.1: auto-enqueue on `POST /api/papers/publish` + manual admin reprocess; `'dead_letter'` + `'cancelled'` enum values and lease columns; and auto-process both `semester_exam` and `internal_exams` on publish. Remaining open questions for Phase 7.2–7.5:)*
 
 1. **PDF Text Extraction Strategy (Scanned vs Digital PDFs):**
    - **Option A:** Local JS PDF text extraction only (zero extra Gemini input tokens; fails on scanned image PDFs).
@@ -267,32 +285,19 @@ Please confirm your preference (A/B/C) on each decision before Phase 7 implement
    - **Option C:** Hybrid — extract text locally first; only fall back to Gemini Multimodal PDF if extracted text length is below a minimum threshold (e.g., `< 200` chars) and file size `<= 15 MB`.
    - **Recommendation:** **Option C** (minimizes free-tier token cost on digital PDFs while handling scanned college PYQs).
 
-2. **Automatic Job Enqueue Trigger Point:**
-   - **Option A:** Enqueue automatically inside `POST /api/papers/publish` + provide a manual admin reprocess route.
-   - **Option B:** Enqueue automatically inside `POST /api/upload/finalize` (pre-warms draft before publish) + manual reprocess route.
-   - **Option C:** Manual admin action only (no automatic enqueue).
-   - **Recommendation:** **Option A** (never wastes free-tier LLM quota on unpublished/abandoned drafts).
-
-3. **Vercel Preview Deployment Protection & Worker Transport (during `architecture/database-v2` dev):**
+2. **Vercel Preview Deployment Protection & Worker Transport (during `architecture/database-v2` dev):**
    - **Option A:** Use Vercel **Protection Bypass for Automation** (`x-vercel-protection-bypass` stored in Supabase Vault) so `pg_cron` + `pg_net` can call the Preview worker route directly alongside `AI_WORKER_SECRET`.
    - **Option B:** Test the Vercel worker endpoint locally / via manual authenticated calls during Phase 7, and defer live `pg_cron` -> Vercel HTTP calls until an unprotected/production URL exists.
    - **Option C:** Host the AI worker as a **Supabase Edge Function** instead of a Vercel Route Handler (avoids Vercel Deployment Protection, but constrained to `256 MB` RAM / `150s` wall / `2s` CPU on Free tier).
    - **Recommendation:** **Option A** (validates the true D7 `pg_cron` -> `pg_net` -> Vercel pipeline end-to-end on Preview without Edge Function CPU/RAM limits).
 
-4. **`paper_processing_status` Enum & Lease Columns:**
-   - **Option A:** Add `'dead_letter'` and `'cancelled'` to `public.paper_processing_status` enum plus `lease_expires_at`, `worker_run_id`, `max_attempts`, `source_checksum` columns on `paper_processing_jobs`.
-   - **Option B:** Keep the existing 4 enum values (`pending`, `processing`, `completed`, `failed` where `failed` represents dead-letter once `attempt_count >= max_attempts`) and add only `lease_expires_at`, `worker_run_id`, `max_attempts`, `source_checksum`.
-   - **Option C:** Keep the table schema strictly unchanged and overload `started_at` for lease timeout.
-   - **Recommendation:** **Option A** (cleanly separates transient retry states, dead-letter failures, and unpublish cancellations).
-
-5. **`PassTomorrowModal` & `ExamIntelligenceModal` Contract + Quota Protection:**
+3. **`PassTomorrowModal` & `ExamIntelligenceModal` Contract + Quota Protection:**
    - **Option A:** Keep both modals, fix `institution` + `category` propagation and JSON contracts (storing `question_type` & `model_answer` in `paper_questions.metadata`), and protect `POST /api/ai/pass-strategy` with strict rate limiting + caching (or deterministic strategy generation from cached intelligence).
    - **Option B:** Keep `ExamIntelligenceModal` (read-only cached DB data) and temporarily disable/hide `PassTomorrowModal` live Gemini calls until user auth exists to gate per-user quotas.
    - **Option C:** Simplify `ExamIntelligenceModal` to match current DB columns (`summary`, `syllabus_weightage`, `topic_frequency`, `question_text`, `marks`, `unit_reference`) without generating per-question `model_answer`s.
    - **Recommendation:** **Option A** (with deterministic or tightly rate-limited `pass-strategy` so anonymous traffic cannot exhaust the Gemini free-tier daily quota).
 
-6. **Gemini Model & `internal_exams` Data Policy:**
-   - **Option A:** Replace hardcoded `'gemini-3.5-flash-lite'` with an env-configured verified Gemini Flash/Flash-Lite model ID (`GEMINI_AI_MODEL`), and auto-process both `semester_exam` and `internal_exams` papers on publish.
-   - **Option B:** Auto-process `semester_exam` papers on publish; make AI processing **opt-in** for `internal_exams` papers (so institutions can keep internal papers off third-party free-tier LLM APIs if desired).
-   - **Option C:** Disable AI processing for `internal_exams` entirely.
-   - **Recommendation:** **Option B** (protects institution confidentiality preferences while keeping internal AI support available when authorized).
+4. **Gemini Model Identifier:**
+   - **Option A:** Replace hardcoded `'gemini-3.5-flash-lite'` with an env-configured verified Gemini Flash/Flash-Lite model ID (`GEMINI_AI_MODEL`, defaulting to a verified current free-tier model).
+   - **Option B:** Keep a hardcoded constant in `lib/ai/extractor.js` and `pass-strategy/route.js`.
+   - **Recommendation:** **Option A** (allows instant model swaps via env vars without code changes if free-tier model availability changes).
