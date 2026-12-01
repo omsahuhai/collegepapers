@@ -143,9 +143,19 @@ export async function POST(request) {
       afterData: { is_published: true, published_at: now },
     });
 
+    // 7. Idempotently enqueue background AI extraction (applies to all examination categories)
+    const { data: aiJob, error: enqueueErr } = await supabase.rpc('enqueue_paper_processing_job', {
+      p_paper_id: paperId,
+      p_force: false,
+    });
+    if (enqueueErr) {
+      console.error('Failed to enqueue AI processing job on publish:', enqueueErr.message);
+    }
+
     return NextResponse.json({
       success: true,
       paper: publishedPaper,
+      ai_job: aiJob ?? { enqueued: false, error: enqueueErr?.message || 'enqueue_failed' },
     });
   } catch (err) {
     console.error('Publish route exception:', err);

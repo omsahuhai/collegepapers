@@ -41,6 +41,22 @@ export async function POST(request) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
+  // Operational config guard before claiming any job so missing keys/models never burn attempts
+  if (!process.env.GEMINI_AI_MODEL?.trim() || !process.env.GEMINI_API_KEY?.trim()) {
+    const missingCode = !process.env.GEMINI_AI_MODEL?.trim()
+      ? 'MISSING_MODEL_CONFIG'
+      : 'MISSING_API_KEY';
+    return NextResponse.json(
+      {
+        ok: false,
+        claimed: false,
+        code: missingCode,
+        error: `${missingCode === 'MISSING_MODEL_CONFIG' ? 'GEMINI_AI_MODEL' : 'GEMINI_API_KEY'} environment variable is not configured.`,
+      },
+      { status: 503 }
+    );
+  }
+
   const workerRunId = crypto.randomUUID();
 
   try {
@@ -122,13 +138,20 @@ export async function POST(request) {
         const isConfigMissing =
           extraction.code === 'MISSING_API_KEY' || extraction.code === 'MISSING_MODEL_CONFIG';
 
-        await supabase.rpc('fail_paper_processing_job', {
-          p_job_id: job.job_id,
-          p_worker_run_id: workerRunId,
-          p_error_message: truncateErrorMessage(extraction.error),
-          p_is_permanent: !extraction.retriable,
-          p_backoff_seconds: isConfigMissing ? 300 : null,
-        });
+        if (isConfigMissing) {
+          await supabase.rpc('release_paper_processing_job_no_penalty', {
+            p_job_id: job.job_id,
+            p_worker_run_id: workerRunId,
+            p_reason: truncateErrorMessage(extraction.error),
+          });
+        } else {
+          await supabase.rpc('fail_paper_processing_job', {
+            p_job_id: job.job_id,
+            p_worker_run_id: workerRunId,
+            p_error_message: truncateErrorMessage(extraction.error),
+            p_is_permanent: !extraction.retriable,
+          });
+        }
 
         return NextResponse.json(
           {

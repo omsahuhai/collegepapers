@@ -114,9 +114,20 @@ export async function POST(request) {
       afterData: { is_published: false, published_at: null },
     });
 
+    // 6. Cancel any active pending/processing AI jobs (preserving completed intelligence)
+    const { data: aiJobCancel, error: cancelErr } = await supabase.rpc('cancel_paper_processing_jobs', {
+      p_paper_id: paperId,
+      p_reason: 'Paper unpublished by admin',
+    });
+    if (cancelErr) {
+      console.error('Failed to cancel AI processing jobs on unpublish:', cancelErr.message);
+    }
+
     return NextResponse.json({
       success: true,
       paper: unpublishedPaper,
+      ai_job_cancellation:
+        aiJobCancel ?? { paper_id: paperId, cancelled_count: 0, error: cancelErr?.message || 'cancel_failed' },
     });
   } catch (err) {
     console.error('Unpublish route exception:', err);
