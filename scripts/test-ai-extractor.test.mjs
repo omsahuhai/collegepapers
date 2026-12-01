@@ -139,7 +139,7 @@ test('validateExtractionPayload classifies truncated JSON as retriable and overs
   assert.equal(huge.code, 'RESPONSE_TOO_LARGE');
 });
 
-test('validateExtractionPayload rejects shape errors, broken parent refs, cycles, singleton OR-groups, and garbage text', () => {
+test('validateExtractionPayload rejects shape errors, self-parent refs, cycles, singleton OR-groups, and garbage text', () => {
   // Invalid confidence > 1
   const badShape = makeValidPayload();
   badShape.questions[0].confidence = 1.5;
@@ -148,10 +148,10 @@ test('validateExtractionPayload rejects shape errors, broken parent refs, cycles
   assert.equal(r1.retriable, false);
   assert.equal(r1.code, 'SHAPE_VALIDATION_FAILED');
 
-  // Missing parent_question_id
-  const badParent = makeValidPayload();
-  badParent.questions[1].parent_question_id = 'nonexistent';
-  const r2 = validateExtractionPayload(badParent);
+  // Self-parent_question_id (still strictly rejected)
+  const selfParent = makeValidPayload();
+  selfParent.questions[1].parent_question_id = 'q1a';
+  const r2 = validateExtractionPayload(selfParent);
   assert.equal(r2.ok, false);
   assert.equal(r2.retriable, false);
   assert.equal(r2.code, 'RELATIONSHIP_INVALID');
@@ -186,6 +186,84 @@ test('validateExtractionPayload flags large marks mismatch in document_quality.n
   const res = validateExtractionPayload(payload, { expectedTotalMarks: 100 });
   assert.equal(res.ok, true);
   assert.match(res.data.document_quality.notes || '', /Marks mismatch warning/);
+});
+
+test('validateExtractionPayload preserves genuine parent rows (including short container labels like Q.1) without placeholders', () => {
+  const res = validateExtractionPayload(makeValidPayload());
+  assert.equal(res.ok, true);
+  assert.equal(res.synthesizedParentCount, 0);
+  assert.equal(res.data.questions.length, 3);
+  assert.equal(
+    res.data.questions.some((q) => q.extra_data?.synthesized === true),
+    false
+  );
+
+  // Short verbatim container label ('Q.1') with referencing children is accepted
+  const shortParentLabel = makeValidPayload();
+  shortParentLabel.questions[0].question_text = 'Q.1';
+  const shortParentRes = validateExtractionPayload(shortParentLabel);
+  assert.equal(shortParentRes.ok, true);
+  assert.equal(shortParentRes.synthesizedParentCount, 0);
+
+  // Standalone 3-char question without children or parent is still rejected as garbage
+  const standaloneShort = makeValidPayload();
+  standaloneShort.questions = [
+    {
+      ...standaloneShort.questions[0],
+      question_text: 'Q.1',
+    },
+  ];
+  const standaloneShortRes = validateExtractionPayload(standaloneShort);
+  assert.equal(standaloneShortRes.ok, false);
+  assert.equal(standaloneShortRes.code, 'SANITY_GARBAGE_TEXT');
+});
+
+test('validateExtractionPayload auto-synthesizes missing parent (Task 7.3 failure repro) and links via two-pass', () => {
+  // Exact Task 7.3 failure shape: Q.1(a) and Q.1(b) reference 'q1', but Gemini omitted 'q1'
+  const missingParentPayload = makeValidPayload();
+  missingParentPayload.questions = missingParentPayload.questions.slice(1); // drop q1
+
+  const res = validateExtractionPayload(missingParentPayload, { expectedTotalMarks: 10 });
+  assert.equal(res.ok, true);
+  assert.equal(res.synthesizedParentCount, 1);
+  assert.deepEqual(res.synthesizedParentKeys, ['q1']);
+  assert.equal(res.data.questions.length, 3);
+
+  const synthParent = res.data.questions[0];
+  assert.equal(synthParent.local_key, 'q1');
+  assert.equal(synthParent.parent_local_key, null);
+  assert.equal(synthParent.question_number, '1');
+  assert.equal(synthParent.question_text, '[Parent question not separately extracted]');
+  assert.equal(synthParent.marks, null);
+  assert.equal(synthParent.confidence, null);
+  assert.equal(synthParent.question_type, null);
+  assert.equal(synthParent.section_label, 'Section A');
+  assert.equal(synthParent.display_order, 1);
+  assert.deepEqual(synthParent.extra_data, {
+    synthesized: true,
+    reason: 'missing_parent_auto_created',
+  });
+
+  // Two-pass DB linking resolves both children to the synthesized parent UUID
+  let seq = 0;
+  const rows = resolveTwoPassQuestionRows(
+    res.data.questions,
+    '11111111-1111-4111-8111-111111111111',
+    () => `00000000-0000-4000-8000-00000000000${++seq}`
+  );
+  assert.equal(rows.length, 3);
+  assert.equal(rows[0].parent_question_id, null);
+  assert.equal(rows[1].parent_question_id, rows[0].id);
+  assert.equal(rows[2].parent_question_id, rows[0].id);
+});
+
+test('validateExtractionPayload still rejects strict failures even when a parent is missing', () => {
+  const broken = makeValidPayload();
+  broken.questions = broken.questions.slice(1); // missing 'q1'
+  broken.questions[1].or_group_id = null; // singleton OR-group on q1a
+  const res = validateExtractionPayload(broken);
+  assert.equal(res.ok, false);
+  assert.equal(res.code, 'OR_GROUP_SINGLETON');
 });
 
 test('resolveTwoPassQuestionRows links sub-questions and OR-groups in two passes', () => {
@@ -308,8 +386,40 @@ test('analyzePaper enforces pre-LLM limits, lazy missing key/model errors, and h
   assert.equal(textRes.ok, true);
   assert.equal(textRes.extractionMode, 'local_text');
   assert.equal(textRes.modelName, 'env-test-model');
+  assert.equal(textRes.synthesizedParentCount, 0);
   assert.match(capturedRequest.contents[0], /<<<BEGIN_UNTRUSTED_EXAM_PAPER_DATA>>>/);
   assert.match(capturedRequest.config.systemInstruction, /untrusted data/i);
+  assert.match(capturedRequest.config.systemInstruction, /Parent-child hierarchy rule/i);
+  assert.match(capturedRequest.config.systemInstruction, /"local_key": "q1"/);
+
+  // Mocked Gemini omitting parent row -> analyzePaper succeeds via Fix B safety net
+  const missingParentMock = {
+    models: {
+      generateContent: async () => {
+        const p = makeValidPayload();
+        p.questions = p.questions.slice(1);
+        return {
+          candidates: [{ finishReason: 'STOP' }],
+          get text() {
+            return JSON.stringify(p);
+          },
+        };
+      },
+    },
+  };
+  const rescuedRes = await analyzePaper({
+    pdfBuffer: dummyPdf,
+    modelName: 'env-test-model',
+    geminiClient: missingParentMock,
+    pdfExtractor: async () => ({
+      totalPages: 1,
+      combinedText: 'Q.1 (a) Define BST. (b) Explain AVL rotations.',
+      usableCharCount: 150,
+    }),
+  });
+  assert.equal(rescuedRes.ok, true);
+  assert.equal(rescuedRes.synthesizedParentCount, 1);
+  assert.equal(rescuedRes.data.questions[0].extra_data.synthesized, true);
 
   // Hybrid scanned fallback mode: usableCharCount < 120 -> sends inlineData application/pdf
   let scannedRequest = null;
