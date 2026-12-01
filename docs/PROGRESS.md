@@ -40,3 +40,4 @@ A running, append-only log of tasks completed across the project.
 | 6.3a | Phase 6 | Write docs/HANDOVER.md for a fresh session covering decisions, 21 canonical tables/triggers, rules, status, and sharp edges | L1 | pass | 2026-11-29 |
 | 7.0 | Phase 7 | AI pipeline audit & design doc | L1 | pass | 2026-11-30 |
 | 7.1 | Phase 7 | AI job queue schema and RPCs | L3 | pass | 2026-11-30 |
+| 7.1c | Phase 7 | Visitor identity, AI quota & usage ledger schema | L3 | pass | 2026-12-01 |
