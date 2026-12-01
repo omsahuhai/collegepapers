@@ -41,3 +41,4 @@ A running, append-only log of tasks completed across the project.
 | 7.0 | Phase 7 | AI pipeline audit & design doc | L1 | pass | 2026-11-30 |
 | 7.1 | Phase 7 | AI job queue schema and RPCs | L3 | pass | 2026-11-30 |
 | 7.1c | Phase 7 | Visitor identity, AI quota & usage ledger schema | L3 | pass | 2026-12-01 |
+| 7.2 | Phase 7 | Richer question schema + AI extractor + worker route | L3/L2 | pass | 2026-12-01 |
