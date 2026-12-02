@@ -10,11 +10,23 @@ export default function ExamIntelligenceModal({ paper, onClose }) {
   const [expandedQuestion, setExpandedQuestion] = useState(null);
   const [showPassTomorrow, setShowPassTomorrow] = useState(false);
 
+  const institutionId = paper?.institution_id || '';
+  const category = String(paper?.student_category || paper?._category || 'regular').toLowerCase();
+
   useEffect(() => {
+    if (!paper?.id) return;
     async function fetchIntelligence() {
       try {
-        const res = await fetch(`/api/ai/paper-analysis?paper_id=${paper.id}`);
-        if (!res.ok) throw new Error('Failed to fetch AI analysis');
+        const params = new URLSearchParams({
+          paper_id: paper.id,
+          institution: institutionId,
+          category,
+        });
+        const res = await fetch(`/api/ai/paper-analysis?${params.toString()}`);
+        if (!res.ok) {
+          const errJson = await res.json().catch(() => ({}));
+          throw new Error(errJson.error || 'Failed to fetch AI analysis');
+        }
         const json = await res.json();
         setData(json);
       } catch (err) {
@@ -24,7 +36,7 @@ export default function ExamIntelligenceModal({ paper, onClose }) {
       }
     }
     fetchIntelligence();
-  }, [paper.id]);
+  }, [paper?.id, institutionId, category]);
 
   if (!paper) return null;
 
@@ -103,6 +115,15 @@ export default function ExamIntelligenceModal({ paper, onClose }) {
             <div style={{ color: 'var(--accent-orange)', textAlign: 'center', padding: '2rem' }}>
               <p>Error: {error}</p>
             </div>
+          ) : data && data.ready === false ? (
+            <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--text-secondary)' }}>
+              <p style={{ fontSize: '1rem', fontWeight: 500, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
+                {data.message || 'Pre-computed AI analysis is not ready for this paper yet.'}
+              </p>
+              <p style={{ fontSize: '0.85rem', margin: 0 }}>
+                Background extraction runs automatically after paper publication. Please check back shortly.
+              </p>
+            </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
               
@@ -128,17 +149,23 @@ export default function ExamIntelligenceModal({ paper, onClose }) {
                   border: '1px solid var(--border-highlight)'
                 }}>
                   <h4 style={{ margin: '0 0 1rem 0', fontSize: '0.95rem', color: 'var(--text-secondary)' }}>Syllabus Weightage Heatmap</h4>
-                  {Object.entries(data.intelligence?.syllabus_mapping || {}).map(([unit, weight]) => (
-                    <div key={unit} style={{ marginBottom: '0.75rem' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.25rem' }}>
-                        <span>{unit}</span>
-                        <span style={{ fontWeight: 600, color: 'var(--accent-cyan)' }}>{weight}%</span>
+                  {Object.entries(data?.intelligence?.syllabus_weightage || {}).map(([unit, rawWeight]) => {
+                    const weight = typeof rawWeight === 'object' && rawWeight !== null
+                      ? Number(rawWeight.percentage ?? rawWeight.weight ?? 0)
+                      : Number(rawWeight || 0);
+                    const bounded = Math.max(0, Math.min(100, Number.isFinite(weight) ? weight : 0));
+                    return (
+                      <div key={unit} style={{ marginBottom: '0.75rem' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.25rem' }}>
+                          <span>{unit}</span>
+                          <span style={{ fontWeight: 600, color: 'var(--accent-cyan)' }}>{bounded}%</span>
+                        </div>
+                        <div style={{ height: '6px', background: 'var(--border-crisp)', borderRadius: '3px', overflow: 'hidden' }}>
+                          <div style={{ height: '100%', width: `${bounded}%`, background: 'var(--accent-cyan)', borderRadius: '3px' }}></div>
+                        </div>
                       </div>
-                      <div style={{ height: '6px', background: 'var(--border-crisp)', borderRadius: '3px', overflow: 'hidden' }}>
-                        <div style={{ height: '100%', width: `${weight}%`, background: 'var(--accent-cyan)', borderRadius: '3px' }}></div>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 <div style={{
@@ -147,14 +174,24 @@ export default function ExamIntelligenceModal({ paper, onClose }) {
                 }}>
                   <h4 style={{ margin: '0 0 1rem 0', fontSize: '0.95rem', color: 'var(--text-secondary)' }}>High-Yield Key Topics</h4>
                   <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                    {(data.intelligence?.key_topics || []).map((topic, i) => (
-                      <li key={i} style={{ 
-                        fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.5rem',
-                        background: 'var(--surface-elevated)', padding: '0.5rem 0.75rem', borderRadius: '6px'
-                      }}>
-                        <span style={{ color: 'var(--accent-amber)' }}>★</span> {topic}
-                      </li>
-                    ))}
+                    {Object.entries(data?.intelligence?.topic_frequency || {}).map(([topic, freq], i) => {
+                      const count = typeof freq === 'object' && freq !== null
+                        ? (freq.question_count ?? freq.count ?? '')
+                        : freq;
+                      return (
+                        <li key={i} style={{ 
+                          fontSize: '0.9rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem',
+                          background: 'var(--surface-elevated)', padding: '0.5rem 0.75rem', borderRadius: '6px'
+                        }}>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <span style={{ color: 'var(--accent-amber)' }}>★</span> {topic}
+                          </span>
+                          {count !== '' && count !== null && (
+                            <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{count}</span>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               </div>
@@ -165,10 +202,11 @@ export default function ExamIntelligenceModal({ paper, onClose }) {
                   Interactive Question Resolver
                 </h4>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                  {(data.questions || []).map((q, idx) => {
+                  {(data?.questions || []).map((q, idx) => {
                     const isExpanded = expandedQuestion === idx;
+                    const marksLabel = q.marks !== null && q.marks !== undefined ? `${q.marks} Marks` : 'Unmarked';
                     return (
-                      <div key={idx} style={{ 
+                      <div key={q.id || idx} style={{ 
                         border: '1px solid var(--border-crisp)', 
                         borderRadius: '8px', 
                         overflow: 'hidden' 
@@ -183,47 +221,36 @@ export default function ExamIntelligenceModal({ paper, onClose }) {
                           }}
                         >
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <div style={{ display: 'flex', gap: '0.5rem' }}>
-                              <span style={{ fontSize: '0.75rem', padding: '2px 6px', background: 'var(--border-crisp)', borderRadius: '4px' }}>Section {q.section}</span>
-                              <span style={{ fontSize: '0.75rem', padding: '2px 6px', background: 'var(--border-highlight)', color: 'var(--accent-cyan)', borderRadius: '4px' }}>{q.question_type}</span>
-                              <span style={{ fontSize: '0.75rem', padding: '2px 6px', background: 'var(--border-crisp)', borderRadius: '4px' }}>{q.marks} Marks</span>
+                            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                              <span style={{ fontSize: '0.75rem', padding: '2px 6px', background: 'var(--border-crisp)', borderRadius: '4px' }}>{q.section_label || 'General'}</span>
+                              <span style={{ fontSize: '0.75rem', padding: '2px 6px', background: 'var(--border-highlight)', color: 'var(--accent-cyan)', borderRadius: '4px' }}>{q.question_type || 'Question'}</span>
+                              <span style={{ fontSize: '0.75rem', padding: '2px 6px', background: 'var(--border-crisp)', borderRadius: '4px' }}>{marksLabel}</span>
                             </div>
                             <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ transform: isExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                             </svg>
                           </div>
                           <div style={{ fontSize: '0.95rem', fontWeight: 500, color: 'var(--text-primary)' }}>
-                            {q.question_text}
+                            {q.question_number ? `${q.question_number}. ` : ''}{q.question_text}
                           </div>
                         </button>
                         
                         {isExpanded && (
                           <div style={{ padding: '1rem', borderTop: '1px solid var(--border-crisp)', background: 'var(--bg-obsidian)' }}>
                             <div style={{ marginBottom: '0.5rem', fontSize: '0.8rem', color: 'var(--accent-amber)', fontWeight: 600 }}>
-                              TARGET UNIT: {q.syllabus_unit}
+                              TARGET UNIT: {q.unit_reference || 'General'}
                             </div>
                             <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-                              {q.question_type === 'MCQ' ? (
-                                <>
-                                  <p style={{ fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 0.5rem 0' }}>Answer: {q.model_answer.answer}</p>
-                                  <p style={{ margin: 0 }}>{q.model_answer.explanation}</p>
-                                </>
+                              {Array.isArray(q.topic_tags) && q.topic_tags.length > 0 ? (
+                                <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                                  {q.topic_tags.map((tag, tagIdx) => (
+                                    <span key={tagIdx} style={{ fontSize: '0.78rem', padding: '2px 8px', borderRadius: '999px', background: 'var(--surface-elevated)', border: '1px solid var(--border-crisp)' }}>
+                                      {tag}
+                                    </span>
+                                  ))}
+                                </div>
                               ) : (
-                                <>
-                                  {q.model_answer.points && q.model_answer.points.length > 0 && (
-                                    <ul style={{ margin: '0 0 1rem 0', paddingLeft: '1.25rem' }}>
-                                      {q.model_answer.points.map((pt, i) => <li key={i} style={{ marginBottom: '0.25rem' }}>{pt}</li>)}
-                                    </ul>
-                                  )}
-                                  {q.model_answer.diagrams && q.model_answer.diagrams.length > 0 && (
-                                    <div style={{ marginTop: '0.75rem', padding: '0.75rem', border: '1px dashed #555', borderRadius: '6px' }}>
-                                      <strong>Suggested Diagram:</strong> {q.model_answer.diagrams.join(', ')}
-                                    </div>
-                                  )}
-                                  {q.model_answer.conclusion && (
-                                    <p style={{ margin: '0.75rem 0 0 0', fontStyle: 'italic' }}>{q.model_answer.conclusion}</p>
-                                  )}
-                                </>
+                                <p style={{ margin: 0 }}>No topic tags recorded for this question.</p>
                               )}
                             </div>
                           </div>

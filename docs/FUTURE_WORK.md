@@ -172,10 +172,10 @@
   - *Why deferred:* Deferred until operational monitoring/cutover work.
   - *Source:* Phase 7 operational design (`20261201125813`, `20261130182157`).
 
-- **Phase 10 production cutover items (worker URL, Vault secrets, internal `assessment_type_id` audit)**
-  - *What it is:* At Phase 10 production cutover: update Vault `ai_worker_url` to the production custom domain, provision production Vault `ai_worker_secret` (and remove Preview-only bypass if not needed), confirm every real production `internal_exams` paper has a non-null `assessment_type_id`, and run the `docs/database-v2/SCHEMA_REVIEW.md` release gate + legacy `osdqszlyyhetdnlargrn` backup/migration/rollback runbook.
+- **Phase 10 production cutover items (worker URL, Vault secrets, internal `assessment_type_id` audit, Assistant env vars)**
+  - *What it is:* At Phase 10 production cutover: update Vault `ai_worker_url` to the production custom domain, provision production Vault `ai_worker_secret` (and remove Preview-only bypass if not needed), set `VISITOR_IP_HASH_SALT` and `AI_GLOBAL_DAILY_TOKEN_BUDGET` in production Vercel env vars, confirm every real production `internal_exams` paper has a non-null `assessment_type_id`, and run the `docs/database-v2/SCHEMA_REVIEW.md` release gate + legacy `osdqszlyyhetdnlargrn` backup/migration/rollback runbook.
   - *Why deferred:* Production `osdqszlyyhetdnlargrn` and Vercel Production remain untouched until Phase 10.
-  - *Source:* `docs/HANDOVER.md#L167`, `docs/database-v2/SCHEMA_REVIEW.md#L31-L37`, Task `7.3` report (`commit 73bd308`).
+  - *Source:* `docs/HANDOVER.md#L167`, `docs/database-v2/SCHEMA_REVIEW.md#L31-L37`, Task `7.3` & `7.4` reports (`commit 73bd308`).
 
 - **Supabase Vault secret rotation strategy**
   - *What it is:* No rotation cadence or zero-downtime dual-secret procedure has been defined for `ai_worker_secret` or `vercel_protection_bypass` stored in `supabase_vault`.
