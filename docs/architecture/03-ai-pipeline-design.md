@@ -301,3 +301,21 @@ flowchart TD
    - **Option A:** Replace hardcoded `'gemini-3.5-flash-lite'` with an env-configured verified Gemini Flash/Flash-Lite model ID (`GEMINI_AI_MODEL`, defaulting to a verified current free-tier model).
    - **Option B:** Keep a hardcoded constant in `lib/ai/extractor.js` and `pass-strategy/route.js`.
    - **Recommendation:** **Option A** (allows instant model swaps via env vars without code changes if free-tier model availability changes).
+
+
+---
+
+## 7. Phase 7 Closeout (Task 7.5 — Verified Live on Vercel Preview)
+
+**Status:** **Phase 7 is DONE** (2026-12-02, verified on live Vercel Preview `dpl_C5NDZAEaDqNAbCGKAbbCx5yo2N8s` at commit `eac2a40` against dev Supabase `inwwoxirmmmhtjpdeflm`; production `osdqszlyyhetdnlargrn` untouched).
+
+### Summary of What Was Built (`7.0`–`7.5`)
+- **Job Queue, Visitor Quota & Historian Schema (`7.1`, `7.1c`, `7.2`, `7.2b`, `7.2d`):** Generalized `paper_processing_jobs` (`paper_extraction` + `group_analysis`), added `paper_comparison_groups` (institution + category + program + scheme + semester + scheme/local subject XOR + per-`assessment_type_id` internal isolation), `question_clusters`, `group_analytics`, `comparable_paper_questions`, and `visitor_identities` / `ai_quota_daily` / `ai_usage_ledger` / `ai_provider_budget_daily` with `service_role`-only RPCs.
+- **Hybrid Paper Extractor & Missing-Parent Guard (`7.2`, `7.3b`):** Local `unpdf` digital extraction with scanned-PDF Gemini fallback in [lib/ai/extractor.js](../../lib/ai/extractor.js), untrusted delimiter wrapping, two-pass parent linking, prompt rule + validator safety net for parent stems, and `extracted_text = NULL` enforcement.
+- **Automated Dispatch & Zero-AI Historian (`7.3`, `7.2c`):** `pg_cron` (`*/5 * * * *`) + `pg_net` (`290000ms` timeout) + Vault (`ai_worker_secret`, `vercel_protection_bypass`) dispatching `private.trigger_ai_worker_call()`, auto-enqueueing `group_analysis` on `complete_paper_processing_job`, and running zero-AI Jaccard clustering + analytics in [lib/ai/historian.js](../../lib/ai/historian.js).
+- **Read-Only Student Views & Quota-Gated Live Assistant (`7.4`):** Aligned `GET /api/ai/paper-analysis`, `POST /api/ai/pass-strategy`, [ExamIntelligenceModal.jsx](../../components/ExamIntelligenceModal.jsx), and [PassTomorrowModal.jsx](../../components/PassTomorrowModal.jsx) to thin zero-AI v2 views, and shipped `POST /api/ai/assistant` ([lib/ai/assistant.js](../../lib/ai/assistant.js)) with `is_paper_visible_to_institution` pre-gating, single-group FTS retrieval, `300`/`900` + global daily token reserve-and-reconcile, untrusted question delimiters, and historical-evidence disclaimers.
+
+### Live Preview End-to-End Verification (`7.5`)
+- **Upload -> Publish -> `pg_cron`/`pg_net` -> Gemini -> Historian:** Verified SSO protection (`302` without share/bypass auth), real `pg_cron` + `pg_net` (`290000ms` timeout, Vault bypass header) HTTP `200` execution, mid-flight `POST /api/papers/unpublish` cancellation (`pending` -> `cancelled`), `12` synthetic papers extracted cleanly (`model_name: gemini-3.5-flash-lite`, `extracted_text: NULL`, 7.3b stem+subparts linked), `7` isolated comparison groups analyzed automatically (`SE 2022` 3-year trend, `SE 2025` v2 scheme, separate `CIA I` & `CIA II`, local elective, autonomous college, university-only programme).
+- **Read-Only Routes & Live Assistant Quota/Eligibility:** Verified `paper-analysis` and `pass-strategy` consume zero Gemini quota, `/api/ai/assistant` rejects ineligible requests (`403`) before creating `visitor_identities`, serves a live Gemini answer with real token reconciliation (`input_tokens: 889`, `output_tokens: 137`), enforces salted `ip_hash`, and rejects over-limit follow-up requests (`429`) with zero extra spend.
+- **Known Limitations & Deferred Work:** Tracked in [docs/FUTURE_WORK.md](../FUTURE_WORK.md) rather than duplicated here (including real-paper calibration notes for Assistant `300`-token guest limit sizing and Historian prefix/acronym normalization).

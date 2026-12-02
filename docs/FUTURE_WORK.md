@@ -56,19 +56,14 @@
   - *Why deferred:* Intentional behavior under Decision D5 (no mandatory student login).
   - *Source:* `docs/HANDOVER.md#L33,L182-L183` (ADR-05 / Task `1.1`, commit `4e526f9`).
 
-- **Legacy `app/api/ai/pass-strategy/route.js` and `ExamIntelligenceModal.jsx` / `PassTomorrowModal.jsx` alignment**
-  - *What it is:* `app/api/ai/pass-strategy/route.js` (`L35`, `L53`) still queries dropped table `course_subjects`, and `ExamIntelligenceModal.jsx` / `PassTomorrowModal.jsx` omit `institution` and `category` params and expect mismatched legacy JSON keys.
-  - *Why deferred:* Scoped to Phase 7 modal/API repair (Task `7.4` — becoming thin read-only views of pre-computed `paper_intelligence` / `paper_questions` data).
-  - *Source:* `docs/architecture/03-ai-pipeline-design.md#L17-L22,L273`, `docs/HANDOVER.md#L161,L187` (Task `7.0`, commit `9b1c69d`).
-
 ---
 
 ## 3. AI Pipeline
 
-- **Jaccard similarity threshold (`0.65`) calibration against real papers**
-  - *What it is:* `SIMILARITY_THRESHOLD = 0.65` in `lib/ai/historian.js` (`L7`) was calibrated on synthetic test fixtures only.
-  - *Why deferred:* Real extracted PYQ papers have not yet flowed through the pipeline; threshold needs spot-checking and possible tuning once real data exists.
-  - *Source:* `lib/ai/historian.js#L7`, Task `7.2c` report (`commit 6daa430`).
+- **Jaccard similarity threshold (`0.65`) calibration and question-text cleanup against real papers**
+  - *What it is:* `SIMILARITY_THRESHOLD = 0.65` in `lib/ai/historian.js` (`L7`) was calibrated on synthetic fixtures. During Task `7.5` live Preview verification, real `gemini-3.5-flash-lite` outputs preserved leading labels (`Q.1(a)`), mark suffixes (`[8 Marks]`), and spelled-out acronyms (`Software Development Life Cycle (SDLC)` vs `SDLC`), matching 2024/2025 variants while leaving the shorter 2026 phrasing in a separate cluster.
+  - *Why deferred:* Needs tuning against a corpus of real extracted PYQs (including optional label/marks stripping and acronym normalization) once real data flows through.
+  - *Source:* `lib/ai/historian.js#L7`, Tasks `7.2c` & `7.5` reports (`commit 6daa430`).
 
 - **Unstable `question_clusters.id` UUIDs across group recomputes**
   - *What it is:* `public.complete_group_analysis_job` deletes and re-inserts `question_clusters` rows on every full recompute (`cluster_id` omitted by `buildGroupCompletionPayload`), so cluster UUIDs change whenever a group is recomputed.
@@ -113,6 +108,11 @@
   - *What it is:* When a second user logs in on a browser whose `visitor_identities` row is already linked to a different `linked_account_id`, the app should issue a fresh anonymous identity rather than failing or merging accounts; this is decided but not yet coded.
   - *Why deferred:* Depends on the unbuilt authentication/login system.
   - *Source:* Task `7.1c` quota design / `link_guest_identity_to_account` (`commit eeef5d0`).
+
+- **Assistant `300` / `900` daily token limit sizing vs actual Gemini prompt+response cost**
+  - *What it is:* Live Task `7.5` Preview telemetry showed a single Assistant call consumes `~1,026` actual Gemini tokens (`889` input + `137` output). Because `estimateAssistantTokens` caps reservation at `240` tokens (`reconcile_ai_usage` caps per-user charge to `tokens_reserved`), a guest currently gets `1` query/day before hitting `429` while `ai_provider_budget_daily` accrues the full `~1,026` global cost (`capped_to_reserved = true`).
+  - *Why deferred:* Decided in Phase 7 to keep the locked `300`/`900` schema figures until frontend UX and production quotas are reviewed (options: raise limits e.g. `1,500`/`4,500`, measure output-only / per-request counts, or compress evidence JSON further).
+  - *Source:* `lib/ai/assistant.js`, Task `7.5` live Preview telemetry (`2026-12-02`).
 
 - **Stale `'reserved'` AI usage ledger sweep job and salted `ip_hash` wiring**
   - *What it is:* `supabase/migrations/20261201125813_visitor_identity_ai_quota_ledger.sql` created `idx_ai_usage_ledger_reserved_status` (`WHERE status = 'reserved'`) for a future cleanup job to sweep abandoned reservations, plus `visitor_identities.ip_hash` expecting an app-layer salted IP hash using an env-var salt. Neither the sweeper nor the app-layer hashing is built yet.

@@ -49,3 +49,4 @@ A running, append-only log of tasks completed across the project.
 | 7.2c | Phase 7 | Historian worker: clustering, analytics, automatic enqueueing | L3/L2 | pass | 2026-12-02 |
 | F1 | Docs | Create docs/FUTURE_WORK.md deferred-items register | L1 | pass | 2026-12-02 |
 | 7.4 | Phase 7 | Student-facing AI Assistant: retrieval, live Gemini answer, quota enforcement | L3/L2 | pass | 2026-12-02 |
+| 7.5 | Phase 7 | Full end-to-end verification on live Vercel Preview (Phase 7 closeout) | L4 | pass | 2026-12-02 |
