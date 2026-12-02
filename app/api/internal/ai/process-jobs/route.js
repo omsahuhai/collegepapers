@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase.js';
 import { PAPERS_STORAGE_BUCKET } from '@/lib/papers-storage.js';
 import { analyzePaper, truncateErrorMessage } from '@/lib/ai/extractor.js';
+import { runGroupAnalysis } from '@/lib/ai/historian.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -35,35 +36,56 @@ function verifyWorkerSecret(request) {
   return { ok: true };
 }
 
+async function claimNextRunnableJob(workerRunId, geminiConfigured) {
+  // Prioritize newly published paper_extraction jobs so student paper views become ready first;
+  // fall through to zero-AI group_analysis jobs even when Gemini credentials are unavailable.
+  if (geminiConfigured) {
+    const { data: extractionJob, error: extractionClaimError } = await supabase.rpc(
+      'claim_next_paper_processing_job',
+      {
+        p_worker_run_id: workerRunId,
+        p_lease_seconds: 360,
+        p_job_type: 'paper_extraction',
+      }
+    );
+
+    if (extractionClaimError) {
+      return { error: extractionClaimError, job: null };
+    }
+    if (extractionJob) {
+      return { error: null, job: extractionJob };
+    }
+  }
+
+  const { data: groupJob, error: groupClaimError } = await supabase.rpc(
+    'claim_next_paper_processing_job',
+    {
+      p_worker_run_id: workerRunId,
+      p_lease_seconds: 360,
+      p_job_type: 'group_analysis',
+    }
+  );
+
+  if (groupClaimError) {
+    return { error: groupClaimError, job: null };
+  }
+
+  return { error: null, job: groupJob || null };
+}
+
 export async function POST(request) {
   const auth = verifyWorkerSecret(request);
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
-  // Operational config guard before claiming any job so missing keys/models never burn attempts
-  if (!process.env.GEMINI_AI_MODEL?.trim() || !process.env.GEMINI_API_KEY?.trim()) {
-    const missingCode = !process.env.GEMINI_AI_MODEL?.trim()
-      ? 'MISSING_MODEL_CONFIG'
-      : 'MISSING_API_KEY';
-    return NextResponse.json(
-      {
-        ok: false,
-        claimed: false,
-        code: missingCode,
-        error: `${missingCode === 'MISSING_MODEL_CONFIG' ? 'GEMINI_AI_MODEL' : 'GEMINI_API_KEY'} environment variable is not configured.`,
-      },
-      { status: 503 }
-    );
-  }
-
+  const hasModelConfig = Boolean(process.env.GEMINI_AI_MODEL?.trim());
+  const hasApiKey = Boolean(process.env.GEMINI_API_KEY?.trim());
+  const geminiConfigured = hasModelConfig && hasApiKey;
   const workerRunId = crypto.randomUUID();
 
   try {
-    const { data: job, error: claimError } = await supabase.rpc('claim_next_paper_processing_job', {
-      p_worker_run_id: workerRunId,
-      p_lease_seconds: 360,
-    });
+    const { error: claimError, job } = await claimNextRunnableJob(workerRunId, geminiConfigured);
 
     if (claimError) {
       return NextResponse.json(
@@ -73,10 +95,56 @@ export async function POST(request) {
     }
 
     if (!job) {
+      // Preserve 503 config guard for pending extraction work when Gemini env vars are absent.
+      if (!geminiConfigured) {
+        const missingCode = !hasModelConfig ? 'MISSING_MODEL_CONFIG' : 'MISSING_API_KEY';
+        return NextResponse.json(
+          {
+            ok: false,
+            claimed: false,
+            code: missingCode,
+            error: `${missingCode === 'MISSING_MODEL_CONFIG' ? 'GEMINI_AI_MODEL' : 'GEMINI_API_KEY'} environment variable is not configured.`,
+          },
+          { status: 503 }
+        );
+      }
+
       return NextResponse.json({ ok: true, claimed: false, message: 'No runnable jobs.' });
     }
 
     try {
+      if (job.job_type === 'group_analysis') {
+        const comparisonGroupId = job.target_comparison_group_id;
+        const analysis = await runGroupAnalysis({
+          comparisonGroupId,
+          supabaseClient: supabase,
+        });
+
+        const { data: completionData, error: completeError } = await supabase.rpc(
+          'complete_group_analysis_job',
+          {
+            p_job_id: job.job_id,
+            p_worker_run_id: workerRunId,
+            p_cluster_assignments: analysis.p_cluster_assignments,
+            p_analytics: analysis.p_analytics,
+          }
+        );
+
+        if (completeError) {
+          throw new Error(`Failed to complete group_analysis job: ${completeError.message}`);
+        }
+
+        return NextResponse.json({
+          ok: true,
+          claimed: true,
+          job_type: 'group_analysis',
+          job_id: job.job_id,
+          comparison_group_id: comparisonGroupId,
+          clusters_saved: completionData?.clusters_saved ?? analysis.p_cluster_assignments.length,
+          questions_clustered: completionData?.questions_clustered ?? analysis.stats.question_count,
+          analytics_id: completionData?.analytics_id ?? null,
+        });
+      }
       const { data: paperMeta, error: metaError } = await supabase
         .from('papers')
         .select(`

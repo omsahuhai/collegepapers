@@ -46,3 +46,4 @@ A running, append-only log of tasks completed across the project.
 | 7.3b | Phase 7 | Fix missing-parent extraction failure (prompt + validator safety net) | L2 | pass | 2026-12-01 |
 | 7.2b | Phase 7 | Historian schema: generalized job queue + comparison groups/clusters/analytics | L3 | pass | 2026-12-01 |
 | 7.2d | Phase 7 | Broaden comparison group identity (local subjects + internal-exam assessment types) | L3 | pass | 2026-12-02 |
+| 7.2c | Phase 7 | Historian worker: clustering, analytics, automatic enqueueing | L3/L2 | pass | 2026-12-02 |
