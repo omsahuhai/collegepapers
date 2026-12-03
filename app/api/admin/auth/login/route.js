@@ -2,7 +2,10 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { supabase } from '../../../../../lib/supabase.js';
-import { isSameOriginRequest } from '../../../../../lib/admin/constants.js';
+import {
+  isSameOriginRequest,
+  isValidAdminRoleRecord,
+} from '../../../../../lib/admin/constants.js';
 import {
   clearAdminAuthCookies,
   setAdminAuthCookies,
@@ -85,10 +88,11 @@ export async function POST(request) {
       return res;
     }
 
-    const { data: roles, error: rolesErr } = await supabase
+    const { data: rawRoles, error: rolesErr } = await supabase
       .from('admin_roles')
-      .select('role, institution_id')
-      .eq('user_id', data.user.id);
+      .select('role, institution_id, is_active')
+      .eq('user_id', data.user.id)
+      .eq('is_active', true);
 
     if (rolesErr) {
       await supabase.auth.admin
@@ -102,15 +106,17 @@ export async function POST(request) {
       return res;
     }
 
-    if (!roles || roles.length === 0) {
-      // Never leave a valid-but-unauthorized Supabase session active.
+    const roles = (rawRoles || []).filter((r) => isValidAdminRoleRecord(r));
+
+    if (roles.length === 0) {
+      // Never leave a valid-but-unauthorized (or revoked) Supabase session active.
       await supabase.auth.admin
         .signOut(data.session.access_token, 'global')
         .catch(() => {});
       const res = NextResponse.json(
         {
           error:
-            'Not authorized. This account does not have admin panel access.',
+            'Not authorized. This account does not have active admin panel access.',
         },
         { status: 403 }
       );
@@ -118,9 +124,14 @@ export async function POST(request) {
       return res;
     }
 
+    const mustChangePassword = Boolean(
+      data.user.app_metadata?.must_change_password
+    );
+
     const res = NextResponse.json(
       {
         ok: true,
+        mustChangePassword,
         user: {
           id: data.user.id,
           email: data.user.email,

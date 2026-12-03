@@ -35,6 +35,12 @@ export default function LoginForm({ nextPath = '/admin', initialError = '' }) {
         return;
       }
 
+      if (payload.mustChangePassword) {
+        router.push('/admin/change-password');
+        router.refresh();
+        return;
+      }
+
       router.push(nextPath || '/admin');
       router.refresh();
     } catch {

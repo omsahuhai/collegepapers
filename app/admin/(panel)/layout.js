@@ -8,7 +8,11 @@ export default async function AdminPanelLayout({ children }) {
   const session = await requireAdminSession();
 
   return (
-    <AdminShell user={session.user} primaryRole={session.primaryRole}>
+    <AdminShell
+      user={session.user}
+      primaryRole={session.role}
+      institution={session.institution}
+    >
       {children}
     </AdminShell>
   );

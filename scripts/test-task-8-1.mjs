@@ -267,9 +267,9 @@ async function run() {
     );
     assert.equal(adminRolesSelfRes.status, 200);
     const adminRolesSelf = await adminRolesSelfRes.json();
-    assert.equal(adminRolesSelf.length, 1);
-    assert.equal(adminRolesSelf[0].user_id, adminUser.id);
-    assert.equal(adminRolesSelf[0].role, 'super_admin');
+    const ownRow = adminRolesSelf.find((r) => r.user_id === adminUser.id);
+    assert.ok(ownRow, 'Expected admin user to read own admin_roles row');
+    assert.equal(ownRow.role, 'super_admin');
     await serviceClient.auth.admin.signOut(adminDirectSignIn.session.access_token, 'local');
     console.log('  ✓ admin_roles blocked for anon, empty for non-admin, self-readable for admin.');
 
@@ -408,7 +408,7 @@ async function run() {
       assert.ok(html.includes(adminEmail), `Missing admin email in shell for ${route}`);
       assert.ok(html.includes('Institutions &amp; Structure') || html.includes('Institutions & Structure'));
       assert.ok(html.includes('Sign Out'));
-      assert.match(html, /Coming Soon/i);
+      assert.match(html, route === '/admin' ? /Admin Dashboard/i : /Coming Soon/i);
     }
 
     // Authenticated visit to /admin/login redirects to /admin

@@ -57,6 +57,14 @@ function NavIcon({ href }) {
           <path d="M7 16l4-5 4 3 5-7" />
         </svg>
       );
+    case '/admin/roles':
+      return (
+        <svg {...common}>
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M19 8v6M22 11h-6" />
+        </svg>
+      );
     default:
       return null;
   }
@@ -70,16 +78,25 @@ function formatRoleLabel(role) {
     .join(' ');
 }
 
-export default function AdminShell({ user, primaryRole, children }) {
+export default function AdminShell({
+  user,
+  primaryRole,
+  institution = null,
+  children,
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
+  const visibleNavItems = ADMIN_NAV_ITEMS.filter(
+    (item) => !item.allowedRoles || item.allowedRoles.includes(primaryRole)
+  );
+
   const activeNav =
-    ADMIN_NAV_ITEMS.find((item) =>
+    visibleNavItems.find((item) =>
       item.exact ? pathname === item.href : pathname.startsWith(item.href)
-    ) || ADMIN_NAV_ITEMS[0];
+    ) || visibleNavItems[0] || ADMIN_NAV_ITEMS[0];
 
   useEffect(() => {
     setSidebarOpen(false);
@@ -106,6 +123,13 @@ export default function AdminShell({ user, primaryRole, children }) {
       router.refresh();
     }
   }
+
+  const scopeLabel =
+    primaryRole === 'super_admin'
+      ? 'Global · All Institutions'
+      : institution
+        ? `${institution.name} (${institution.code})`
+        : 'Institution Scoped';
 
   return (
     <div className={styles.shell}>
@@ -150,7 +174,7 @@ export default function AdminShell({ user, primaryRole, children }) {
         <nav aria-label="Primary sections">
           <div className={styles.sidebarSectionLabel}>Workspace</div>
           <ul className={styles.navList}>
-            {ADMIN_NAV_ITEMS.map((item) => {
+            {visibleNavItems.map((item) => {
               const isActive = item.exact
                 ? pathname === item.href
                 : pathname.startsWith(item.href);
@@ -168,7 +192,11 @@ export default function AdminShell({ user, primaryRole, children }) {
                       <NavIcon href={item.href} />
                       <span className={styles.navLabel}>{item.label}</span>
                     </span>
-                    <span className={styles.soonTag}>Soon</span>
+                    {item.isLive ? (
+                      <span className={styles.liveTag}>Live</span>
+                    ) : (
+                      <span className={styles.soonTag}>Soon</span>
+                    )}
                   </Link>
                 </li>
               );
@@ -178,10 +206,10 @@ export default function AdminShell({ user, primaryRole, children }) {
 
         <div className={styles.sidebarFooter}>
           <div className={styles.sidebarMetaCard}>
-            <span className={styles.sidebarMetaTitle}>Panel Status · Phase 8.1</span>
-            <span className={styles.sidebarMetaBody}>
-              Auth &amp; shell active. Operational tools arrive in Tasks 8.2–8.5.
+            <span className={styles.sidebarMetaTitle}>
+              {formatRoleLabel(primaryRole)} Scope
             </span>
+            <span className={styles.sidebarMetaBody}>{scopeLabel}</span>
           </div>
           <Link href="/" className={styles.portalLink}>
             <span>Public Student Site</span>

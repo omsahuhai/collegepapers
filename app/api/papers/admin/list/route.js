@@ -29,7 +29,8 @@ export async function GET(request) {
     const { data: roles, error: rolesErr } = await supabase
       .from('admin_roles')
       .select('role, institution_id')
-      .eq('user_id', userId);
+      .eq('user_id', userId)
+      .eq('is_active', true);
 
     if (rolesErr || !roles || roles.length === 0) {
       return NextResponse.json(

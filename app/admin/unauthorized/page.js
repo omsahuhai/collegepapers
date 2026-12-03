@@ -5,7 +5,9 @@ import styles from '../../../styles/admin/admin.module.css';
 
 export const dynamic = 'force-dynamic';
 
-export default function AdminUnauthorizedPage() {
+export default function AdminUnauthorizedPage({ searchParams }) {
+  const isForbiddenRole = searchParams?.reason === 'forbidden';
+
   return (
     <main className={`${styles.authViewport} animate-fade-in`}>
       <div className={styles.authTopUtility}>
@@ -30,23 +32,34 @@ export default function AdminUnauthorizedPage() {
             Not Authorized
           </h1>
           <p className={styles.authSubtitle}>
-            Your account authenticated with Supabase Auth, but it does not have
-            an active role in <code>admin_roles</code>. For security, the session
-            has been signed out.
+            {isForbiddenRole
+              ? 'Your admin role does not grant permission to access this section of the Admin Console.'
+              : 'Your account does not hold an active role in admin_roles. For security, any active session has been signed out.'}
           </p>
         </div>
 
         <div className={styles.alertError} role="alert">
           <span>
-            Access to the CollegePapers Admin Console is strictly restricted to
-            authorized administrator accounts.
+            {isForbiddenRole
+              ? 'Only super_admin accounts can manage administrators and global settings.'
+              : 'Access to the CollegePapers Admin Console is strictly restricted to active administrator accounts.'}
           </span>
         </div>
 
         <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-          <Link href="/admin/login" className={styles.primaryBtn} style={{ flex: 1 }}>
-            Sign in with Admin Account
-          </Link>
+          {isForbiddenRole ? (
+            <Link href="/admin" className={styles.primaryBtn} style={{ flex: 1 }}>
+              Return to Dashboard
+            </Link>
+          ) : (
+            <Link
+              href="/admin/login"
+              className={styles.primaryBtn}
+              style={{ flex: 1 }}
+            >
+              Sign in with Admin Account
+            </Link>
+          )}
           <Link href="/" className={styles.secondaryBtn}>
             Student Portal
           </Link>

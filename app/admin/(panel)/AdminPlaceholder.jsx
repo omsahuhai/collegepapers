@@ -5,6 +5,7 @@ export default function AdminPlaceholder({
   title,
   phaseLabel,
   summary,
+  institution = null,
   plannedItems = [],
 }) {
   return (
@@ -18,6 +19,11 @@ export default function AdminPlaceholder({
             {title}
           </h1>
         </div>
+        {institution ? (
+          <span className={styles.scopePill}>
+            Scoped: {institution.name} ({institution.code})
+          </span>
+        ) : null}
       </div>
 
       <p className={styles.heroDesc}>{summary}</p>

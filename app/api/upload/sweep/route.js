@@ -29,7 +29,8 @@ export async function POST(request) {
       .from('admin_roles')
       .select('role')
       .eq('user_id', userId)
-      .eq('role', 'super_admin');
+      .eq('role', 'super_admin')
+      .eq('is_active', true);
 
     if (roleErr || !roles || roles.length === 0) {
       return NextResponse.json(

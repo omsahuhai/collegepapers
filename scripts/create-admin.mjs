@@ -147,22 +147,40 @@ async function findUserByEmail(supabase, email) {
 }
 
 async function ensureAdminRole(supabase, { userId, role, institutionId }) {
-  let query = supabase
+  const { data: existing, error: fetchErr } = await supabase
     .from('admin_roles')
-    .select('user_id, role, institution_id')
+    .select('id, user_id, role, institution_id, is_active')
     .eq('user_id', userId)
-    .eq('role', role);
+    .maybeSingle();
 
-  query = institutionId
-    ? query.eq('institution_id', institutionId)
-    : query.is('institution_id', null);
-
-  const { data: existing, error: fetchErr } = await query.maybeSingle();
   if (fetchErr) {
     throw new Error(`Failed checking existing admin_roles row: ${fetchErr.message}`);
   }
+
   if (existing) {
-    return { created: false, row: existing };
+    if (
+      existing.role === role &&
+      existing.institution_id === institutionId &&
+      existing.is_active === true
+    ) {
+      return { created: false, row: existing };
+    }
+    const { data: updated, error: updateErr } = await supabase
+      .from('admin_roles')
+      .update({
+        role,
+        institution_id: institutionId,
+        is_active: true,
+        revoked_at: null,
+        revoked_by: null,
+      })
+      .eq('id', existing.id)
+      .select('id, user_id, role, institution_id, is_active, created_at')
+      .single();
+    if (updateErr) {
+      throw new Error(`Failed updating admin_roles row: ${updateErr.message}`);
+    }
+    return { created: false, updated: true, row: updated };
   }
 
   const { data: inserted, error: insertErr } = await supabase
@@ -171,8 +189,9 @@ async function ensureAdminRole(supabase, { userId, role, institutionId }) {
       user_id: userId,
       role,
       institution_id: institutionId,
+      is_active: true,
     })
-    .select('user_id, role, institution_id, created_at')
+    .select('id, user_id, role, institution_id, is_active, created_at')
     .single();
 
   if (insertErr) {
@@ -292,6 +311,8 @@ async function main() {
   const roleResult = await ensureAdminRole(supabase, { userId, role, institutionId });
   if (roleResult.created) {
     console.log(`Assigned role "${role}" in public.admin_roles.`);
+  } else if (roleResult.updated) {
+    console.log(`Updated role assignment to "${role}" in public.admin_roles.`);
   } else {
     console.log(`Role "${role}" already assigned in public.admin_roles.`);
   }

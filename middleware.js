@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
 import {
   ADMIN_ACCESS_COOKIE,
+  ADMIN_CHANGE_PASSWORD_PATH,
   ADMIN_LOGIN_PATH,
   ADMIN_REFRESH_COOKIE,
   ADMIN_UNAUTHORIZED_PATH,
+  canRoleAccessAdminPath,
   sanitizeAdminRedirectPath,
 } from './lib/admin/constants.js';
 import {
@@ -31,6 +33,16 @@ function buildRefreshedRequestHeaders(request, session) {
   return requestHeaders;
 }
 
+function forwardOrNext(request, refreshedSession) {
+  if (refreshedSession) {
+    const requestHeaders = buildRefreshedRequestHeaders(request, refreshedSession);
+    const res = NextResponse.next({ request: { headers: requestHeaders } });
+    setAdminAuthCookies(res, request, refreshedSession);
+    return res;
+  }
+  return NextResponse.next();
+}
+
 export async function middleware(request) {
   const { pathname, search } = request.nextUrl;
   const accessToken = request.cookies.get(ADMIN_ACCESS_COOKIE)?.value || '';
@@ -47,9 +59,9 @@ export async function middleware(request) {
 
     const verification = await verifyAdminRequestEdge(accessToken, refreshToken);
     if (verification.status === 'authorized') {
-      const target = sanitizeAdminRedirectPath(
-        request.nextUrl.searchParams.get('next')
-      );
+      const target = verification.mustChangePassword
+        ? ADMIN_CHANGE_PASSWORD_PATH
+        : sanitizeAdminRedirectPath(request.nextUrl.searchParams.get('next'));
       const res = NextResponse.redirect(new URL(target, request.url), 307);
       if (verification.refreshedSession) {
         setAdminAuthCookies(res, request, verification.refreshedSession);
@@ -66,7 +78,7 @@ export async function middleware(request) {
     return res;
   }
 
-  // All other /admin and /admin/* routes require a verified admin session + admin_roles entry.
+  // All other /admin and /admin/* routes require a verified, active admin_roles entry.
   const verification = await verifyAdminRequestEdge(accessToken, refreshToken);
 
   if (verification.status === 'unauthenticated') {
@@ -85,22 +97,37 @@ export async function middleware(request) {
   if (verification.status === 'unauthorized') {
     await revokeSupabaseSession(verification.accessToken, 'local');
     const unauthorizedUrl = new URL(ADMIN_UNAUTHORIZED_PATH, request.url);
+    unauthorizedUrl.searchParams.set('reason', 'not_admin');
     const res = NextResponse.rewrite(unauthorizedUrl, { status: 403 });
     clearAdminAuthCookies(res, request);
     return res;
   }
 
-  if (verification.refreshedSession) {
-    const requestHeaders = buildRefreshedRequestHeaders(
-      request,
-      verification.refreshedSession
+  if (
+    verification.mustChangePassword &&
+    pathname !== ADMIN_CHANGE_PASSWORD_PATH
+  ) {
+    const res = NextResponse.redirect(
+      new URL(ADMIN_CHANGE_PASSWORD_PATH, request.url),
+      307
     );
-    const res = NextResponse.next({ request: { headers: requestHeaders } });
-    setAdminAuthCookies(res, request, verification.refreshedSession);
+    if (verification.refreshedSession) {
+      setAdminAuthCookies(res, request, verification.refreshedSession);
+    }
     return res;
   }
 
-  return NextResponse.next();
+  if (!canRoleAccessAdminPath(verification.role, pathname)) {
+    const forbiddenUrl = new URL(ADMIN_UNAUTHORIZED_PATH, request.url);
+    forbiddenUrl.searchParams.set('reason', 'forbidden');
+    const res = NextResponse.rewrite(forbiddenUrl, { status: 403 });
+    if (verification.refreshedSession) {
+      setAdminAuthCookies(res, request, verification.refreshedSession);
+    }
+    return res;
+  }
+
+  return forwardOrNext(request, verification.refreshedSession);
 }
 
 export const config = {

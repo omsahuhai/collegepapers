@@ -5,7 +5,7 @@ import AdminPlaceholder from '../AdminPlaceholder';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminAiPipelinePage() {
-  await requireAdminSession();
+  await requireAdminSession({ allowedRoles: ['super_admin'] });
 
   return (
     <AdminPlaceholder

@@ -5,13 +5,21 @@ import AdminPlaceholder from '../AdminPlaceholder';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminPapersPage() {
-  await requireAdminSession();
+  const session = await requireAdminSession({
+    allowedRoles: ['super_admin', 'institution_admin', 'paper_editor'],
+  });
+
+  const summary =
+    session.role === 'super_admin'
+      ? 'Question paper operations are coming soon. As super_admin, you will manage PDF upload finalization, publish/unpublish controls, and D1a-enforced visibility overrides across institutions.'
+      : `Question paper operations are coming soon. Your workspace will remain isolated strictly to papers conducted by ${session.institution?.name || 'your assigned institution'}.`;
 
   return (
     <AdminPlaceholder
       title="Papers"
-      phaseLabel="Task 8.3"
-      summary="Question paper operations are coming soon. This workspace will provide PDF upload finalization, publish/unpublish controls, and D1a-enforced institution visibility overrides."
+      phaseLabel="Task 8.4"
+      summary={summary}
+      institution={session.institution}
       plannedItems={[
         {
           title: 'Signed Upload Pipeline',

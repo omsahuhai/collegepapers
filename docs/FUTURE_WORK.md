@@ -206,11 +206,16 @@
 ## 8. Admin Panel (Phase 8)
 
 - **Cookie-session support in existing `/api/admin/*`, `/api/papers/*`, and `/api/upload/*` routes**
-  - *What it is:* Existing admin API routes authenticate via `Authorization: Bearer <jwt>` (`extractAdminUserId` in `lib/papers-storage.js`), whereas Task `8.1` stores browser admin sessions in `HttpOnly` cookies (`cp_admin_access_token`).
-  - *Why deferred:* Task `8.1` is strictly auth + shell without altering existing API routes; Task `8.2` will decide whether to accept the `HttpOnly` cookie (with same-origin CSRF validation) in `extractAdminUserId` or proxy via server actions.
-  - *Source:* `lib/papers-storage.js#L73-84`, `lib/admin/session.js` (Task `8.1`).
+  - *What it is:* Existing admin API routes authenticate via `Authorization: Bearer <jwt>` (`extractAdminUserId` in `lib/papers-storage.js`), whereas Task `8.1`/`8.2` store browser admin sessions in `HttpOnly` cookies (`cp_admin_access_token`) and expose `requireApiAdminSession()` in `lib/admin/session.js`.
+  - *Why deferred:* Task `8.2` scopes strictly to admin/roles management; Task `8.3+` must wire `requireApiAdminSession()` (or cookie extraction + same-origin checks) into `/api/admin/{institutions,programs,...}` and `/api/papers/*` / `/api/upload/*`.
+  - *Source:* `lib/papers-storage.js#L73-84`, `lib/admin/session.js` (Tasks `8.1` / `8.2`).
 
-- **Founder admin account provisioning & UI layout sign-off**
-  - *What it is:* Founder needs to run `npm run admin:create` once against dev `inwwoxirmmmhtjpdeflm` to create their personal `super_admin` account, and confirm Task `8.1` sidebar shell layout (plus whether a `super_admin` admin-user management page is desired in Phase 8).
-  - *Why deferred:* `.env` had no pre-set admin email/password and secrets are never generated/printed into committed files or reports.
-  - *Source:* `scripts/create-admin.mjs`, `app/admin/(panel)/AdminShell.jsx` (Task `8.1`).
+- **Optional custom SMTP / Supabase email-invite switch & temporary-password reset button**
+  - *What it is:* Task `8.2` provisions new helpers immediately with a one-time temporary password (`must_change_password = true`) because no custom SMTP provider is configured. Also, there is no in-UI "Reset Temporary Password" button if a helper forgets their password before setting one or later.
+  - *Why deferred:* Pending founder preference on whether to configure custom SMTP (`inviteUserByEmail`) or add an in-panel password-reset action for `super_admin`.
+  - *Source:* `lib/admin/roles-service.js`, `app/api/admin/auth/change-password/route.js` (Task `8.2`).
+
+- **Note on `institution_admin` / `paper_editor` visibility into `AI Pipeline` and `Analytics`**
+  - *What it is:* Task `8.2` locks `/admin/ai` and `/admin/analytics` to `super_admin` and `/admin/institutions` to `super_admin` + `institution_admin` (while `paper_editor` accesses `/admin` and `/admin/papers`).
+  - *Why deferred:* Confirm in Tasks `8.4`–`8.5` if `institution_admin` should also see read-only institution-scoped AI/analytics metrics.
+  - *Source:* `lib/admin/constants.js` (`ADMIN_NAV_ITEMS`, `canRoleAccessAdminPath`) (Task `8.2`).
