@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "check:env": "node scripts/assert-dev-env.mjs",
-    "test:env": "node --test scripts/assert-dev-env.test.mjs"
+    "test:env": "node --test scripts/assert-dev-env.test.mjs",
+    "admin:create": "node scripts/create-admin.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.13.0",

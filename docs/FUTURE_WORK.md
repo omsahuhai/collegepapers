@@ -200,3 +200,17 @@
   - *What it is:* Task `7.2d` broadened `paper_comparison_groups` to include `offering_local_subject_id` and per-`assessment_type_id` internal exam groups.
   - *Why deferred:* Needs confirmation that real multi-year local-subject papers produce useful historical comparisons once real academic data accumulates.
   - *Source:* `supabase/migrations/20261202094709_broaden_comparison_group_identity.sql` (Task `7.2d`, commit `a4925c7`).
+
+---
+
+## 8. Admin Panel (Phase 8)
+
+- **Cookie-session support in existing `/api/admin/*`, `/api/papers/*`, and `/api/upload/*` routes**
+  - *What it is:* Existing admin API routes authenticate via `Authorization: Bearer <jwt>` (`extractAdminUserId` in `lib/papers-storage.js`), whereas Task `8.1` stores browser admin sessions in `HttpOnly` cookies (`cp_admin_access_token`).
+  - *Why deferred:* Task `8.1` is strictly auth + shell without altering existing API routes; Task `8.2` will decide whether to accept the `HttpOnly` cookie (with same-origin CSRF validation) in `extractAdminUserId` or proxy via server actions.
+  - *Source:* `lib/papers-storage.js#L73-84`, `lib/admin/session.js` (Task `8.1`).
+
+- **Founder admin account provisioning & UI layout sign-off**
+  - *What it is:* Founder needs to run `npm run admin:create` once against dev `inwwoxirmmmhtjpdeflm` to create their personal `super_admin` account, and confirm Task `8.1` sidebar shell layout (plus whether a `super_admin` admin-user management page is desired in Phase 8).
+  - *Why deferred:* `.env` had no pre-set admin email/password and secrets are never generated/printed into committed files or reports.
+  - *Source:* `scripts/create-admin.mjs`, `app/admin/(panel)/AdminShell.jsx` (Task `8.1`).
