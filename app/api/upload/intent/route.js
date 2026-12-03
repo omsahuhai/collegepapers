@@ -3,6 +3,12 @@ import crypto from 'node:crypto';
 import { supabase } from '../../../../lib/supabase.js';
 import { verifyAdminRole, writeAuditLog, PAPERS_STORAGE_BUCKET } from '../../../../lib/papers-storage.js';
 import { requireApiAdminSession } from '../../../../lib/admin/session.js';
+import { mapDatabaseError } from '../../../../lib/admin-auth.js';
+import {
+  validatePaperHierarchySelection,
+  validateSessionIncludesYear,
+  validateStudentCategoriesForExam,
+} from '../../../../lib/admin/paper-guards.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -23,7 +29,7 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
     }
 
-    // 1. Validate required fields
+    // 1. Validate required UUID fields
     const requiredUuids = [
       'conducting_institution_id',
       'examination_category_id',
@@ -41,22 +47,18 @@ export async function POST(request) {
       }
     }
 
-    if (!body.examination_session || typeof body.examination_session !== 'string') {
-      return NextResponse.json(
-        { error: "Field 'examination_session' is required." },
-        { status: 400 }
-      );
+    // 1b. Enforce examination_year and examination_session year-inclusion rule
+    const sessionCheck = validateSessionIncludesYear(
+      body.examination_session,
+      body.examination_year
+    );
+    if (!sessionCheck.valid) {
+      return NextResponse.json({ error: sessionCheck.error }, { status: 400 });
     }
+    const examYear = sessionCheck.year;
+    const normalizedSession = sessionCheck.session;
 
-    const examYear = Number(body.examination_year);
-    if (!Number.isInteger(examYear) || examYear < 1900 || examYear > 2200) {
-      return NextResponse.json(
-        { error: "Field 'examination_year' must be an integer between 1900 and 2200." },
-        { status: 400 }
-      );
-    }
-
-    if (!body.original_filename || !body.original_filename.toLowerCase().endsWith('.pdf')) {
+    if (!body.original_filename || !String(body.original_filename).toLowerCase().endsWith('.pdf')) {
       return NextResponse.json(
         { error: "Field 'original_filename' is required and must end with '.pdf'." },
         { status: 400 }
@@ -79,8 +81,11 @@ export async function POST(request) {
     if (hasLocalSubj && !UUID_REGEX.test(body.offering_local_subject_id)) {
       return NextResponse.json({ error: 'offering_local_subject_id must be a valid UUID.' }, { status: 400 });
     }
+    if (body.assessment_type_id && !UUID_REGEX.test(body.assessment_type_id)) {
+      return NextResponse.json({ error: 'assessment_type_id must be a valid UUID.' }, { status: 400 });
+    }
 
-    // 2. Validate admin role for the conducting institution
+    // 2. Validate admin role for the conducting institution (super_admin, institution_admin, or paper_editor)
     const authCheck = await verifyAdminRole({
       userId,
       institutionId: body.conducting_institution_id,
@@ -92,59 +97,125 @@ export async function POST(request) {
       );
     }
 
-    // 3. Validate entity existence and relationship constraints
-    const { data: category, error: catErr } = await supabase
-      .from('examination_categories')
-      .select('id, category_code')
-      .eq('id', body.examination_category_id)
-      .single();
+    // 3. Load and validate full academic hierarchy + category + assessment type + adoption server-side
+    const [
+      { data: conductingInstitution },
+      { data: program },
+      { data: scheme },
+      { data: semester },
+      { data: category },
+      { data: schemeSubject },
+      { data: localSubjectRaw },
+      { data: assessmentType },
+      { data: instOfferings = [] },
+    ] = await Promise.all([
+      supabase
+        .from('institutions')
+        .select('id, code, institution_type, is_active')
+        .eq('id', body.conducting_institution_id)
+        .maybeSingle(),
+      supabase
+        .from('academic_programs')
+        .select('id, code, is_active')
+        .eq('id', body.academic_program_id)
+        .maybeSingle(),
+      supabase
+        .from('academic_schemes')
+        .select('id, code, academic_program_id, authority_institution_id, is_active')
+        .eq('id', body.academic_scheme_id)
+        .maybeSingle(),
+      supabase
+        .from('semesters')
+        .select('id, academic_scheme_id, semester_number')
+        .eq('id', body.semester_id)
+        .maybeSingle(),
+      supabase
+        .from('examination_categories')
+        .select('id, category_code')
+        .eq('id', body.examination_category_id)
+        .maybeSingle(),
+      hasSchemeSubj
+        ? supabase
+            .from('scheme_subjects')
+            .select('id, academic_scheme_id, semester_id, subject_code, is_active')
+            .eq('id', body.scheme_subject_id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      hasLocalSubj
+        ? supabase
+            .from('offering_local_subjects')
+            .select(
+              'id, institution_course_offering_id, semester_id, subject_code, is_active, offering:institution_course_offerings(id, institution_id, academic_program_id)'
+            )
+            .eq('id', body.offering_local_subject_id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      body.assessment_type_id
+        ? supabase
+            .from('assessment_types')
+            .select('id, institution_id, examination_category_id, code, is_active')
+            .eq('id', body.assessment_type_id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      supabase
+        .from('institution_course_offerings')
+        .select('id')
+        .eq('institution_id', body.conducting_institution_id)
+        .eq('academic_program_id', body.academic_program_id),
+    ]);
 
-    if (catErr || !category) {
-      return NextResponse.json({ error: 'examination_category_id not found.' }, { status: 400 });
+    const instOfferingIds = (instOfferings || []).map((o) => o.id);
+    let hasInstitutionSchemeAdoption = false;
+    let localSubject = null;
+
+    if (instOfferingIds.length > 0) {
+      const { count: adoptCount } = await supabase
+        .from('offering_scheme_adoptions')
+        .select('id', { count: 'exact', head: true })
+        .in('institution_course_offering_id', instOfferingIds)
+        .eq('academic_scheme_id', body.academic_scheme_id);
+      hasInstitutionSchemeAdoption = (adoptCount || 0) > 0;
     }
 
-    // Student categories check
-    const studentCategories = Array.isArray(body.student_categories) && body.student_categories.length > 0
-      ? body.student_categories.map((c) => String(c).toLowerCase())
-      : ['regular'];
-
-    for (const sc of studentCategories) {
-      if (sc !== 'regular' && sc !== 'private') {
-        return NextResponse.json(
-          { error: `Invalid student category '${sc}'. Allowed values are 'regular' and 'private'.` },
-          { status: 400 }
-        );
-      }
+    if (localSubjectRaw) {
+      const { count: localAdoptCount } = await supabase
+        .from('offering_scheme_adoptions')
+        .select('id', { count: 'exact', head: true })
+        .eq('institution_course_offering_id', localSubjectRaw.institution_course_offering_id)
+        .eq('academic_scheme_id', body.academic_scheme_id);
+      localSubject = {
+        ...localSubjectRaw,
+        offeringAdoptedScheme: (localAdoptCount || 0) > 0,
+      };
     }
 
-    // Invariant check: internal_exams cannot be private
-    if (category.category_code === 'internal_exams' && studentCategories.includes('private')) {
+    const hierarchyCheck = validatePaperHierarchySelection({
+      conductingInstitution,
+      program,
+      scheme,
+      semester,
+      schemeSubject,
+      localSubject,
+      category,
+      assessmentType,
+      hasInstitutionSchemeAdoption,
+    });
+    if (!hierarchyCheck.valid) {
       return NextResponse.json(
-        { error: 'Category Invariant Violation: Internal examination papers cannot have Private student eligibility.' },
-        { status: 400 }
+        { error: hierarchyCheck.error },
+        { status: hierarchyCheck.status || 400 }
       );
     }
 
-    if (body.assessment_type_id) {
-      if (!UUID_REGEX.test(body.assessment_type_id)) {
-        return NextResponse.json({ error: 'assessment_type_id must be a valid UUID.' }, { status: 400 });
-      }
-      const { data: assess, error: assessErr } = await supabase
-        .from('assessment_types')
-        .select('id, institution_id, examination_category_id')
-        .eq('id', body.assessment_type_id)
-        .single();
-
-      if (assessErr || !assess) {
-        return NextResponse.json({ error: 'assessment_type_id not found.' }, { status: 400 });
-      }
-      if (assess.institution_id !== body.conducting_institution_id) {
-        return NextResponse.json(
-          { error: 'assessment_type does not belong to the conducting institution.' },
-          { status: 400 }
-        );
-      }
+    // Student categories check (Decision D5)
+    const studentCatCheck = validateStudentCategoriesForExam(
+      body.student_categories,
+      category.category_code
+    );
+    if (!studentCatCheck.valid) {
+      return NextResponse.json({ error: studentCatCheck.error }, { status: 400 });
     }
+    const studentCategories = studentCatCheck.categories;
 
     // 4. Generate temporary storage path under incoming/{upload_uuid}.pdf
     const uploadUuid = crypto.randomUUID();
@@ -163,19 +234,19 @@ export async function POST(request) {
           semester_id: body.semester_id,
           scheme_subject_id: body.scheme_subject_id || null,
           offering_local_subject_id: body.offering_local_subject_id || null,
-          examination_session: body.examination_session,
+          examination_session: normalizedSession,
           examination_year: examYear,
-          title: body.title || null,
+          title: typeof body.title === 'string' && body.title.trim() ? body.title.trim() : null,
           storage_bucket: PAPERS_STORAGE_BUCKET,
           storage_path: temporaryPath,
-          original_filename: body.original_filename,
+          original_filename: String(body.original_filename).trim(),
           mime_type: 'application/pdf',
           is_published: false,
           published_at: null,
           metadata: {
             upload_uuid: uploadUuid,
             intent_created_by: userId,
-            ...(body.metadata || {}),
+            ...(body.metadata && typeof body.metadata === 'object' ? body.metadata : {}),
           },
         },
       ])
@@ -183,9 +254,10 @@ export async function POST(request) {
       .single();
 
     if (insertError || !paper) {
+      const mapped = mapDatabaseError(insertError);
       return NextResponse.json(
-        { error: `Database insert failed: ${insertError?.message || 'unknown'}` },
-        { status: 500 }
+        { error: mapped.error || `Database insert failed: ${insertError?.message || 'unknown'}` },
+        { status: mapped.status || 400 }
       );
     }
 
@@ -196,11 +268,11 @@ export async function POST(request) {
     }));
     const { error: pscErr } = await supabase.from('paper_student_categories').insert(pscRows);
     if (pscErr) {
-      // Rollback draft paper row
       await supabase.from('papers').delete().eq('id', paper.id);
+      const mapped = mapDatabaseError(pscErr);
       return NextResponse.json(
-        { error: `Failed to insert paper student categories: ${pscErr.message}` },
-        { status: 500 }
+        { error: mapped.error || `Failed to insert paper student categories: ${pscErr.message}` },
+        { status: mapped.status || 400 }
       );
     }
 
@@ -210,7 +282,6 @@ export async function POST(request) {
       .createSignedUploadUrl(temporaryPath);
 
     if (uploadErr || !uploadData?.signedUrl) {
-      // Rollback draft row
       await supabase.from('papers').delete().eq('id', paper.id);
       return NextResponse.json(
         { error: `Storage signed upload URL creation failed: ${uploadErr?.message || 'unknown'}` },
@@ -228,7 +299,10 @@ export async function POST(request) {
         paper_id: paper.id,
         upload_uuid: uploadUuid,
         temporary_path: temporaryPath,
-        original_filename: body.original_filename,
+        original_filename: paper.original_filename,
+        examination_session: normalizedSession,
+        examination_year: examYear,
+        student_categories: studentCategories,
       },
     });
 

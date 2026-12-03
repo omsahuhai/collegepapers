@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabase } from '../../../../lib/supabase.js';
 import { writeAuditLog } from '../../../../lib/papers-storage.js';
 import { requireApiAdminSession } from '../../../../lib/admin/session.js';
+import { canRoleManageInstitutionPaper } from '../../../../lib/admin/paper-guards.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -65,21 +66,14 @@ export async function POST(request) {
     }
 
     // 3. Authorize admin: scoped to conducting institution or super_admin
-    const isSuperAdmin = userRoles.some((r) => r.role === 'super_admin');
-    const isInstitutionAuthorized = userRoles.some(
-      (r) =>
-        (r.role === 'institution_admin' || r.role === 'paper_editor') &&
-        r.institution_id === paper.conducting_institution_id
-    );
-
-    if (!isSuperAdmin && !isInstitutionAuthorized) {
+    if (!canRoleManageInstitutionPaper(userRoles, paper.conducting_institution_id)) {
       return NextResponse.json(
         { error: 'Forbidden: Insufficient administrative privileges for this institution.' },
         { status: 403 }
       );
     }
 
-    // 3. Upsert override record
+    // 4. Upsert override record
     // Note: trg_d1a_paper_visibility_guard will trigger and raise an exception
     // if an 'internal_exams' paper is being overridden for another institution.
     const now = new Date().toISOString();
@@ -91,7 +85,7 @@ export async function POST(request) {
           institution_id,
           source: 'manual',
           decision,
-          reason: typeof reason === 'string' ? reason.trim() : null,
+          reason: typeof reason === 'string' && reason.trim() ? reason.trim() : null,
           created_by: userId,
           updated_at: now,
         },
@@ -101,11 +95,10 @@ export async function POST(request) {
       .single();
 
     if (visErr) {
-      // Surface clean error message from database trigger
       return NextResponse.json({ error: visErr.message }, { status: 400 });
     }
 
-    // 4. Write audit log
+    // 5. Write audit log
     await writeAuditLog({
       actorUserId: userId,
       institutionId: paper.conducting_institution_id,
@@ -126,5 +119,97 @@ export async function POST(request) {
   } catch (err) {
     console.error('Visibility route exception:', err);
     return NextResponse.json({ error: 'Internal server error setting visibility override.' }, { status: 500 });
+  }
+}
+
+/**
+ * DELETE /api/papers/visibility
+ * Removes a manual visibility override for (paper_id, institution_id).
+ */
+export async function DELETE(request) {
+  try {
+    const auth = await requireApiAdminSession(request);
+    if (auth.error) return auth.error;
+    const { userId, roles: userRoles } = auth;
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
+    }
+
+    const { paper_id, institution_id } = body;
+
+    if (!paper_id || !UUID_REGEX.test(paper_id)) {
+      return NextResponse.json(
+        { error: "Field 'paper_id' is required and must be a valid UUID." },
+        { status: 400 }
+      );
+    }
+
+    if (!institution_id || !UUID_REGEX.test(institution_id)) {
+      return NextResponse.json(
+        { error: "Field 'institution_id' is required and must be a valid UUID." },
+        { status: 400 }
+      );
+    }
+
+    const { data: paper, error: fetchErr } = await supabase
+      .from('papers')
+      .select('id, conducting_institution_id')
+      .eq('id', paper_id)
+      .single();
+
+    if (fetchErr || !paper) {
+      return NextResponse.json({ error: 'Paper not found.' }, { status: 404 });
+    }
+
+    if (!canRoleManageInstitutionPaper(userRoles, paper.conducting_institution_id)) {
+      return NextResponse.json(
+        { error: 'Forbidden: Insufficient administrative privileges for this institution.' },
+        { status: 403 }
+      );
+    }
+
+    const { data: existingOverride } = await supabase
+      .from('paper_institution_visibility')
+      .select('paper_id, institution_id, source, decision, reason')
+      .eq('paper_id', paper_id)
+      .eq('institution_id', institution_id)
+      .eq('source', 'manual')
+      .maybeSingle();
+
+    if (!existingOverride) {
+      return NextResponse.json({ error: 'Manual visibility override not found.' }, { status: 404 });
+    }
+
+    const { error: delErr } = await supabase
+      .from('paper_institution_visibility')
+      .delete()
+      .eq('paper_id', paper_id)
+      .eq('institution_id', institution_id)
+      .eq('source', 'manual');
+
+    if (delErr) {
+      return NextResponse.json({ error: delErr.message }, { status: 400 });
+    }
+
+    await writeAuditLog({
+      actorUserId: userId,
+      institutionId: paper.conducting_institution_id,
+      action: 'PAPER_VISIBILITY_OVERRIDE_REMOVED',
+      entityId: paper_id,
+      beforeData: existingOverride,
+      afterData: null,
+    });
+
+    return NextResponse.json({
+      success: true,
+      removed: existingOverride,
+    });
+  } catch (err) {
+    console.error('Delete visibility route exception:', err);
+    return NextResponse.json({ error: 'Internal server error removing visibility override.' }, { status: 500 });
   }
 }

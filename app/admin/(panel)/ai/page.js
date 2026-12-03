@@ -10,7 +10,7 @@ export default async function AdminAiPipelinePage() {
   return (
     <AdminPlaceholder
       title="AI Pipeline"
-      phaseLabel="Task 8.4"
+      phaseLabel="Task 8.5"
       summary="AI queue observability and quota controls are coming soon. This section will expose server-validated inspection of paper_processing_jobs, dead-letter retries, and daily Gemini token budgets."
       plannedItems={[
         {

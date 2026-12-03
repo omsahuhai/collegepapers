@@ -214,10 +214,12 @@
 
 - **Resolved in Task 8.3b — Academic curriculum structure UI & safe test teardown:** Added `/admin/curriculum` (`academic_programs`, `academic_schemes`, `semesters`, `scheme_subjects`, `institution_course_offerings`, `offering_scheme_adoptions`, `offering_local_subjects`, `assessment_types`) with strict ownership boundaries, read-only `paper_editor` reference views, and `scripts/lib/safe-test-cleanup.mjs` retiring blanket cleanup across legacy test scripts (`test-task-4-1b.mjs` et al.).
 
-- **Interactive Chrome DevTools visual walkthrough for `/admin/{institutions,curriculum,roles}`**
+- **Interactive Chrome DevTools visual walkthrough for `/admin/{institutions,curriculum,papers,roles}`**
   - *What it is:* End-to-end HTTP, SSR HTML, CSRF, RBAC, upload/publish, risky-edit gates, and unit tests ran against the Next.js production build, while live Chrome DevTools visual walkthrough remains pending founder verification on Preview.
   - *Why deferred:* Pending interactive Chrome/Preview visual sign-off by the founder.
-  - *Source:* Tasks `8.3` / `8.3b` verification runs.
+  - *Source:* Tasks `8.3` / `8.3b` / `8.4` verification runs.
+
+- **Resolved in Task 8.4 — Paper upload (single + bulk) & management console:** Built `/admin/papers` (`SinglePaperUploadWizard`, `BulkPaperUploadWizard` sharing `uploadSinglePaperPipeline`, and `PapersListManager`) with server-side hierarchy + `examination_session` year-inclusion enforcement on `/api/upload/intent`, multi-facet search/filtering on `/api/papers/admin/list`, `POST/PATCH /api/papers/eligibility`, `DELETE /api/papers/visibility`, safe unprocessed-only `POST/DELETE /api/papers/delete` (blocking processed papers with `409`), and `/admin/papers/[id]/intelligence` Task `8.5` placeholder.
 
 - **Note on `institution_admin` / `paper_editor` visibility into `AI Pipeline` and `Analytics`**
   - *What it is:* Task `8.2` locks `/admin/ai` and `/admin/analytics` to `super_admin` and `/admin/institutions` to `super_admin` + `institution_admin` (while `paper_editor` accesses `/admin` and `/admin/papers`).

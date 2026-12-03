@@ -54,3 +54,4 @@ A running, append-only log of tasks completed across the project.
 | 8.2 | Phase 8 | Admin & roles management | L3/L2 | pass | 2026-12-03 |
 | 8.3 | Phase 8 | Cookie-auth bridge, password reset & institutions/colleges admin UI | L3/L2 | pass | 2026-12-03 |
 | 8.3b | Phase 8 | Retire unsafe test script + academic curriculum structure admin UI | L3/L2 | pass | 2026-12-03 |
+| 8.4 | Phase 8 | Paper upload (single + bulk) & management console | L3/L2 | pass | 2026-12-03 |

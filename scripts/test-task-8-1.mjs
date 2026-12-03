@@ -362,7 +362,7 @@ async function run() {
     const directNonAdminHtml = await directNonAdminRes.text();
     assert.match(directNonAdminHtml, /Not Authorized/i);
     assert.equal(
-      directNonAdminHtml.includes('Question paper operations are coming soon'),
+      directNonAdminHtml.includes('Papers Upload &amp; Management Console'),
       false,
       'Non-admin must not see protected page content'
     );
@@ -418,7 +418,9 @@ async function run() {
           ? /Admin Dashboard/i
           : route === '/admin/institutions'
             ? /Institution Directory/i
-            : /Coming Soon/i;
+            : route === '/admin/papers'
+              ? /Papers Upload/i
+              : /Coming Soon/i;
       assert.match(html, expectedPattern);
     }
 
