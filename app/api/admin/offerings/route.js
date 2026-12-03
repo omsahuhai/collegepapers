@@ -1,10 +1,18 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '../../../../lib/supabase.js';
-import { writeAuditLog } from '../../../../lib/papers-storage.js';
+import { writeAdminAuditLog } from '../../../../lib/admin/audit.js';
+import { requireApiAdminSession } from '../../../../lib/admin/session.js';
 import {
-  requireInstitutionAdmin,
-  requireAnyAdmin,
-  hasInstitutionAuthority,
+  CURRICULUM_INSTITUTION_WRITE_ROLES,
+  CURRICULUM_READ_ROLES,
+  canWriteInstitutionCurriculum,
+  evaluateOfferingEditRisk,
+} from '../../../../lib/admin/institution-guards.js';
+import {
+  getCurriculumDataForSession,
+  getOfferingDependencies,
+} from '../../../../lib/admin/curriculum-service.js';
+import {
   mapDatabaseError,
   UUID_REGEX,
   CODE_REGEX,
@@ -15,15 +23,64 @@ export const fetchCache = 'force-no-store';
 export const runtime = 'nodejs';
 
 /**
+ * GET /api/admin/offerings
+ * Lists course offerings strictly scoped to the caller's institution (or all for super_admin).
+ * paper_editor gets read-only access for their assigned institution.
+ */
+export async function GET(request) {
+  try {
+    const auth = await requireApiAdminSession(request, {
+      allowedRoles: CURRICULUM_READ_ROLES,
+    });
+    if (auth.error) return auth.error;
+
+    const { searchParams } = new URL(request.url);
+    const requestedInstId = searchParams.get('institution_id') || null;
+    if (requestedInstId && !UUID_REGEX.test(requestedInstId)) {
+      return NextResponse.json(
+        { error: "Query param 'institution_id' must be a valid UUID." },
+        { status: 400 }
+      );
+    }
+
+    const data = await getCurriculumDataForSession(auth, {
+      institutionId: requestedInstId,
+    });
+    if (!data.allowed) {
+      return NextResponse.json({ error: data.error }, { status: data.status || 403 });
+    }
+
+    return NextResponse.json({
+      success: true,
+      canWriteInstitutionOwned: data.canWriteInstitutionOwned,
+      offerings: data.offerings,
+      adoptions: data.adoptions,
+      localSubjects: data.localSubjects,
+      dependencies: {
+        adoptionsByOffering: data.dependencies.adoptionsByOffering,
+        localSubjectsByOffering: data.dependencies.localSubjectsByOffering,
+        publishedByLocalSubject: data.dependencies.publishedByLocalSubject,
+        groupsByLocalSubject: data.dependencies.groupsByLocalSubject,
+      },
+    });
+  } catch (err) {
+    console.error('Unhandled error in GET /api/admin/offerings:', err);
+    return NextResponse.json({ error: 'Internal server error.' }, { status: 500 });
+  }
+}
+
+/**
  * POST /api/admin/offerings
  * Creates a teaching course offering at an institution.
  * Restricted to super_admin or institution_admin for the target institution_id.
  */
 export async function POST(request) {
   try {
-    const auth = await requireAnyAdmin(request);
+    const auth = await requireApiAdminSession(request, {
+      allowedRoles: CURRICULUM_INSTITUTION_WRITE_ROLES,
+    });
     if (auth.error) return auth.error;
-    const { userId, roles } = auth;
+    const { userId } = auth;
 
     let body;
     try {
@@ -49,8 +106,7 @@ export async function POST(request) {
       );
     }
 
-    // Check authorization scoped to target institution_id
-    if (!hasInstitutionAuthority(roles, institution_id)) {
+    if (!canWriteInstitutionCurriculum(auth, institution_id)) {
       return NextResponse.json(
         { error: 'Forbidden: Insufficient administrative privileges for this institution.' },
         { status: 403 }
@@ -78,9 +134,12 @@ export async function POST(request) {
       );
     }
 
-    if (!code || typeof code !== 'string' || !CODE_REGEX.test(code)) {
+    if (!code || typeof code !== 'string' || !CODE_REGEX.test(code.trim().toLowerCase())) {
       return NextResponse.json(
-        { error: "Field 'code' is required and must consist of lowercase letters, digits, underscores, or hyphens." },
+        {
+          error:
+            "Field 'code' is required and must consist of lowercase letters, digits, underscores, or hyphens.",
+        },
         { status: 400 }
       );
     }
@@ -91,7 +150,7 @@ export async function POST(request) {
       awarding_institution_id,
       examination_authority_id,
       code: code.trim().toLowerCase(),
-      display_name: display_name ? display_name.trim() : null,
+      display_name: display_name ? String(display_name).trim() || null : null,
       is_active: Boolean(is_active),
     };
 
@@ -106,7 +165,7 @@ export async function POST(request) {
       return NextResponse.json({ error: mapped.error }, { status: mapped.status });
     }
 
-    await writeAuditLog({
+    await writeAdminAuditLog({
       actorUserId: userId,
       institutionId: institution_id,
       action: 'OFFERING_CREATED',
@@ -130,9 +189,11 @@ export async function POST(request) {
  */
 export async function PATCH(request) {
   try {
-    const auth = await requireAnyAdmin(request);
+    const auth = await requireApiAdminSession(request, {
+      allowedRoles: CURRICULUM_INSTITUTION_WRITE_ROLES,
+    });
     if (auth.error) return auth.error;
-    const { userId, roles } = auth;
+    const { userId } = auth;
 
     let body;
     try {
@@ -141,7 +202,7 @@ export async function PATCH(request) {
       return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
     }
 
-    const { id, ...updates } = body;
+    const { id, confirm_risky_change = false, ...updates } = body;
     if (!id || !UUID_REGEX.test(id)) {
       return NextResponse.json(
         { error: "Field 'id' is required and must be a valid UUID." },
@@ -163,17 +224,37 @@ export async function PATCH(request) {
       return NextResponse.json({ error: 'Offering not found.' }, { status: 404 });
     }
 
-    // Role check for existing offering's institution_id
-    if (!hasInstitutionAuthority(roles, existing.institution_id)) {
+    if (!canWriteInstitutionCurriculum(auth, existing.institution_id)) {
       return NextResponse.json(
         { error: 'Forbidden: Insufficient administrative privileges for this institution.' },
         { status: 403 }
       );
     }
 
+    const dependencies = await getOfferingDependencies(id);
+    const riskCheck = evaluateOfferingEditRisk({
+      existing,
+      updates,
+      dependencies,
+      confirmRiskyChange: Boolean(confirm_risky_change),
+    });
+
+    if (!riskCheck.allowed) {
+      return NextResponse.json(
+        {
+          error: riskCheck.error,
+          requiresConfirmation: Boolean(riskCheck.requiresConfirmation),
+          dependencies,
+        },
+        { status: riskCheck.status }
+      );
+    }
+
     const updatePayload = {};
     if (updates.display_name !== undefined) {
-      updatePayload.display_name = updates.display_name ? updates.display_name.trim() : null;
+      updatePayload.display_name = updates.display_name
+        ? String(updates.display_name).trim() || null
+        : null;
     }
     if (updates.awarding_institution_id !== undefined) {
       if (!UUID_REGEX.test(updates.awarding_institution_id)) {
@@ -213,7 +294,7 @@ export async function PATCH(request) {
       return NextResponse.json({ error: mapped.error }, { status: mapped.status });
     }
 
-    await writeAuditLog({
+    await writeAdminAuditLog({
       actorUserId: userId,
       institutionId: existing.institution_id,
       action: 'OFFERING_UPDATED',

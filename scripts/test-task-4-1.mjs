@@ -3,6 +3,12 @@ import crypto from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase.js';
 import { MAX_FILE_SIZE_BYTES, buildCanonicalStoragePath } from '../lib/papers-storage.js';
+import { assertDevEnv } from './assert-dev-env.mjs';
+import { cleanupVerifiedTestFixtures } from './lib/safe-test-cleanup.mjs';
+
+if (!assertDevEnv(process.env, process.cwd())) {
+  process.exit(1);
+}
 
 function createAuthClient() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, {
@@ -530,48 +536,8 @@ async function run() {
     console.log('====================================================\n');
   } finally {
     // 9. TEARDOWN & DEV DATABASE RESTORATION
-    console.log('\n[CLEANUP] Cleaning up all TEST_ fixtures and dev bucket objects...');
-
-    // 9a. Remove storage objects
-    try {
-      const { data: incFiles } = await supabase.storage.from('papers').list('incoming', { limit: 1000 });
-      const filesToDelete = [];
-      if (incFiles) {
-        for (const f of incFiles) filesToDelete.push(`incoming/${f.name}`);
-      }
-      
-      filesToDelete.push(
-        'question-papers/test-ttu/test-ce/test-sch26/semester-1/test-cs201/semester-exam/winter-2026.pdf'
-      );
-      
-      if (filesToDelete.length > 0) {
-        await supabase.storage.from('papers').remove(filesToDelete);
-      }
-    } catch (e) {
-      console.warn('Storage cleanup notice:', e.message);
-    }
-
-    // 9b. Database cleanup in reverse dependency order
-    await supabase.from('paper_student_categories').delete().like('student_category', '%');
-    await supabase.from('papers').delete().like('original_filename', 'TEST_%');
-    await supabase.from('offering_scheme_adoptions').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-    await supabase.from('institution_course_offerings').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-    await supabase.from('scheme_subjects').delete().like('subject_name', 'TEST_%');
-    await supabase.from('semesters').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-    await supabase.from('academic_schemes').delete().like('name', 'TEST_%');
-    await supabase.from('academic_programs').delete().like('name', 'TEST_%');
-    await supabase.from('admin_roles').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-    await supabase.from('institutions').delete().like('name', 'TEST_%');
-
-    // 9c. Delete auth users
-    const { data: usersList } = await supabase.auth.admin.listUsers();
-    if (usersList?.users) {
-      for (const u of usersList.users) {
-        if (u.email?.startsWith('test_admin_')) {
-          await supabase.auth.admin.deleteUser(u.id);
-        }
-      }
-    }
+    console.log('\n[CLEANUP] Running verified TEST_-only fixture cleanup...');
+    await cleanupVerifiedTestFixtures(supabase);
 
     // 9d. Kill Next.js child process
     server.kill('SIGTERM');

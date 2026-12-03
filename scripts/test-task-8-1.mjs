@@ -406,7 +406,12 @@ async function run() {
       assert.equal(pageRes.status, 200, `Expected 200 on authenticated ${route}, got ${pageRes.status}`);
       const html = await pageRes.text();
       assert.ok(html.includes(adminEmail), `Missing admin email in shell for ${route}`);
-      assert.ok(html.includes('Institutions &amp; Structure') || html.includes('Institutions & Structure'));
+      assert.ok(
+        html.includes('Institutions &amp; Colleges') ||
+          html.includes('Institutions & Colleges') ||
+          html.includes('Institutions &amp; Structure') ||
+          html.includes('Institutions & Structure')
+      );
       assert.ok(html.includes('Sign Out'));
       const expectedPattern =
         route === '/admin'

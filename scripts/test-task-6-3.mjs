@@ -16,8 +16,14 @@ import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import { createClient } from '@supabase/supabase-js';
+import { assertDevEnv } from './assert-dev-env.mjs';
+import { cleanupVerifiedTestFixtures } from './lib/safe-test-cleanup.mjs';
 
 try { process.loadEnvFile?.('.env'); } catch {}
+
+if (!assertDevEnv(process.env, process.cwd())) {
+  process.exit(1);
+}
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -535,30 +541,11 @@ if __name__ == '__main__':
     console.log('\n[TEARDOWN] Cleaning up test fixtures, storage objects, and auth users...');
     console.log('  - NOTE: public.audit_logs is preserved intact per Rule #13.');
 
-    if (createdStoragePaths.length > 0) {
-      await serviceClient.storage.from('papers').remove(createdStoragePaths);
-      console.log('  - Storage bucket files deleted.');
-    }
-
-    // Delete in strict FK dependency order using real column names (no audit_logs ever!)
-    await serviceClient.from('paper_student_categories').delete().neq('paper_id', '00000000-0000-0000-0000-000000000000');
-    await serviceClient.from('paper_institution_visibility').delete().neq('paper_id', '00000000-0000-0000-0000-000000000000');
-    await serviceClient.from('papers').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-    await serviceClient.from('offering_local_subjects').delete().like('subject_name', 'TEST_%');
-    await serviceClient.from('offering_scheme_adoptions').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-    await serviceClient.from('institution_course_offerings').delete().like('display_name', 'TEST_%');
-    await serviceClient.from('scheme_subjects').delete().like('subject_name', 'TEST_%');
-    await serviceClient.from('semesters').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-    await serviceClient.from('academic_schemes').delete().like('name', 'TEST_%');
-    await serviceClient.from('academic_programs').delete().like('name', 'TEST_%');
-    await serviceClient.from('institution_relationships').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-    await serviceClient.from('institutions').delete().like('name', 'TEST_%');
-    for (const uid of createdUserIds) {
-      await serviceClient.from('admin_roles').delete().eq('user_id', uid);
-      await serviceClient.from('profiles').delete().eq('id', uid);
-      await serviceClient.auth.admin.deleteUser(uid);
-    }
-    console.log('  - Database fixtures and test auth users deleted.');
+    await cleanupVerifiedTestFixtures(serviceClient, {
+      userIds: createdUserIds,
+      storagePaths: createdStoragePaths,
+    });
+    console.log('  - Database fixtures, storage objects, and test auth users deleted safely.');
 
     if (serverProc) {
       serverProc.kill('SIGTERM');

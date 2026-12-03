@@ -1,8 +1,40 @@
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { createClient } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabase.js';
-import { MAX_FILE_SIZE_BYTES } from '../lib/papers-storage.js';
+import { assertDevEnv } from './assert-dev-env.mjs';
+import { cleanupVerifiedTestFixtures } from './lib/safe-test-cleanup.mjs';
+
+function loadEnvFile(filePath) {
+  if (!fs.existsSync(filePath)) return;
+  for (const rawLine of fs.readFileSync(filePath, 'utf8').split('\n')) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq <= 0) continue;
+    const k = line.slice(0, eq).trim();
+    if (!k || process.env[k] !== undefined) continue;
+    let v = line.slice(eq + 1).trim();
+    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
+      v = v.slice(1, -1);
+    }
+    process.env[k] = v;
+  }
+}
+
+loadEnvFile(path.join(process.cwd(), '.env'));
+loadEnvFile(path.join(process.cwd(), '.env.local'));
+
+if (!assertDevEnv(process.env, process.cwd())) {
+  process.exit(1);
+}
+
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL,
+  process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY,
+  { auth: { persistSession: false, autoRefreshToken: false } }
+);
 
 function createAuthClient() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, {
@@ -49,6 +81,13 @@ async function run() {
     console.error('[next stderr]', d.toString().trim());
   });
 
+  const createdUserIds = [];
+  const createdInstitutionIds = [];
+  const createdProgramIds = [];
+  const createdSchemeIds = [];
+  const createdPaperIds = [];
+  const createdStoragePaths = [];
+
   try {
     await waitForServer(`${BASE_URL}/`, 30000);
     console.log('[1/9] Next.js server is up and responding at', BASE_URL);
@@ -68,6 +107,7 @@ async function run() {
       throw new Error(`Failed to create admin user: ${adminUserErr?.message}`);
     }
     const adminUserId = adminUserData.user.id;
+    createdUserIds.push(adminUserId);
     console.log('  - Created admin auth.user:', adminUserId);
 
     // Sign in as admin to obtain real session JWT
@@ -94,6 +134,7 @@ async function run() {
       throw new Error(`Failed to create non-admin user: ${nonAdminUserErr?.message}`);
     }
     const nonAdminUserId = nonAdminUserData.user.id;
+    createdUserIds.push(nonAdminUserId);
 
     // Sign in as non-admin
     const nonAdminAuthClient = createAuthClient();
@@ -119,6 +160,7 @@ async function run() {
       },
     ]);
     if (instErr) throw new Error(`Failed to create test institution: ${instErr.message}`);
+    createdInstitutionIds.push(testInstId);
     console.log('  - Created institution:', testInstId, '(code: test-ttu)');
 
     // 2d. Assign super_admin role to adminUserId
@@ -143,6 +185,7 @@ async function run() {
       },
     ]);
     if (progErr) throw new Error(`Failed to create test program: ${progErr.message}`);
+    createdProgramIds.push(testProgId);
 
     // 2f. Academic Scheme
     const testSchemeId = crypto.randomUUID();
@@ -158,6 +201,7 @@ async function run() {
       },
     ]);
     if (schErr) throw new Error(`Failed to create test scheme: ${schErr.message}`);
+    createdSchemeIds.push(testSchemeId);
 
     // 2g. Semester
     const testSemId = crypto.randomUUID();
@@ -280,7 +324,11 @@ async function run() {
     const nonAdminJson = await nonAdminRes.json();
     console.log('     HTTP Status:', nonAdminRes.status);
     console.log('     Response Body:', JSON.stringify(nonAdminJson));
-    if (nonAdminRes.status !== 403 || !nonAdminJson.error.includes('No admin roles assigned')) {
+    if (
+      nonAdminRes.status !== 403 ||
+      (!nonAdminJson.error.includes('No admin roles assigned') &&
+        !nonAdminJson.error.includes('No administrative privileges'))
+    ) {
       throw new Error(`Expected 403 Forbidden for non-admin user, got ${nonAdminRes.status}: ${JSON.stringify(nonAdminJson)}`);
     }
     console.log('     ✓ Verified: Non-admin user denied by admin_roles check; HTTP 403 returned.');
@@ -303,6 +351,8 @@ async function run() {
     }
     console.log('     ✓ Verified: Real Super Admin JWT successfully authenticated; HTTP 201 returned.');
     const test1PaperId = adminJson.paper_id;
+    createdPaperIds.push(test1PaperId);
+    if (adminJson.storage_path) createdStoragePaths.push(adminJson.storage_path);
 
     // 4. TEST 1 COMPLETION: Upload synthetic valid PDF and Finalize with Real Bearer Token
     console.log('\n[4/9] Completing Full Happy Path Upload Pipeline with Real Bearer Token...');
@@ -331,6 +381,7 @@ async function run() {
     if (finalizeRes1.status !== 200 || !finalizeJson1.success) {
       throw new Error(`Finalize failed: ${JSON.stringify(finalizeJson1)}`);
     }
+    if (finalizeJson1.paper?.storage_path) createdStoragePaths.push(finalizeJson1.paper.storage_path);
     console.log('  - Paper finalized at canonical path:', finalizeJson1.paper?.storage_path);
     console.log('  ✓ Verified: Happy path finalize succeeded with real Supabase Auth JWT.');
 
@@ -349,6 +400,8 @@ async function run() {
     });
     const intentJson2 = await intentRes2.json();
     const test2PaperId = intentJson2.paper_id;
+    createdPaperIds.push(test2PaperId);
+    if (intentJson2.storage_path) createdStoragePaths.push(intentJson2.storage_path);
 
     await supabase.storage
       .from('papers')
@@ -387,6 +440,8 @@ async function run() {
     });
     const intentOversizedJson = await intentOversized.json();
     const oversizedPaperId = intentOversizedJson.paper_id;
+    createdPaperIds.push(oversizedPaperId);
+    if (intentOversizedJson.storage_path) createdStoragePaths.push(intentOversizedJson.storage_path);
     console.log('  - Created intent for oversized paper (ID:', oversizedPaperId, ')');
 
     // Allocate an actual 51MB buffer (53,477,376 bytes)
@@ -448,6 +503,8 @@ async function run() {
     });
     const intentJson3 = await intentRes3.json();
     const test3PaperId = intentJson3.paper_id;
+    createdPaperIds.push(test3PaperId);
+    if (intentJson3.storage_path) createdStoragePaths.push(intentJson3.storage_path);
 
     await supabase.storage
       .from('papers')
@@ -573,49 +630,19 @@ async function run() {
     console.log('ALL TASK 4.1b SECURITY AUDIT & VERIFICATION TESTS PASSED!');
     console.log('====================================================\n');
   } finally {
-    console.log('\n[CLEANUP] Cleaning up all TEST_ fixtures and storage objects...');
-
-    // Remove storage objects
-    try {
-      const { data: incFiles } = await supabase.storage.from('papers').list('incoming', { limit: 1000 });
-      const filesToDelete = [];
-      if (incFiles) {
-        for (const f of incFiles) filesToDelete.push(`incoming/${f.name}`);
-      }
-      filesToDelete.push(
-        'question-papers/test-ttu/test-ce/test-sch26/semester-1/test-cs201/semester-exam/winter-2026.pdf'
-      );
-      if (filesToDelete.length > 0) {
-        await supabase.storage.from('papers').remove(filesToDelete);
-      }
-    } catch (e) {
-      console.warn('Storage cleanup notice:', e.message);
-    }
-
-    // Database cleanup in reverse dependency order
-    await supabase.from('paper_student_categories').delete().like('student_category', '%');
-    await supabase.from('papers').delete().like('original_filename', 'TEST_%');
-    await supabase.from('offering_scheme_adoptions').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-    await supabase.from('institution_course_offerings').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-    await supabase.from('scheme_subjects').delete().like('subject_name', 'TEST_%');
-    await supabase.from('semesters').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-    await supabase.from('academic_schemes').delete().like('name', 'TEST_%');
-    await supabase.from('academic_programs').delete().like('name', 'TEST_%');
-    await supabase.from('admin_roles').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-    await supabase.from('institutions').delete().like('name', 'TEST_%');
-
-    // Clean auth users
-    const { data: usersList } = await supabase.auth.admin.listUsers();
-    if (usersList?.users) {
-      for (const u of usersList.users) {
-        if (u.email?.startsWith('test_admin_') || u.email?.startsWith('test_user_') || u.email?.startsWith('probe_auth_')) {
-          await supabase.auth.admin.deleteUser(u.id);
-        }
-      }
-    }
-
+    console.log('\n[CLEANUP] Running verified TEST_-only fixture cleanup (audit_logs & founder admin_roles preserved)...');
+    await cleanupVerifiedTestFixtures(supabase, {
+      institutionIds: createdInstitutionIds,
+      programIds: createdProgramIds,
+      schemeIds: createdSchemeIds,
+      paperIds: createdPaperIds,
+      userIds: createdUserIds,
+      storagePaths: createdStoragePaths,
+      discoverByTestPrefixes: false,
+      includeEmailPrefixes: [],
+    });
     server.kill('SIGTERM');
-    console.log('[CLEANUP] Next.js server stopped.');
+    console.log('[CLEANUP] Completed & Next.js server stopped.');
   }
 }
 

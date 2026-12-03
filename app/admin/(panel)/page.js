@@ -27,7 +27,7 @@ export default async function AdminDashboardPage() {
         <div className={styles.heroTop}>
           <div>
             <span className={`${styles.comingSoonPill} ${styles.activePill}`}>
-              Active Session · Task 8.2
+              Active Session
             </span>
             <h1 id="dashboard-heading" className={styles.heroTitle}>
               Admin Dashboard

@@ -1,6 +1,15 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '../../../../lib/supabase.js';
-import { writeAuditLog } from '../../../../lib/papers-storage.js';
+import { writeAdminAuditLog } from '../../../../lib/admin/audit.js';
+import { requireApiAdminSession } from '../../../../lib/admin/session.js';
+import {
+  CURRICULUM_READ_ROLES,
+  evaluateProgramEditRisk,
+} from '../../../../lib/admin/institution-guards.js';
+import {
+  getCurriculumDataForSession,
+  getProgramDependencies,
+} from '../../../../lib/admin/curriculum-service.js';
 import {
   requireSuperAdmin,
   mapDatabaseError,
@@ -11,6 +20,38 @@ import {
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
 export const runtime = 'nodejs';
+
+/**
+ * GET /api/admin/programs
+ * Lists all academic programs (read-only for institution_admin/paper_editor, R/W for super_admin).
+ */
+export async function GET(request) {
+  try {
+    const auth = await requireApiAdminSession(request, {
+      allowedRoles: CURRICULUM_READ_ROLES,
+    });
+    if (auth.error) return auth.error;
+
+    const data = await getCurriculumDataForSession(auth);
+    if (!data.allowed) {
+      return NextResponse.json({ error: data.error }, { status: data.status || 403 });
+    }
+
+    return NextResponse.json({
+      success: true,
+      canWriteGlobal: data.canWriteGlobal,
+      programs: data.programs,
+      dependencies: {
+        schemesByProgram: data.dependencies.schemesByProgram,
+        offeringsByProgram: data.dependencies.offeringsByProgram,
+        publishedByProgram: data.dependencies.publishedByProgram,
+      },
+    });
+  } catch (err) {
+    console.error('Unhandled error in GET /api/admin/programs:', err);
+    return NextResponse.json({ error: 'Internal server error.' }, { status: 500 });
+  }
+}
 
 /**
  * POST /api/admin/programs
@@ -38,9 +79,12 @@ export async function POST(request) {
       is_active = true,
     } = body;
 
-    if (!code || typeof code !== 'string' || !CODE_REGEX.test(code)) {
+    if (!code || typeof code !== 'string' || !CODE_REGEX.test(code.trim().toLowerCase())) {
       return NextResponse.json(
-        { error: "Field 'code' is required and must consist of lowercase letters, digits, underscores, or hyphens." },
+        {
+          error:
+            "Field 'code' is required and must consist of lowercase letters, digits, underscores, or hyphens.",
+        },
         { status: 400 }
       );
     }
@@ -55,9 +99,9 @@ export async function POST(request) {
     const insertPayload = {
       code: code.trim().toLowerCase(),
       name: name.trim(),
-      award_name: award_name ? award_name.trim() : null,
-      degree_level: degree_level ? degree_level.trim() : null,
-      description: description ? description.trim() : null,
+      award_name: award_name ? String(award_name).trim() || null : null,
+      degree_level: degree_level ? String(degree_level).trim() || null : null,
+      description: description ? String(description).trim() || null : null,
       is_active: Boolean(is_active),
     };
 
@@ -72,7 +116,7 @@ export async function POST(request) {
       return NextResponse.json({ error: mapped.error }, { status: mapped.status });
     }
 
-    await writeAuditLog({
+    await writeAdminAuditLog({
       actorUserId: userId,
       institutionId: null,
       action: 'PROGRAM_CREATED',
@@ -106,7 +150,7 @@ export async function PATCH(request) {
       return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
     }
 
-    const { id, ...updates } = body;
+    const { id, confirm_risky_change = false, ...updates } = body;
     if (!id || !UUID_REGEX.test(id)) {
       return NextResponse.json(
         { error: "Field 'id' is required and must be a valid UUID." },
@@ -128,6 +172,25 @@ export async function PATCH(request) {
       return NextResponse.json({ error: 'Academic program not found.' }, { status: 404 });
     }
 
+    const dependencies = await getProgramDependencies(id);
+    const riskCheck = evaluateProgramEditRisk({
+      existing,
+      updates,
+      dependencies,
+      confirmRiskyChange: Boolean(confirm_risky_change),
+    });
+
+    if (!riskCheck.allowed) {
+      return NextResponse.json(
+        {
+          error: riskCheck.error,
+          requiresConfirmation: Boolean(riskCheck.requiresConfirmation),
+          dependencies,
+        },
+        { status: riskCheck.status }
+      );
+    }
+
     const updatePayload = {};
     if (updates.name !== undefined) {
       if (typeof updates.name !== 'string' || updates.name.trim().length === 0) {
@@ -135,10 +198,22 @@ export async function PATCH(request) {
       }
       updatePayload.name = updates.name.trim();
     }
-    if (updates.award_name !== undefined) updatePayload.award_name = updates.award_name ? updates.award_name.trim() : null;
-    if (updates.degree_level !== undefined) updatePayload.degree_level = updates.degree_level ? updates.degree_level.trim() : null;
-    if (updates.description !== undefined) updatePayload.description = updates.description ? updates.description.trim() : null;
-    if (updates.is_active !== undefined) updatePayload.is_active = Boolean(updates.is_active);
+    if (updates.award_name !== undefined) {
+      updatePayload.award_name = updates.award_name ? String(updates.award_name).trim() || null : null;
+    }
+    if (updates.degree_level !== undefined) {
+      updatePayload.degree_level = updates.degree_level
+        ? String(updates.degree_level).trim() || null
+        : null;
+    }
+    if (updates.description !== undefined) {
+      updatePayload.description = updates.description
+        ? String(updates.description).trim() || null
+        : null;
+    }
+    if (updates.is_active !== undefined) {
+      updatePayload.is_active = Boolean(updates.is_active);
+    }
 
     if (Object.keys(updatePayload).length === 0) {
       return NextResponse.json({ error: 'No valid update fields provided.' }, { status: 400 });
@@ -156,7 +231,7 @@ export async function PATCH(request) {
       return NextResponse.json({ error: mapped.error }, { status: mapped.status });
     }
 
-    await writeAuditLog({
+    await writeAdminAuditLog({
       actorUserId: userId,
       institutionId: null,
       action: 'PROGRAM_UPDATED',

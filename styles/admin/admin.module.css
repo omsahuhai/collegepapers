@@ -1472,6 +1472,78 @@
   font-size: 0.88rem;
 }
 
+.tabBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  padding: 0.35rem;
+  border-radius: 14px;
+  border: 1px solid var(--border-crisp);
+  background: var(--surface-card);
+}
+
+.tabBtn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 0.6rem 1rem;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.tabBtn:hover {
+  color: var(--text-primary);
+  background: rgba(147, 161, 161, 0.08);
+}
+
+.tabBtnActive {
+  background: rgba(38, 139, 210, 0.14);
+  border-color: rgba(38, 139, 210, 0.42);
+  color: var(--accent-cyan);
+}
+
+.treeList {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.semesterCard {
+  border: 1px solid var(--border-crisp);
+  border-radius: 12px;
+  background: var(--surface-card);
+  padding: 0.9rem 1rem;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.semesterCardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.subjectList {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.subjectRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 9px;
+  border: 1px solid var(--border-crisp);
+  background: var(--surface-elevated);
+}
+
 @media (max-width: 720px) {
   .wizardStepper {
     grid-template-columns: 1fr;

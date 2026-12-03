@@ -1,27 +1,73 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '../../../../lib/supabase.js';
-import { writeAuditLog } from '../../../../lib/papers-storage.js';
+import { writeAdminAuditLog } from '../../../../lib/admin/audit.js';
+import { requireApiAdminSession } from '../../../../lib/admin/session.js';
 import {
-  requireAnyAdmin,
-  hasInstitutionAuthority,
-  mapDatabaseError,
-  UUID_REGEX,
-} from '../../../../lib/admin-auth.js';
+  CURRICULUM_INSTITUTION_WRITE_ROLES,
+  CURRICULUM_READ_ROLES,
+  canWriteInstitutionCurriculum,
+  evaluateAdoptionEditRisk,
+} from '../../../../lib/admin/institution-guards.js';
+import {
+  getAdoptionDependencies,
+  getCurriculumDataForSession,
+} from '../../../../lib/admin/curriculum-service.js';
+import { mapDatabaseError, UUID_REGEX } from '../../../../lib/admin-auth.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
 export const runtime = 'nodejs';
 
 /**
+ * GET /api/admin/scheme-adoptions
+ * Lists scheme adoptions scoped to caller's institution (all for super_admin).
+ */
+export async function GET(request) {
+  try {
+    const auth = await requireApiAdminSession(request, {
+      allowedRoles: CURRICULUM_READ_ROLES,
+    });
+    if (auth.error) return auth.error;
+
+    const { searchParams } = new URL(request.url);
+    const requestedInstId = searchParams.get('institution_id') || null;
+    if (requestedInstId && !UUID_REGEX.test(requestedInstId)) {
+      return NextResponse.json(
+        { error: "Query param 'institution_id' must be a valid UUID." },
+        { status: 400 }
+      );
+    }
+
+    const data = await getCurriculumDataForSession(auth, {
+      institutionId: requestedInstId,
+    });
+    if (!data.allowed) {
+      return NextResponse.json({ error: data.error }, { status: data.status || 403 });
+    }
+
+    return NextResponse.json({
+      success: true,
+      canWriteInstitutionOwned: data.canWriteInstitutionOwned,
+      adoptions: data.adoptions,
+    });
+  } catch (err) {
+    console.error('Unhandled error in GET /api/admin/scheme-adoptions:', err);
+    return NextResponse.json({ error: 'Internal server error.' }, { status: 500 });
+  }
+}
+
+/**
  * POST /api/admin/scheme-adoptions
- * Creates an academic scheme adoption for an offering.
- * Scoped to super_admin or institution_admin for the offering's institution_id.
+ * Adopts an existing global academic scheme into an offering for a batch range.
+ * Restricted to super_admin or institution_admin for the offering's institution_id.
  */
 export async function POST(request) {
   try {
-    const auth = await requireAnyAdmin(request);
+    const auth = await requireApiAdminSession(request, {
+      allowedRoles: CURRICULUM_INSTITUTION_WRITE_ROLES,
+    });
     if (auth.error) return auth.error;
-    const { userId, roles } = auth;
+    const { userId } = auth;
 
     let body;
     try {
@@ -61,7 +107,7 @@ export async function POST(request) {
     }
 
     let end = null;
-    if (batch_end !== null && batch_end !== undefined) {
+    if (batch_end !== null && batch_end !== undefined && batch_end !== '') {
       end = Number(batch_end);
       if (!Number.isInteger(end) || end < start) {
         return NextResponse.json(
@@ -71,10 +117,9 @@ export async function POST(request) {
       }
     }
 
-    // Fetch offering to verify existence and check authority over its institution
     const { data: offering, error: offErr } = await supabase
       .from('institution_course_offerings')
-      .select('id, institution_id')
+      .select('id, institution_id, academic_program_id')
       .eq('id', institution_course_offering_id)
       .maybeSingle();
 
@@ -86,11 +131,24 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Offering not found.' }, { status: 404 });
     }
 
-    if (!hasInstitutionAuthority(roles, offering.institution_id)) {
+    if (!canWriteInstitutionCurriculum(auth, offering.institution_id)) {
       return NextResponse.json(
         { error: 'Forbidden: Insufficient administrative privileges for this institution.' },
         { status: 403 }
       );
+    }
+
+    const { data: schemeRow, error: schErr } = await supabase
+      .from('academic_schemes')
+      .select('id, academic_program_id')
+      .eq('id', academic_scheme_id)
+      .maybeSingle();
+
+    if (schErr) {
+      return NextResponse.json({ error: 'Failed to verify academic scheme.' }, { status: 500 });
+    }
+    if (!schemeRow) {
+      return NextResponse.json({ error: 'Selected academic scheme not found.' }, { status: 404 });
     }
 
     const insertPayload = {
@@ -112,7 +170,7 @@ export async function POST(request) {
       return NextResponse.json({ error: mapped.error }, { status: mapped.status });
     }
 
-    await writeAuditLog({
+    await writeAdminAuditLog({
       actorUserId: userId,
       institutionId: offering.institution_id,
       action: 'SCHEME_ADOPTION_CREATED',
@@ -131,14 +189,16 @@ export async function POST(request) {
 
 /**
  * PATCH /api/admin/scheme-adoptions
- * Updates an offering scheme adoption.
- * Scoped to super_admin or institution_admin for the offering's institution_id.
+ * Updates an offering scheme adoption batch range or is_current flag.
+ * Restricted to super_admin or institution_admin for the offering's institution_id.
  */
 export async function PATCH(request) {
   try {
-    const auth = await requireAnyAdmin(request);
+    const auth = await requireApiAdminSession(request, {
+      allowedRoles: CURRICULUM_INSTITUTION_WRITE_ROLES,
+    });
     if (auth.error) return auth.error;
-    const { userId, roles } = auth;
+    const { userId } = auth;
 
     let body;
     try {
@@ -147,7 +207,7 @@ export async function PATCH(request) {
       return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
     }
 
-    const { id, ...updates } = body;
+    const { id, confirm_risky_change = false, ...updates } = body;
     if (!id || !UUID_REGEX.test(id)) {
       return NextResponse.json(
         { error: "Field 'id' is required and must be a valid UUID." },
@@ -155,7 +215,6 @@ export async function PATCH(request) {
       );
     }
 
-    // Fetch existing adoption with offering
     const { data: existing, error: fetchErr } = await supabase
       .from('offering_scheme_adoptions')
       .select('*, institution_course_offerings!inner(institution_id)')
@@ -171,10 +230,32 @@ export async function PATCH(request) {
     }
 
     const offeringInstId = existing.institution_course_offerings?.institution_id;
-    if (!hasInstitutionAuthority(roles, offeringInstId)) {
+    if (!canWriteInstitutionCurriculum(auth, offeringInstId)) {
       return NextResponse.json(
         { error: 'Forbidden: Insufficient administrative privileges for this institution.' },
         { status: 403 }
+      );
+    }
+
+    const dependencies = await getAdoptionDependencies(
+      offeringInstId,
+      existing.academic_scheme_id
+    );
+    const riskCheck = evaluateAdoptionEditRisk({
+      existing,
+      updates,
+      dependencies,
+      confirmRiskyChange: Boolean(confirm_risky_change),
+    });
+
+    if (!riskCheck.allowed) {
+      return NextResponse.json(
+        {
+          error: riskCheck.error,
+          requiresConfirmation: Boolean(riskCheck.requiresConfirmation),
+          dependencies,
+        },
+        { status: riskCheck.status }
       );
     }
 
@@ -191,14 +272,17 @@ export async function PATCH(request) {
     }
 
     if (updates.batch_end !== undefined) {
-      if (updates.batch_end === null) {
+      if (updates.batch_end === null || updates.batch_end === '') {
         updatePayload.batch_end = null;
       } else {
         const end = Number(updates.batch_end);
         const start = updatePayload.batch_start || existing.batch_start;
         if (!Number.isInteger(end) || end < start) {
           return NextResponse.json(
-            { error: "Field 'batch_end' must be an integer greater than or equal to batch_start." },
+            {
+              error:
+                "Field 'batch_end' must be an integer greater than or equal to batch_start.",
+            },
             { status: 400 }
           );
         }
@@ -226,7 +310,7 @@ export async function PATCH(request) {
       return NextResponse.json({ error: mapped.error }, { status: mapped.status });
     }
 
-    await writeAuditLog({
+    await writeAdminAuditLog({
       actorUserId: userId,
       institutionId: offeringInstId,
       action: 'SCHEME_ADOPTION_UPDATED',

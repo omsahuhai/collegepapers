@@ -37,6 +37,13 @@ function NavIcon({ href }) {
           <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" />
         </svg>
       );
+    case '/admin/curriculum':
+      return (
+        <svg {...common}>
+          <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+          <path d="M8 7h8M8 11h6" />
+        </svg>
+      );
     case '/admin/papers':
       return (
         <svg {...common}>

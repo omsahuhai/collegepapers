@@ -212,15 +212,12 @@
   - *Why deferred:* Pending founder preference on whether to configure custom SMTP (`inviteUserByEmail`).
   - *Source:* `lib/admin/roles-service.js`, `app/api/admin/auth/change-password/route.js` (Tasks `8.2` / `8.3`).
 
-- **Remaining academic structure UI screens (programs, schemes, subjects, offerings, assessment types)**
-  - *What it is:* Task `8.3` shipped the Institutions & Colleges + Relationships screen (`/admin/institutions`); API routes for `/api/admin/{programs,schemes,subjects,offerings,scheme-adoptions,assessment-types}` are cookie-bridged and ready, while their dedicated admin UI views belong to follow-up Phase 8 work.
-  - *Why deferred:* Scoped outside Task `8.3` (`institutions` + `institution_relationships` only).
-  - *Source:* `app/admin/(panel)/institutions/InstitutionsManager.jsx`, `app/api/admin/*` (Task `8.3`).
+- **Resolved in Task 8.3b — Academic curriculum structure UI & safe test teardown:** Added `/admin/curriculum` (`academic_programs`, `academic_schemes`, `semesters`, `scheme_subjects`, `institution_course_offerings`, `offering_scheme_adoptions`, `offering_local_subjects`, `assessment_types`) with strict ownership boundaries, read-only `paper_editor` reference views, and `scripts/lib/safe-test-cleanup.mjs` retiring blanket cleanup across legacy test scripts (`test-task-4-1b.mjs` et al.).
 
-- **Interactive Chrome DevTools visual walkthrough for `/admin/institutions` & `/admin/roles`**
-  - *What it is:* End-to-end HTTP, SSR HTML, CSRF, RBAC, upload/publish, and unit tests ran against the Next.js production build, while live Chrome DevTools inspection was blocked because Chrome remote debugging was unavailable in the test environment.
+- **Interactive Chrome DevTools visual walkthrough for `/admin/{institutions,curriculum,roles}`**
+  - *What it is:* End-to-end HTTP, SSR HTML, CSRF, RBAC, upload/publish, risky-edit gates, and unit tests ran against the Next.js production build, while live Chrome DevTools visual walkthrough remains pending founder verification on Preview.
   - *Why deferred:* Pending interactive Chrome/Preview visual sign-off by the founder.
-  - *Source:* Task `8.3` verification run.
+  - *Source:* Tasks `8.3` / `8.3b` verification runs.
 
 - **Note on `institution_admin` / `paper_editor` visibility into `AI Pipeline` and `Analytics`**
   - *What it is:* Task `8.2` locks `/admin/ai` and `/admin/analytics` to `super_admin` and `/admin/institutions` to `super_admin` + `institution_admin` (while `paper_editor` accesses `/admin` and `/admin/papers`).

@@ -1,5 +1,11 @@
 import { spawn } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
+import { assertDevEnv } from './assert-dev-env.mjs';
+import { cleanupVerifiedTestFixtures } from './lib/safe-test-cleanup.mjs';
+
+if (!assertDevEnv(process.env, process.cwd())) {
+  process.exit(1);
+}
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -222,26 +228,13 @@ async function run() {
   } finally {
     console.log('\n[TEARDOWN] Cleaning up fixtures (audit_logs will NOT be deleted per Part A.4 rule)...');
 
-    // 1. Delete DB test fixtures in reverse FK order
     try {
-      console.log('  - Deleting database test fixtures...');
-      await serviceClient.from('academic_programs').delete().like('name', 'TEST_%');
-      await serviceClient.from('admin_roles').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-      await serviceClient.from('institutions').delete().like('name', 'TEST_%');
-      console.log('  - Database operational fixtures deleted.');
+      await cleanupVerifiedTestFixtures(serviceClient, {
+        userIds: createdUserIds,
+      });
+      console.log('  - Database operational fixtures and test auth users deleted safely.');
     } catch (e) {
-      console.warn('Database cleanup notice:', e.message);
-    }
-
-    // 2. Delete test Auth users
-    try {
-      console.log('  - Deleting test auth users...');
-      for (const uid of createdUserIds) {
-        await serviceClient.auth.admin.deleteUser(uid);
-      }
-      console.log('  - Auth users deleted.');
-    } catch (e) {
-      console.warn('Auth user cleanup notice:', e.message);
+      console.warn('Safe cleanup notice:', e.message);
     }
 
     // 3. NOTE: audit_logs IS PRESERVED PER RULE A.4!

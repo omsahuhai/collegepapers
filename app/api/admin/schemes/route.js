@@ -1,6 +1,15 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '../../../../lib/supabase.js';
-import { writeAuditLog } from '../../../../lib/papers-storage.js';
+import { writeAdminAuditLog } from '../../../../lib/admin/audit.js';
+import { requireApiAdminSession } from '../../../../lib/admin/session.js';
+import {
+  CURRICULUM_READ_ROLES,
+  evaluateSchemeEditRisk,
+} from '../../../../lib/admin/institution-guards.js';
+import {
+  getCurriculumDataForSession,
+  getSchemeDependencies,
+} from '../../../../lib/admin/curriculum-service.js';
 import {
   requireSuperAdmin,
   mapDatabaseError,
@@ -13,8 +22,44 @@ export const fetchCache = 'force-no-store';
 export const runtime = 'nodejs';
 
 /**
+ * GET /api/admin/schemes
+ * Lists academic schemes with authority institution, semesters, and scheme_subjects.
+ */
+export async function GET(request) {
+  try {
+    const auth = await requireApiAdminSession(request, {
+      allowedRoles: CURRICULUM_READ_ROLES,
+    });
+    if (auth.error) return auth.error;
+
+    const data = await getCurriculumDataForSession(auth);
+    if (!data.allowed) {
+      return NextResponse.json({ error: data.error }, { status: data.status || 403 });
+    }
+
+    return NextResponse.json({
+      success: true,
+      canWriteGlobal: data.canWriteGlobal,
+      schemes: data.schemes,
+      semesters: data.semesters,
+      schemeSubjects: data.schemeSubjects,
+      dependencies: {
+        adoptionsByScheme: data.dependencies.adoptionsByScheme,
+        semestersByScheme: data.dependencies.semestersByScheme,
+        subjectsByScheme: data.dependencies.subjectsByScheme,
+        publishedByScheme: data.dependencies.publishedByScheme,
+        groupsByScheme: data.dependencies.groupsByScheme,
+      },
+    });
+  } catch (err) {
+    console.error('Unhandled error in GET /api/admin/schemes:', err);
+    return NextResponse.json({ error: 'Internal server error.' }, { status: 500 });
+  }
+}
+
+/**
  * POST /api/admin/schemes
- * Creates an academic scheme. Restricted to super_admin.
+ * Creates an academic scheme authored by an authority institution. Restricted to super_admin.
  */
 export async function POST(request) {
   try {
@@ -41,9 +86,12 @@ export async function POST(request) {
       is_active = true,
     } = body;
 
-    if (!code || typeof code !== 'string' || !CODE_REGEX.test(code)) {
+    if (!code || typeof code !== 'string' || !CODE_REGEX.test(code.trim().toLowerCase())) {
       return NextResponse.json(
-        { error: "Field 'code' is required and must consist of lowercase letters, digits, underscores, or hyphens." },
+        {
+          error:
+            "Field 'code' is required and must consist of lowercase letters, digits, underscores, or hyphens.",
+        },
         { status: 400 }
       );
     }
@@ -78,11 +126,14 @@ export async function POST(request) {
     }
 
     let batchEnd = null;
-    if (effective_batch_end !== null && effective_batch_end !== undefined) {
+    if (effective_batch_end !== null && effective_batch_end !== undefined && effective_batch_end !== '') {
       batchEnd = Number(effective_batch_end);
       if (!Number.isInteger(batchEnd) || batchEnd < batchStart) {
         return NextResponse.json(
-          { error: "Field 'effective_batch_end' must be an integer greater than or equal to effective_batch_start." },
+          {
+            error:
+              "Field 'effective_batch_end' must be an integer greater than or equal to effective_batch_start.",
+          },
           { status: 400 }
         );
       }
@@ -95,7 +146,7 @@ export async function POST(request) {
       academic_program_id,
       effective_batch_start: batchStart,
       effective_batch_end: batchEnd,
-      description: description ? description.trim() : null,
+      description: description ? String(description).trim() || null : null,
       metadata: typeof metadata === 'object' && metadata !== null ? metadata : {},
       is_active: Boolean(is_active),
     };
@@ -111,7 +162,7 @@ export async function POST(request) {
       return NextResponse.json({ error: mapped.error }, { status: mapped.status });
     }
 
-    await writeAuditLog({
+    await writeAdminAuditLog({
       actorUserId: userId,
       institutionId: authority_institution_id,
       action: 'SCHEME_CREATED',
@@ -131,6 +182,7 @@ export async function POST(request) {
 /**
  * PATCH /api/admin/schemes
  * Updates an academic scheme. Restricted to super_admin.
+ * Blocks unsafe code/program/authority changes and requires confirmation on risky batch/status edits.
  */
 export async function PATCH(request) {
   try {
@@ -145,7 +197,7 @@ export async function PATCH(request) {
       return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
     }
 
-    const { id, ...updates } = body;
+    const { id, confirm_risky_change = false, ...updates } = body;
     if (!id || !UUID_REGEX.test(id)) {
       return NextResponse.json(
         { error: "Field 'id' is required and must be a valid UUID." },
@@ -167,6 +219,25 @@ export async function PATCH(request) {
       return NextResponse.json({ error: 'Academic scheme not found.' }, { status: 404 });
     }
 
+    const dependencies = await getSchemeDependencies(id);
+    const riskCheck = evaluateSchemeEditRisk({
+      existing,
+      updates,
+      dependencies,
+      confirmRiskyChange: Boolean(confirm_risky_change),
+    });
+
+    if (!riskCheck.allowed) {
+      return NextResponse.json(
+        {
+          error: riskCheck.error,
+          requiresConfirmation: Boolean(riskCheck.requiresConfirmation),
+          dependencies,
+        },
+        { status: riskCheck.status }
+      );
+    }
+
     const updatePayload = {};
     if (updates.name !== undefined) {
       if (typeof updates.name !== 'string' || updates.name.trim().length === 0) {
@@ -174,8 +245,19 @@ export async function PATCH(request) {
       }
       updatePayload.name = updates.name.trim();
     }
+    if (updates.authority_institution_id !== undefined) {
+      if (!UUID_REGEX.test(updates.authority_institution_id)) {
+        return NextResponse.json(
+          { error: "Field 'authority_institution_id' must be a valid UUID." },
+          { status: 400 }
+        );
+      }
+      updatePayload.authority_institution_id = updates.authority_institution_id;
+    }
     if (updates.description !== undefined) {
-      updatePayload.description = updates.description ? updates.description.trim() : null;
+      updatePayload.description = updates.description
+        ? String(updates.description).trim() || null
+        : null;
     }
     if (updates.effective_batch_start !== undefined) {
       const batchStart = Number(updates.effective_batch_start);
@@ -188,14 +270,17 @@ export async function PATCH(request) {
       updatePayload.effective_batch_start = batchStart;
     }
     if (updates.effective_batch_end !== undefined) {
-      if (updates.effective_batch_end === null) {
+      if (updates.effective_batch_end === null || updates.effective_batch_end === '') {
         updatePayload.effective_batch_end = null;
       } else {
         const batchEnd = Number(updates.effective_batch_end);
         const batchStart = updatePayload.effective_batch_start || existing.effective_batch_start;
         if (!Number.isInteger(batchEnd) || batchEnd < batchStart) {
           return NextResponse.json(
-            { error: "Field 'effective_batch_end' must be an integer greater than or equal to effective_batch_start." },
+            {
+              error:
+                "Field 'effective_batch_end' must be an integer greater than or equal to effective_batch_start.",
+            },
             { status: 400 }
           );
         }
@@ -203,7 +288,8 @@ export async function PATCH(request) {
       }
     }
     if (updates.metadata !== undefined) {
-      updatePayload.metadata = typeof updates.metadata === 'object' && updates.metadata !== null ? updates.metadata : {};
+      updatePayload.metadata =
+        typeof updates.metadata === 'object' && updates.metadata !== null ? updates.metadata : {};
     }
     if (updates.is_active !== undefined) {
       updatePayload.is_active = Boolean(updates.is_active);
@@ -225,9 +311,9 @@ export async function PATCH(request) {
       return NextResponse.json({ error: mapped.error }, { status: mapped.status });
     }
 
-    await writeAuditLog({
+    await writeAdminAuditLog({
       actorUserId: userId,
-      institutionId: existing.authority_institution_id,
+      institutionId: data.authority_institution_id,
       action: 'SCHEME_UPDATED',
       entityType: 'academic_schemes',
       entityId: id,

@@ -1,10 +1,16 @@
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
+import { assertDevEnv } from './assert-dev-env.mjs';
+import { cleanupVerifiedTestFixtures } from './lib/safe-test-cleanup.mjs';
 
 try {
   process.loadEnvFile?.('.env');
 } catch {}
+
+if (!assertDevEnv(process.env, process.cwd())) {
+  process.exit(1);
+}
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -690,43 +696,13 @@ if __name__ == '__main__':
     console.log('  - NOTE: public.audit_logs is preserved intact per Rule #13.');
 
     try {
-      console.log('  - Deleting storage bucket test files...');
-      for (const p of createdStoragePaths) {
-        await serviceClient.storage.from('papers').remove([p]);
-      }
-      console.log('  - Storage bucket files deleted.');
+      await cleanupVerifiedTestFixtures(serviceClient, {
+        userIds: createdUserIds,
+        storagePaths: createdStoragePaths,
+      });
+      console.log('  - Database fixtures, storage objects, and test auth users deleted safely.');
     } catch (e) {
-      console.warn('Storage cleanup notice:', e.message);
-    }
-
-    try {
-      console.log('  - Deleting database test fixtures...');
-      await serviceClient.from('paper_student_categories').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-      await serviceClient.from('papers').delete().like('storage_path', 'test-papers/%');
-      await serviceClient.from('assessment_types').delete().like('name', 'TEST_%');
-      await serviceClient.from('offering_local_subjects').delete().like('subject_name', 'TEST_%');
-      await serviceClient.from('offering_scheme_adoptions').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-      await serviceClient.from('scheme_subjects').delete().like('subject_name', 'TEST_%');
-      await serviceClient.from('semesters').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-      await serviceClient.from('institution_course_offerings').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-      await serviceClient.from('academic_schemes').delete().like('name', 'TEST_%');
-      await serviceClient.from('academic_programs').delete().like('name', 'TEST_%');
-      await serviceClient.from('institution_relationships').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-      await serviceClient.from('admin_roles').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-      await serviceClient.from('institutions').delete().like('name', 'TEST_%');
-      console.log('  - Database fixtures deleted.');
-    } catch (e) {
-      console.warn('Database cleanup notice:', e.message);
-    }
-
-    try {
-      console.log('  - Deleting', createdUserIds.length, 'test auth users...');
-      for (const uid of createdUserIds) {
-        await serviceClient.auth.admin.deleteUser(uid);
-      }
-      console.log('  - Auth users deleted.');
-    } catch (e) {
-      console.warn('Auth user cleanup notice:', e.message);
+      console.warn('Safe cleanup notice:', e.message);
     }
 
     if (server) {
