@@ -420,7 +420,11 @@ async function run() {
             ? /Institution Directory/i
             : route === '/admin/papers'
               ? /Papers Upload/i
-              : /Coming Soon/i;
+              : route === '/admin/ai'
+                ? /AI Pipeline/i
+                : route === '/admin/analytics'
+                  ? /Comparison Groups/i
+                  : /Coming Soon/i;
       assert.match(html, expectedPattern);
     }
 

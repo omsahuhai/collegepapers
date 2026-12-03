@@ -340,7 +340,7 @@ async function run() {
 
     // 5. Server-side RBAC enforcement against institution_admin and paper_editor
     console.log('\n[5/9] Testing direct server-side RBAC rejections for institution_admin & paper_editor...');
-    for (const forbiddenUi of ['/admin/roles', '/admin/ai', '/admin/analytics']) {
+    for (const forbiddenUi of ['/admin/roles']) {
       const res = await fetch(`${BASE_URL}${forbiddenUi}`, {
         redirect: 'manual',
         headers: { Cookie: instCookieHeader },
@@ -349,6 +349,17 @@ async function run() {
       const html = await res.text();
       assert.match(html, /Not Authorized/i);
       assert.equal(html.includes('Invite Administrator'), false);
+    }
+    for (const readOnlyAiUi of ['/admin/ai', '/admin/analytics']) {
+      const res = await fetch(`${BASE_URL}${readOnlyAiUi}`, {
+        redirect: 'manual',
+        headers: { Cookie: instCookieHeader },
+      });
+      assert.equal(res.status, 200, `Expected 200 read-only for institution_admin on ${readOnlyAiUi}, got ${res.status}`);
+      const html = await res.text();
+      assert.ok(html.includes(instA.name), `Missing Inst A scope on ${readOnlyAiUi}`);
+      assert.equal(html.includes(instB.name), false, `Inst B leaked on ${readOnlyAiUi}`);
+      assert.equal(html.includes('Retry Job'), false, `Retry control leaked to institution_admin on ${readOnlyAiUi}`);
     }
 
     // Confirm institution_admin session was NOT destroyed by hitting forbidden page
@@ -406,20 +417,24 @@ async function run() {
     assert.equal(edRotate.status, 200);
     const edCookieHeader = buildCookieHeader(parseSetCookies(edRotate));
 
-    for (const forbiddenForEditor of ['/admin/institutions', '/admin/roles', '/admin/ai', '/admin/analytics']) {
+    for (const forbiddenForEditor of ['/admin/institutions', '/admin/roles']) {
       const res = await fetch(`${BASE_URL}${forbiddenForEditor}`, {
         redirect: 'manual',
         headers: { Cookie: edCookieHeader },
       });
       assert.equal(res.status, 403, `Expected 403 for paper_editor on ${forbiddenForEditor}, got ${res.status}`);
     }
-    const editorPapersRes = await fetch(`${BASE_URL}/admin/papers`, {
-      redirect: 'manual',
-      headers: { Cookie: edCookieHeader },
-    });
-    assert.equal(editorPapersRes.status, 200);
-    const editorPapersHtml = await editorPapersRes.text();
-    assert.ok(editorPapersHtml.includes(instB.name));
+    for (const readOnlyForEditor of ['/admin/papers', '/admin/ai', '/admin/analytics']) {
+      const res = await fetch(`${BASE_URL}${readOnlyForEditor}`, {
+        redirect: 'manual',
+        headers: { Cookie: edCookieHeader },
+      });
+      assert.equal(res.status, 200, `Expected 200 for paper_editor on ${readOnlyForEditor}, got ${res.status}`);
+      const html = await res.text();
+      assert.ok(html.includes(instB.name), `Missing Inst B scope on ${readOnlyForEditor}`);
+      assert.equal(html.includes(instA.name), false, `Inst A leaked on ${readOnlyForEditor}`);
+      assert.equal(html.includes('Retry Job'), false, `Retry control leaked to paper_editor on ${readOnlyForEditor}`);
+    }
     console.log('  ✓ institution_admin and paper_editor blocked server-side from unauthorized UI and API paths.');
 
     // 6. Verify RLS isolation via direct PostgREST / RPC probes

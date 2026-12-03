@@ -1035,7 +1035,7 @@ async function run() {
       });
       assert.equal(intelRes.status, 200, `${label} must receive 200 on own paper intelligence placeholder`);
       const intelHtml = await intelRes.text();
-      assert.ok(intelHtml.includes('Task 8.5'), 'Intelligence placeholder should display Task 8.5 coming soon');
+      assert.ok(intelHtml.includes('AI Intelligence'), 'Intelligence route should render live AI Intelligence viewer');
     }
 
     // Cross-inst intelligence placeholder redirect for Inst B editor

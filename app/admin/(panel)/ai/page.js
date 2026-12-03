@@ -1,31 +1,20 @@
 import React from 'react';
 import { requireAdminSession } from '../../../../lib/admin/session.js';
-import AdminPlaceholder from '../AdminPlaceholder';
+import { AI_READ_ROLES } from '../../../../lib/admin/ai-analytics-guards.js';
+import { getAiPipelineDashboardForSession } from '../../../../lib/admin/ai-analytics-service.js';
+import AiPipelineDashboard from './AiPipelineDashboard.jsx';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminAiPipelinePage() {
-  await requireAdminSession({ allowedRoles: ['super_admin'] });
+  const session = await requireAdminSession({
+    allowedRoles: AI_READ_ROLES,
+  });
 
-  return (
-    <AdminPlaceholder
-      title="AI Pipeline"
-      phaseLabel="Task 8.5"
-      summary="AI queue observability and quota controls are coming soon. This section will expose server-validated inspection of paper_processing_jobs, dead-letter retries, and daily Gemini token budgets."
-      plannedItems={[
-        {
-          title: 'Queue Health & Retries',
-          description: 'Inspect pending, processing, completed, and dead-letter extraction or historian jobs.',
-        },
-        {
-          title: 'Manual Backfill & Reprocess',
-          description: 'Trigger safe, server-authorized enqueueing for published papers without manual SQL.',
-        },
-        {
-          title: 'Token Budget & Quotas',
-          description: 'Monitor ai_provider_budget_daily spend and anonymous/authenticated daily quota usage.',
-        },
-      ]}
-    />
-  );
+  const dashboardData = await getAiPipelineDashboardForSession(session);
+  if (!dashboardData.allowed) {
+    throw new Error(dashboardData.error || 'Failed loading AI Pipeline dashboard.');
+  }
+
+  return <AiPipelineDashboard initialData={dashboardData} />;
 }

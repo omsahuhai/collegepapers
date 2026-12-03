@@ -121,9 +121,12 @@ test('canRoleAccessAdminPath enforces strict role separation across routes', () 
   assert.equal(canRoleAccessAdminPath('institution_admin', '/admin/institutions'), true);
   assert.equal(canRoleAccessAdminPath('institution_admin', '/admin/papers'), true);
   assert.equal(canRoleAccessAdminPath('institution_admin', '/admin/roles'), false);
-  assert.equal(canRoleAccessAdminPath('institution_admin', '/admin/ai'), false);
+  assert.equal(canRoleAccessAdminPath('institution_admin', '/admin/ai'), true);
+  assert.equal(canRoleAccessAdminPath('institution_admin', '/admin/analytics'), true);
   assert.equal(canRoleAccessAdminPath('paper_editor', '/admin'), true);
   assert.equal(canRoleAccessAdminPath('paper_editor', '/admin/papers'), true);
+  assert.equal(canRoleAccessAdminPath('paper_editor', '/admin/ai'), true);
+  assert.equal(canRoleAccessAdminPath('paper_editor', '/admin/analytics'), true);
   assert.equal(canRoleAccessAdminPath('paper_editor', '/admin/institutions'), false);
   assert.equal(canRoleAccessAdminPath('paper_editor', '/admin/roles'), false);
 });

@@ -214,14 +214,16 @@
 
 - **Resolved in Task 8.3b — Academic curriculum structure UI & safe test teardown:** Added `/admin/curriculum` (`academic_programs`, `academic_schemes`, `semesters`, `scheme_subjects`, `institution_course_offerings`, `offering_scheme_adoptions`, `offering_local_subjects`, `assessment_types`) with strict ownership boundaries, read-only `paper_editor` reference views, and `scripts/lib/safe-test-cleanup.mjs` retiring blanket cleanup across legacy test scripts (`test-task-4-1b.mjs` et al.).
 
-- **Interactive Chrome DevTools visual walkthrough for `/admin/{institutions,curriculum,papers,roles}`**
-  - *What it is:* End-to-end HTTP, SSR HTML, CSRF, RBAC, upload/publish, risky-edit gates, and unit tests ran against the Next.js production build, while live Chrome DevTools visual walkthrough remains pending founder verification on Preview.
+- **Interactive Chrome DevTools visual walkthrough for `/admin/{institutions,curriculum,papers,ai,analytics,roles}`**
+  - *What it is:* End-to-end HTTP, SSR HTML, CSRF, RBAC, upload/publish, risky-edit gates, AI pipeline/analytics inspection, and unit tests ran against the Next.js production build, while live Chrome DevTools visual walkthrough remains pending founder verification on Preview.
   - *Why deferred:* Pending interactive Chrome/Preview visual sign-off by the founder.
-  - *Source:* Tasks `8.3` / `8.3b` / `8.4` verification runs.
+  - *Source:* Tasks `8.3` / `8.3b` / `8.4` / `8.5` verification runs.
 
 - **Resolved in Task 8.4 — Paper upload (single + bulk) & management console:** Built `/admin/papers` (`SinglePaperUploadWizard`, `BulkPaperUploadWizard` sharing `uploadSinglePaperPipeline`, and `PapersListManager`) with server-side hierarchy + `examination_session` year-inclusion enforcement on `/api/upload/intent`, multi-facet search/filtering on `/api/papers/admin/list`, `POST/PATCH /api/papers/eligibility`, `DELETE /api/papers/visibility`, safe unprocessed-only `POST/DELETE /api/papers/delete` (blocking processed papers with `409`), and `/admin/papers/[id]/intelligence` Task `8.5` placeholder.
 
-- **Note on `institution_admin` / `paper_editor` visibility into `AI Pipeline` and `Analytics`**
-  - *What it is:* Task `8.2` locks `/admin/ai` and `/admin/analytics` to `super_admin` and `/admin/institutions` to `super_admin` + `institution_admin` (while `paper_editor` accesses `/admin` and `/admin/papers`).
-  - *Why deferred:* Confirm in Tasks `8.4`–`8.5` if `institution_admin` should also see read-only institution-scoped AI/analytics metrics.
-  - *Source:* `lib/admin/constants.js` (`ADMIN_NAV_ITEMS`, `canRoleAccessAdminPath`) (Task `8.2`).
+- **Resolved in Task 8.5 — AI pipeline inspection & analytics console:** Built `/admin/papers/[id]/intelligence` (`PaperIntelligenceViewer`), `/admin/ai` (`AiPipelineDashboard` with queue health, dead-letter review, `super_admin`-only `POST /api/admin/ai/jobs/retry` reusing Phase 7 enqueue RPCs with `AI_JOB_MANUAL_RETRY_ENQUEUED` audit logging, and global token budget), and `/admin/analytics` (`AnalyticsConsole` with `paper_comparison_groups` browser, `group_analytics` + `question_clusters` drill-down, and `super_admin`-only aggregated `ai_quota_daily`/`ai_usage_ledger` usage snapshot), with read-only institution-scoped access for `institution_admin` and `paper_editor`.
+
+- **Legacy upload harness `scripts/test-task-4-1.mjs` housecleaning**
+  - *What it is:* Direct Node invocation of `scripts/test-task-4-1.mjs` fails with `ERR_MODULE_NOT_FOUND` for `next/headers` via `lib/papers-storage.js` → `lib/admin/session.js` (introduced when `/api/upload/*` was cookie-bridged in Task `8.3`). Its `/api/upload/*` verification coverage now lives in `scripts/test-task-8-3.mjs` and `scripts/test-task-8-4.mjs`.
+  - *Why deferred:* Retire or rewrite `scripts/test-task-4-1.mjs` in a future test-housekeeping cleanup once approved.
+  - *Source:* Task `8.5` verification run (`scripts/test-task-4-1.mjs`).
