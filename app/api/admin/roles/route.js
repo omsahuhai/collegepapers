@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { isSameOriginRequest, VALID_ADMIN_ROLES } from '../../../../lib/admin/constants.js';
+import { VALID_ADMIN_ROLES } from '../../../../lib/admin/constants.js';
 import { requireApiAdminSession } from '../../../../lib/admin/session.js';
 import {
   inviteAdmin,
@@ -43,13 +43,6 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    if (!isSameOriginRequest(request)) {
-      return NextResponse.json(
-        { error: 'Cross-origin requests are forbidden.' },
-        { status: 403 }
-      );
-    }
-
     const auth = await requireApiAdminSession(request, {
       allowedRoles: ['super_admin'],
     });

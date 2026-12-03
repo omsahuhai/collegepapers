@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
-import { supabase } from '../../../../lib/supabase.js';
 import { sweepOrphanedIncoming, writeAuditLog } from '../../../../lib/papers-storage.js';
-import { extractAdminUserId } from '../intent/route.js';
+import { requireApiAdminSession } from '../../../../lib/admin/session.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -16,28 +15,11 @@ export const runtime = 'nodejs';
  */
 export async function POST(request) {
   try {
-    const userId = await extractAdminUserId(request);
-    if (!userId) {
-      return NextResponse.json(
-        { error: 'Authentication required. Provide a valid Bearer token.' },
-        { status: 401 }
-      );
-    }
-
-    // Verify super_admin role
-    const { data: roles, error: roleErr } = await supabase
-      .from('admin_roles')
-      .select('role')
-      .eq('user_id', userId)
-      .eq('role', 'super_admin')
-      .eq('is_active', true);
-
-    if (roleErr || !roles || roles.length === 0) {
-      return NextResponse.json(
-        { error: 'Forbidden: only super_admin can trigger storage sweeps.' },
-        { status: 403 }
-      );
-    }
+    const auth = await requireApiAdminSession(request, {
+      allowedRoles: ['super_admin'],
+    });
+    if (auth.error) return auth.error;
+    const { userId } = auth;
 
     let body = {};
     try {

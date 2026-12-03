@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '../../../../../lib/supabase.js';
-import { extractAdminUserId } from '../../../../../lib/papers-storage.js';
+import { requireApiAdminSession } from '../../../../../lib/admin/session.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -17,27 +17,9 @@ export const runtime = 'nodejs';
  */
 export async function GET(request) {
   try {
-    const userId = await extractAdminUserId(request);
-    if (!userId) {
-      return NextResponse.json(
-        { error: 'Authentication required. Provide a valid Bearer token.' },
-        { status: 401 }
-      );
-    }
-
-    // 1. Resolve caller roles from admin_roles
-    const { data: roles, error: rolesErr } = await supabase
-      .from('admin_roles')
-      .select('role, institution_id')
-      .eq('user_id', userId)
-      .eq('is_active', true);
-
-    if (rolesErr || !roles || roles.length === 0) {
-      return NextResponse.json(
-        { error: 'Forbidden: No admin roles assigned to user' },
-        { status: 403 }
-      );
-    }
+    const auth = await requireApiAdminSession(request);
+    if (auth.error) return auth.error;
+    const { roles } = auth;
 
     const isSuperAdmin = roles.some((r) => r.role === 'super_admin');
     const allowedInstIds = roles

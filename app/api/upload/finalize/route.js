@@ -9,7 +9,7 @@ import {
   MAX_FILE_SIZE_BYTES,
   PAPERS_STORAGE_BUCKET,
 } from '../../../../lib/papers-storage.js';
-import { extractAdminUserId } from '../intent/route.js';
+import { requireApiAdminSession } from '../../../../lib/admin/session.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -19,13 +19,9 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-
 
 export async function POST(request) {
   try {
-    const userId = await extractAdminUserId(request);
-    if (!userId) {
-      return NextResponse.json(
-        { error: 'Authentication required. Provide a valid Bearer token.' },
-        { status: 401 }
-      );
-    }
+    const auth = await requireApiAdminSession(request);
+    if (auth.error) return auth.error;
+    const { userId } = auth;
 
     let body;
     try {

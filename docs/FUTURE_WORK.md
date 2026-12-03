@@ -205,15 +205,22 @@
 
 ## 8. Admin Panel (Phase 8)
 
-- **Cookie-session support in existing `/api/admin/*`, `/api/papers/*`, and `/api/upload/*` routes**
-  - *What it is:* Existing admin API routes authenticate via `Authorization: Bearer <jwt>` (`extractAdminUserId` in `lib/papers-storage.js`), whereas Task `8.1`/`8.2` store browser admin sessions in `HttpOnly` cookies (`cp_admin_access_token`) and expose `requireApiAdminSession()` in `lib/admin/session.js`.
-  - *Why deferred:* Task `8.2` scopes strictly to admin/roles management; Task `8.3+` must wire `requireApiAdminSession()` (or cookie extraction + same-origin checks) into `/api/admin/{institutions,programs,...}` and `/api/papers/*` / `/api/upload/*`.
-  - *Source:* `lib/papers-storage.js#L73-84`, `lib/admin/session.js` (Tasks `8.1` / `8.2`).
+- **Resolved in Task 8.3 — Cookie-session bridge & temporary password reset:** `requireApiAdminSession()` now bridges both `Authorization: Bearer <jwt>` and same-origin `HttpOnly` cookie sessions (`cp_admin_access_token` with `verifyCookieCsrf`) across all `/api/admin/*`, `/api/papers/*`, and `/api/upload/*` routes, and `/admin/roles` includes a `super_admin`-only `reset_password` action with forced rotation and `ADMIN_PASSWORD_RESET` audit logging.
 
-- **Optional custom SMTP / Supabase email-invite switch & temporary-password reset button**
-  - *What it is:* Task `8.2` provisions new helpers immediately with a one-time temporary password (`must_change_password = true`) because no custom SMTP provider is configured. Also, there is no in-UI "Reset Temporary Password" button if a helper forgets their password before setting one or later.
-  - *Why deferred:* Pending founder preference on whether to configure custom SMTP (`inviteUserByEmail`) or add an in-panel password-reset action for `super_admin`.
-  - *Source:* `lib/admin/roles-service.js`, `app/api/admin/auth/change-password/route.js` (Task `8.2`).
+- **Optional custom SMTP / Supabase email-invite switch**
+  - *What it is:* Tasks `8.2`/`8.3` issue one-time temporary passwords (`must_change_password = true`) for onboarding and resets because no custom SMTP provider is configured.
+  - *Why deferred:* Pending founder preference on whether to configure custom SMTP (`inviteUserByEmail`).
+  - *Source:* `lib/admin/roles-service.js`, `app/api/admin/auth/change-password/route.js` (Tasks `8.2` / `8.3`).
+
+- **Remaining academic structure UI screens (programs, schemes, subjects, offerings, assessment types)**
+  - *What it is:* Task `8.3` shipped the Institutions & Colleges + Relationships screen (`/admin/institutions`); API routes for `/api/admin/{programs,schemes,subjects,offerings,scheme-adoptions,assessment-types}` are cookie-bridged and ready, while their dedicated admin UI views belong to follow-up Phase 8 work.
+  - *Why deferred:* Scoped outside Task `8.3` (`institutions` + `institution_relationships` only).
+  - *Source:* `app/admin/(panel)/institutions/InstitutionsManager.jsx`, `app/api/admin/*` (Task `8.3`).
+
+- **Interactive Chrome DevTools visual walkthrough for `/admin/institutions` & `/admin/roles`**
+  - *What it is:* End-to-end HTTP, SSR HTML, CSRF, RBAC, upload/publish, and unit tests ran against the Next.js production build, while live Chrome DevTools inspection was blocked because Chrome remote debugging was unavailable in the test environment.
+  - *Why deferred:* Pending interactive Chrome/Preview visual sign-off by the founder.
+  - *Source:* Task `8.3` verification run.
 
 - **Note on `institution_admin` / `paper_editor` visibility into `AI Pipeline` and `Analytics`**
   - *What it is:* Task `8.2` locks `/admin/ai` and `/admin/analytics` to `super_admin` and `/admin/institutions` to `super_admin` + `institution_admin` (while `paper_editor` accesses `/admin` and `/admin/papers`).

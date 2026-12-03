@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { isSameOriginRequest, VALID_ADMIN_ROLES } from '../../../../../lib/admin/constants.js';
+import { VALID_ADMIN_ROLES } from '../../../../../lib/admin/constants.js';
 import { requireApiAdminSession } from '../../../../../lib/admin/session.js';
 import { updateAdminRoleAssignment } from '../../../../../lib/admin/roles-service.js';
 
@@ -21,17 +21,11 @@ const PatchAdminSchema = z.discriminatedUnion('action', [
   }),
   z.object({ action: z.literal('revoke') }),
   z.object({ action: z.literal('reactivate') }),
+  z.object({ action: z.literal('reset_password') }),
 ]);
 
 export async function PATCH(request, { params }) {
   try {
-    if (!isSameOriginRequest(request)) {
-      return NextResponse.json(
-        { error: 'Cross-origin requests are forbidden.' },
-        { status: 403 }
-      );
-    }
-
     const auth = await requireApiAdminSession(request, {
       allowedRoles: ['super_admin'],
     });
@@ -81,7 +75,16 @@ export async function PATCH(request, { params }) {
       return NextResponse.json({ error: result.error }, { status: result.status });
     }
 
-    return NextResponse.json({ ok: true, admin: result.admin }, { status: 200 });
+    return NextResponse.json(
+      {
+        ok: true,
+        admin: result.admin,
+        ...(result.temporaryPassword
+          ? { temporaryPassword: result.temporaryPassword }
+          : {}),
+      },
+      { status: 200 }
+    );
   } catch (err) {
     console.error('PATCH /api/admin/roles/[id] error:', err);
     return NextResponse.json(

@@ -408,7 +408,13 @@ async function run() {
       assert.ok(html.includes(adminEmail), `Missing admin email in shell for ${route}`);
       assert.ok(html.includes('Institutions &amp; Structure') || html.includes('Institutions & Structure'));
       assert.ok(html.includes('Sign Out'));
-      assert.match(html, route === '/admin' ? /Admin Dashboard/i : /Coming Soon/i);
+      const expectedPattern =
+        route === '/admin'
+          ? /Admin Dashboard/i
+          : route === '/admin/institutions'
+            ? /Institution Directory/i
+            : /Coming Soon/i;
+      assert.match(html, expectedPattern);
     }
 
     // Authenticated visit to /admin/login redirects to /admin

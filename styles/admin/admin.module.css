@@ -1153,3 +1153,336 @@
   color: var(--text-primary);
   font-size: 0.82rem;
 }
+
+.filterToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.filterGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.filterPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.filterPill {
+  border: 1px solid var(--border-crisp);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  border-radius: 999px;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.filterPill:hover {
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+}
+
+.filterPillActive {
+  background: rgba(38, 139, 210, 0.14);
+  border-color: rgba(38, 139, 210, 0.45);
+  color: var(--accent-cyan);
+}
+
+.searchInput {
+  min-width: 240px;
+  height: 38px;
+  padding: 0.45rem 0.8rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-crisp);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font-size: 0.86rem;
+}
+
+.searchInput:focus {
+  outline: none;
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 0 3px rgba(38, 139, 210, 0.14);
+}
+
+.infoBanner {
+  padding: 1rem 1.15rem;
+  border-radius: 12px;
+  border: 1px solid rgba(38, 139, 210, 0.35);
+  background: rgba(38, 139, 210, 0.08);
+  color: var(--text-primary);
+  display: grid;
+  gap: 0.35rem;
+}
+
+.infoBannerTitle {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--accent-cyan);
+}
+
+.infoBannerText {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.warningBanner {
+  padding: 1rem 1.15rem;
+  border-radius: 12px;
+  border: 1px solid rgba(203, 75, 22, 0.4);
+  background: rgba(203, 75, 22, 0.1);
+  color: var(--text-primary);
+  display: grid;
+  gap: 0.45rem;
+}
+
+.warningBannerTitle {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--accent-orange);
+}
+
+.warningBannerText {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.wizardCard {
+  background: var(--surface-elevated);
+  border: 1px solid rgba(38, 139, 210, 0.35);
+  border-radius: 16px;
+  padding: 1.35rem;
+  box-shadow: var(--shadow-glow);
+  display: grid;
+  gap: 1.15rem;
+}
+
+.wizardStepper {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.wizardStepItem {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-crisp);
+  background: var(--surface-card);
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.wizardStepActive {
+  border-color: rgba(38, 139, 210, 0.55);
+  background: rgba(38, 139, 210, 0.12);
+  color: var(--text-primary);
+}
+
+.wizardStepDone {
+  border-color: rgba(133, 153, 0, 0.45);
+  background: rgba(133, 153, 0, 0.1);
+  color: var(--accent-emerald);
+}
+
+.wizardStepNumber {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: rgba(147, 161, 161, 0.16);
+  flex-shrink: 0;
+}
+
+.wizardStepActive .wizardStepNumber {
+  background: var(--accent-cyan);
+  color: #ffffff;
+}
+
+.wizardStepDone .wizardStepNumber {
+  background: var(--accent-emerald);
+  color: #ffffff;
+}
+
+.wizardFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-crisp);
+}
+
+.typeBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.typeBadgeUniversity {
+  background: rgba(38, 139, 210, 0.14);
+  border: 1px solid rgba(38, 139, 210, 0.35);
+  color: var(--accent-cyan);
+}
+
+.typeBadgeAffiliated {
+  background: rgba(181, 137, 0, 0.14);
+  border: 1px solid rgba(181, 137, 0, 0.35);
+  color: var(--accent-amber);
+}
+
+.typeBadgeAutonomous {
+  background: rgba(133, 153, 0, 0.14);
+  border: 1px solid rgba(133, 153, 0, 0.38);
+  color: var(--accent-emerald);
+}
+
+.autonomousBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: rgba(133, 153, 0, 0.14);
+  border: 1px solid rgba(133, 153, 0, 0.4);
+  color: var(--accent-emerald);
+}
+
+.depList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.depChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.5rem;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  border: 1px solid var(--border-crisp);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+}
+
+.diffGrid {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.diffRow {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-crisp);
+  background: var(--surface-card);
+  font-size: 0.84rem;
+}
+
+.diffRowChanged {
+  border-color: rgba(38, 139, 210, 0.42);
+  background: rgba(38, 139, 210, 0.08);
+}
+
+.diffField {
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.diffBefore {
+  color: var(--text-muted);
+  word-break: break-word;
+}
+
+.diffAfter {
+  color: var(--text-primary);
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.profileGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.9rem;
+}
+
+.profileItem {
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-crisp);
+  background: var(--surface-card);
+  display: grid;
+  gap: 0.25rem;
+}
+
+.profileLabel {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.profileValue {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.emptyState {
+  padding: 1.5rem;
+  text-align: center;
+  border-radius: 12px;
+  border: 1px dashed var(--border-crisp);
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+
+@media (max-width: 720px) {
+  .wizardStepper {
+    grid-template-columns: 1fr;
+  }
+
+  .diffRow {
+    grid-template-columns: 1fr;
+  }
+
+  .searchInput {
+    min-width: 100%;
+  }
+}
+

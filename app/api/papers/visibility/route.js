@@ -1,10 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '../../../../lib/supabase.js';
-import {
-  extractAdminUserId,
-  verifyAdminRole,
-  writeAuditLog,
-} from '../../../../lib/papers-storage.js';
+import { writeAuditLog } from '../../../../lib/papers-storage.js';
+import { requireApiAdminSession } from '../../../../lib/admin/session.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -22,27 +19,9 @@ const ALLOWED_DECISIONS = new Set(['include', 'exclude']);
  */
 export async function POST(request) {
   try {
-    const userId = await extractAdminUserId(request);
-    if (!userId) {
-      return NextResponse.json(
-        { error: 'Authentication required. Provide a valid Bearer token.' },
-        { status: 401 }
-      );
-    }
-
-    // 1. Verify user holds any administrative role
-    const { data: userRoles, error: rolesErr } = await supabase
-      .from('admin_roles')
-      .select('role, institution_id')
-      .eq('user_id', userId)
-      .eq('is_active', true);
-
-    if (rolesErr || !userRoles || userRoles.length === 0) {
-      return NextResponse.json(
-        { error: 'Forbidden: No administrative privileges.' },
-        { status: 403 }
-      );
-    }
+    const auth = await requireApiAdminSession(request);
+    if (auth.error) return auth.error;
+    const { userId, roles: userRoles } = auth;
 
     let body;
     try {

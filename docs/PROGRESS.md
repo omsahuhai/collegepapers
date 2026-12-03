@@ -52,3 +52,4 @@ A running, append-only log of tasks completed across the project.
 | 7.5 | Phase 7 | Full end-to-end verification on live Vercel Preview (Phase 7 closeout) | L4 | pass | 2026-12-02 |
 | 8.1 | Phase 8 | Admin authentication foundation & panel shell | L3/L2 | pass | 2026-12-03 |
 | 8.2 | Phase 8 | Admin & roles management | L3/L2 | pass | 2026-12-03 |
+| 8.3 | Phase 8 | Cookie-auth bridge, password reset & institutions/colleges admin UI | L3/L2 | pass | 2026-12-03 |

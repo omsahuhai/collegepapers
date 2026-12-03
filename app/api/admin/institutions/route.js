@@ -1,6 +1,15 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '../../../../lib/supabase.js';
-import { writeAuditLog } from '../../../../lib/papers-storage.js';
+import { writeAdminAuditLog } from '../../../../lib/admin/audit.js';
+import { requireApiAdminSession } from '../../../../lib/admin/session.js';
+import {
+  evaluateInstitutionEditRisk,
+  INSTITUTION_TYPES,
+} from '../../../../lib/admin/institution-guards.js';
+import {
+  getInstitutionDependencies,
+  listInstitutionsForSession,
+} from '../../../../lib/admin/institutions-service.js';
 import {
   requireSuperAdmin,
   mapDatabaseError,
@@ -12,7 +21,45 @@ export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
 export const runtime = 'nodejs';
 
-const VALID_INSTITUTION_TYPES = ['university', 'affiliated_college', 'autonomous_college'];
+/**
+ * GET /api/admin/institutions
+ * Lists institutions & relationships scoped to caller role:
+ *   - super_admin: all institutions (filterable by ?type= and ?q=)
+ *   - institution_admin: strictly their own institution & its relationships only
+ *   - paper_editor / non-admin: 403 Forbidden
+ */
+export async function GET(request) {
+  try {
+    const auth = await requireApiAdminSession(request, {
+      allowedRoles: ['super_admin', 'institution_admin'],
+    });
+    if (auth.error) return auth.error;
+
+    const { searchParams } = new URL(request.url);
+    const result = await listInstitutionsForSession(auth, {
+      type: searchParams.get('type') || '',
+      q: searchParams.get('q') || '',
+    });
+
+    if (!result.allowed) {
+      return NextResponse.json(
+        { error: result.error },
+        { status: result.status || 403 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      readOnly: result.readOnly,
+      institutions: result.institutions,
+      relationships: result.relationships,
+      dependenciesById: result.dependenciesById,
+    });
+  } catch (err) {
+    console.error('Unhandled error in GET /api/admin/institutions:', err);
+    return NextResponse.json({ error: 'Internal server error.' }, { status: 500 });
+  }
+}
 
 /**
  * POST /api/admin/institutions
@@ -45,15 +92,13 @@ export async function POST(request) {
       is_active = true,
     } = body;
 
-    // Validate code
-    if (!code || typeof code !== 'string' || !CODE_REGEX.test(code)) {
+    if (!code || typeof code !== 'string' || !CODE_REGEX.test(code.trim())) {
       return NextResponse.json(
         { error: "Field 'code' is required and must consist of lowercase letters, digits, underscores, or hyphens." },
         { status: 400 }
       );
     }
 
-    // Validate name
     if (!name || typeof name !== 'string' || name.trim().length === 0) {
       return NextResponse.json(
         { error: "Field 'name' is required and cannot be empty." },
@@ -61,10 +106,26 @@ export async function POST(request) {
       );
     }
 
-    // Validate institution_type
-    if (!institution_type || !VALID_INSTITUTION_TYPES.includes(institution_type)) {
+    if (!institution_type || !INSTITUTION_TYPES.includes(institution_type)) {
       return NextResponse.json(
-        { error: `Field 'institution_type' must be one of: ${VALID_INSTITUTION_TYPES.join(', ')}.` },
+        { error: `Field 'institution_type' must be one of: ${INSTITUTION_TYPES.join(', ')}.` },
+        { status: 400 }
+      );
+    }
+
+    const normalizedState = typeof state === 'string' ? state.trim() : '';
+    if (!normalizedState) {
+      return NextResponse.json(
+        { error: "Field 'state' cannot be empty." },
+        { status: 400 }
+      );
+    }
+
+    const normalizedCountry =
+      typeof country_code === 'string' ? country_code.trim().toUpperCase() : '';
+    if (!/^[A-Z]{2}$/.test(normalizedCountry)) {
+      return NextResponse.json(
+        { error: "Field 'country_code' must be a 2-letter ISO code (e.g. IN)." },
         { status: 400 }
       );
     }
@@ -73,13 +134,13 @@ export async function POST(request) {
       code: code.trim().toLowerCase(),
       name: name.trim(),
       institution_type,
-      short_name: short_name ? short_name.trim() : null,
-      logo_url: logo_url ? logo_url.trim() : null,
-      website_url: website_url ? website_url.trim() : null,
-      address: address ? address.trim() : null,
-      district: district ? district.trim() : null,
-      state: state.trim(),
-      country_code: country_code.trim().toUpperCase(),
+      short_name: short_name ? String(short_name).trim() || null : null,
+      logo_url: logo_url ? String(logo_url).trim() || null : null,
+      website_url: website_url ? String(website_url).trim() || null : null,
+      address: address ? String(address).trim() || null : null,
+      district: district ? String(district).trim() || null : null,
+      state: normalizedState,
+      country_code: normalizedCountry,
       is_active: Boolean(is_active),
     };
 
@@ -94,7 +155,7 @@ export async function POST(request) {
       return NextResponse.json({ error: mapped.error }, { status: mapped.status });
     }
 
-    await writeAuditLog({
+    await writeAdminAuditLog({
       actorUserId: userId,
       institutionId: data.id,
       action: 'INSTITUTION_CREATED',
@@ -114,7 +175,7 @@ export async function POST(request) {
 /**
  * PATCH /api/admin/institutions
  * Updates an academic institution. Restricted to super_admin.
- * Hard deletes are disallowed; use is_active=false to deactivate.
+ * Blocks unsafe code mutations and risky institution_type changes when published papers or dependencies exist.
  */
 export async function PATCH(request) {
   try {
@@ -129,7 +190,7 @@ export async function PATCH(request) {
       return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
     }
 
-    const { id, ...updates } = body;
+    const { id, confirm_risky_change = false, ...updates } = body;
     if (!id || !UUID_REGEX.test(id)) {
       return NextResponse.json(
         { error: "Field 'id' is required and must be a valid UUID." },
@@ -137,7 +198,6 @@ export async function PATCH(request) {
       );
     }
 
-    // Fetch existing row
     const { data: existing, error: fetchErr } = await supabase
       .from('institutions')
       .select('*')
@@ -152,6 +212,32 @@ export async function PATCH(request) {
       return NextResponse.json({ error: 'Institution not found.' }, { status: 404 });
     }
 
+    if (updates.institution_type !== undefined && !INSTITUTION_TYPES.includes(updates.institution_type)) {
+      return NextResponse.json(
+        { error: `Field 'institution_type' must be one of: ${INSTITUTION_TYPES.join(', ')}.` },
+        { status: 400 }
+      );
+    }
+
+    const dependencies = await getInstitutionDependencies(id);
+    const riskCheck = evaluateInstitutionEditRisk({
+      existing,
+      updates,
+      dependencies,
+      confirmRiskyChange: Boolean(confirm_risky_change),
+    });
+
+    if (!riskCheck.allowed) {
+      return NextResponse.json(
+        {
+          error: riskCheck.error,
+          requiresConfirmation: Boolean(riskCheck.requiresConfirmation),
+          dependencies,
+        },
+        { status: riskCheck.status }
+      );
+    }
+
     const updatePayload = {};
     if (updates.name !== undefined) {
       if (typeof updates.name !== 'string' || updates.name.trim().length === 0) {
@@ -160,24 +246,44 @@ export async function PATCH(request) {
       updatePayload.name = updates.name.trim();
     }
     if (updates.short_name !== undefined) {
-      updatePayload.short_name = updates.short_name ? updates.short_name.trim() : null;
+      updatePayload.short_name = updates.short_name ? String(updates.short_name).trim() || null : null;
     }
     if (updates.institution_type !== undefined) {
-      if (!VALID_INSTITUTION_TYPES.includes(updates.institution_type)) {
+      updatePayload.institution_type = updates.institution_type;
+    }
+    if (updates.logo_url !== undefined) {
+      updatePayload.logo_url = updates.logo_url ? String(updates.logo_url).trim() || null : null;
+    }
+    if (updates.website_url !== undefined) {
+      updatePayload.website_url = updates.website_url ? String(updates.website_url).trim() || null : null;
+    }
+    if (updates.address !== undefined) {
+      updatePayload.address = updates.address ? String(updates.address).trim() || null : null;
+    }
+    if (updates.district !== undefined) {
+      updatePayload.district = updates.district ? String(updates.district).trim() || null : null;
+    }
+    if (updates.state !== undefined) {
+      const nextState = typeof updates.state === 'string' ? updates.state.trim() : '';
+      if (!nextState) {
+        return NextResponse.json({ error: "Field 'state' cannot be empty." }, { status: 400 });
+      }
+      updatePayload.state = nextState;
+    }
+    if (updates.country_code !== undefined) {
+      const nextCountry =
+        typeof updates.country_code === 'string' ? updates.country_code.trim().toUpperCase() : '';
+      if (!/^[A-Z]{2}$/.test(nextCountry)) {
         return NextResponse.json(
-          { error: `Field 'institution_type' must be one of: ${VALID_INSTITUTION_TYPES.join(', ')}.` },
+          { error: "Field 'country_code' must be a 2-letter ISO code." },
           { status: 400 }
         );
       }
-      updatePayload.institution_type = updates.institution_type;
+      updatePayload.country_code = nextCountry;
     }
-    if (updates.logo_url !== undefined) updatePayload.logo_url = updates.logo_url ? updates.logo_url.trim() : null;
-    if (updates.website_url !== undefined) updatePayload.website_url = updates.website_url ? updates.website_url.trim() : null;
-    if (updates.address !== undefined) updatePayload.address = updates.address ? updates.address.trim() : null;
-    if (updates.district !== undefined) updatePayload.district = updates.district ? updates.district.trim() : null;
-    if (updates.state !== undefined) updatePayload.state = updates.state.trim();
-    if (updates.country_code !== undefined) updatePayload.country_code = updates.country_code.trim().toUpperCase();
-    if (updates.is_active !== undefined) updatePayload.is_active = Boolean(updates.is_active);
+    if (updates.is_active !== undefined) {
+      updatePayload.is_active = Boolean(updates.is_active);
+    }
 
     if (Object.keys(updatePayload).length === 0) {
       return NextResponse.json({ error: 'No valid update fields provided.' }, { status: 400 });
@@ -195,7 +301,7 @@ export async function PATCH(request) {
       return NextResponse.json({ error: mapped.error }, { status: mapped.status });
     }
 
-    await writeAuditLog({
+    await writeAdminAuditLog({
       actorUserId: userId,
       institutionId: id,
       action: 'INSTITUTION_UPDATED',

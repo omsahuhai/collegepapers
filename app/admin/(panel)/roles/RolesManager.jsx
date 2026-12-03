@@ -57,6 +57,7 @@ export default function RolesManager({
   const [editPhrase, setEditPhrase] = useState('');
 
   const [confirmRevokeId, setConfirmRevokeId] = useState(null);
+  const [confirmResetId, setConfirmResetId] = useState(null);
   const [busyRowId, setBusyRowId] = useState(null);
 
   const stats = useMemo(() => {
@@ -112,6 +113,7 @@ export default function RolesManager({
 
       if (payload.temporaryPassword) {
         setIssuedCredential({
+          mode: 'invite',
           email: payload.admin.email,
           role: payload.admin.role,
           password: payload.temporaryPassword,
@@ -134,6 +136,7 @@ export default function RolesManager({
     setErrorMsg('');
     setSuccessMsg('');
     setConfirmRevokeId(null);
+    setConfirmResetId(null);
     setEditingId(admin.id);
     setEditRole(admin.role);
     setEditInstitutionId(
@@ -201,11 +204,26 @@ export default function RolesManager({
       }
 
       setConfirmRevokeId(null);
-      setSuccessMsg(
-        action === 'revoke'
-          ? `Revoked access and invalidated active sessions for ${admin.email}.`
-          : `Reactivated admin access for ${admin.email}.`
-      );
+      setConfirmResetId(null);
+      setCopied(false);
+
+      if (action === 'reset_password' && payload.temporaryPassword) {
+        setIssuedCredential({
+          mode: 'reset',
+          email: admin.email,
+          role: admin.role,
+          password: payload.temporaryPassword,
+        });
+        setSuccessMsg(
+          `Password reset and active sessions revoked for ${admin.email}.`
+        );
+      } else {
+        setSuccessMsg(
+          action === 'revoke'
+            ? `Revoked access and invalidated active sessions for ${admin.email}.`
+            : `Reactivated admin access for ${admin.email}.`
+        );
+      }
       await refreshList();
     } catch {
       setErrorMsg(`Network error during ${action}.`);
@@ -271,7 +289,9 @@ export default function RolesManager({
         >
           <div className={styles.secretBannerTop}>
             <span className={styles.secretTitle}>
-              Admin Created — Temporary Password (Shown Once Only)
+              {issuedCredential.mode === 'reset'
+                ? 'Password Reset — New Temporary Password (Shown Once Only)'
+                : 'Admin Created — Temporary Password (Shown Once Only)'}
             </span>
             <button
               type="button"
@@ -669,44 +689,89 @@ export default function RolesManager({
                           </button>
 
                           {admin.is_active ? (
-                            confirmRevokeId === admin.id ? (
-                              <>
-                                <button
-                                  type="button"
-                                  className={`${styles.smallBtn} ${styles.smallBtnDanger}`}
-                                  onClick={() =>
-                                    submitStatusAction(admin, 'revoke')
-                                  }
-                                  disabled={isBusy}
-                                >
-                                  {isBusy ? 'Revoking...' : 'Confirm Revoke'}
-                                </button>
+                            <>
+                              {confirmResetId === admin.id ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    className={`${styles.smallBtn} ${styles.smallBtnPrimary}`}
+                                    onClick={() =>
+                                      submitStatusAction(admin, 'reset_password')
+                                    }
+                                    disabled={isBusy}
+                                  >
+                                    {isBusy ? 'Resetting...' : 'Confirm Reset'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={styles.smallBtn}
+                                    onClick={() => setConfirmResetId(null)}
+                                    disabled={isBusy}
+                                  >
+                                    Cancel
+                                  </button>
+                                </>
+                              ) : (
                                 <button
                                   type="button"
                                   className={styles.smallBtn}
-                                  onClick={() => setConfirmRevokeId(null)}
-                                  disabled={isBusy}
+                                  onClick={() => {
+                                    setConfirmRevokeId(null);
+                                    setConfirmResetId(admin.id);
+                                  }}
+                                  disabled={isBusy || isSelf}
+                                  title={
+                                    isSelf
+                                      ? 'Use Change Password to rotate your own password'
+                                      : 'Generate one-time temporary password and end active sessions'
+                                  }
                                 >
-                                  Cancel
+                                  Reset Password
                                 </button>
-                              </>
-                            ) : (
-                              <button
-                                type="button"
-                                className={`${styles.smallBtn} ${styles.smallBtnDanger}`}
-                                onClick={() => setConfirmRevokeId(admin.id)}
-                                disabled={isBusy || isSelf || isLastActiveSuper}
-                                title={
-                                  isSelf
-                                    ? 'You cannot revoke your own access'
-                                    : isLastActiveSuper
-                                      ? 'Cannot revoke the last active super_admin'
-                                      : 'Revoke access and end active sessions'
-                                }
-                              >
-                                Revoke
-                              </button>
-                            )
+                              )}
+
+                              {confirmRevokeId === admin.id ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    className={`${styles.smallBtn} ${styles.smallBtnDanger}`}
+                                    onClick={() =>
+                                      submitStatusAction(admin, 'revoke')
+                                    }
+                                    disabled={isBusy}
+                                  >
+                                    {isBusy ? 'Revoking...' : 'Confirm Revoke'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={styles.smallBtn}
+                                    onClick={() => setConfirmRevokeId(null)}
+                                    disabled={isBusy}
+                                  >
+                                    Cancel
+                                  </button>
+                                </>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className={`${styles.smallBtn} ${styles.smallBtnDanger}`}
+                                  onClick={() => {
+                                    setConfirmResetId(null);
+                                    setConfirmRevokeId(admin.id);
+                                  }}
+                                  disabled={isBusy || isSelf || isLastActiveSuper}
+                                  title={
+                                    isSelf
+                                      ? 'You cannot revoke your own access'
+                                      : isLastActiveSuper
+                                        ? 'Cannot revoke the last active super_admin'
+                                        : 'Revoke access and end active sessions'
+                                  }
+                                >
+                                  Revoke
+                                </button>
+                              )}
+                            </>
                           ) : (
                             <button
                               type="button"
