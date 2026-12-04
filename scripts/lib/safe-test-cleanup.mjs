@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 const TEST_NAME_REGEX = /^(TEST_|test[_-])/;
 const TEST_CODE_REGEX = /^test[-_]/i;
 const TEST_EMAIL_REGEX = /^(test[_-]|probe_auth_)/i;
-const TEST_STORAGE_REGEX = /^(incoming\/|question-papers\/test-|test-papers\/)/i;
+const TEST_STORAGE_REGEX = /^(incoming\/test[-_]|question-papers\/test[-_]|test[-_]papers\/)/i;
 
 export function isTestNamedRecord(row, extraFields = []) {
   if (!row || typeof row !== 'object') return false;
@@ -43,6 +43,7 @@ export function assertSafeDeleteManifest({
   adminRoles = [],
   papers = [],
   storagePaths = [],
+  allowedIncomingPaths = [],
 } = {}) {
   if (supabaseUrl && supabaseUrl.includes('osdqszlyyhetdnlargrn')) {
     throw new Error('[SAFE CLEANUP ABORTED] Refusing cleanup against production Supabase ref.');
@@ -100,6 +101,7 @@ export function assertSafeDeleteManifest({
     }
   }
 
+  const verifiedPaperStoragePaths = new Set();
   for (const p of papers) {
     const safeByInst = p.conducting_institution_id && instIdSet.has(p.conducting_institution_id);
     const safeByFile =
@@ -110,10 +112,18 @@ export function assertSafeDeleteManifest({
         `[SAFE CLEANUP ABORTED] Refusing to delete non-TEST_ paper row id=${p.id} (${p.original_filename || p.storage_path})`
       );
     }
+    if (typeof p.storage_path === 'string' && p.storage_path.trim()) {
+      verifiedPaperStoragePaths.add(p.storage_path.trim());
+    }
   }
 
+  const allowedIncomingSet = new Set(allowedIncomingPaths);
   for (const sp of storagePaths) {
-    if (!isTestStoragePath(sp)) {
+    const allowed =
+      isTestStoragePath(sp) ||
+      verifiedPaperStoragePaths.has(sp) ||
+      allowedIncomingSet.has(sp);
+    if (!allowed) {
       throw new Error(
         `[SAFE CLEANUP ABORTED] Refusing to remove non-TEST_ storage object path: ${sp}`
       );
@@ -225,12 +235,39 @@ export async function cleanupVerifiedTestFixtures(
     .or(paperFilters.join(','));
   const verifiedPaperIds = (paperRows || []).map((r) => r.id);
 
+  const explicitIncomingCandidates = storagePaths.filter(
+    (sp) => typeof sp === 'string' && sp.startsWith('incoming/') && !isTestStoragePath(sp)
+  );
+  const allowedIncomingPaths = [];
+  if (explicitIncomingCandidates.length > 0) {
+    const { data: incomingOwners = [] } = await client
+      .from('papers')
+      .select('id, original_filename, storage_path, conducting_institution_id')
+      .in('storage_path', explicitIncomingCandidates);
+    const ownerByPath = new Map((incomingOwners || []).map((r) => [r.storage_path, r]));
+    for (const sp of explicitIncomingCandidates) {
+      const owner = ownerByPath.get(sp);
+      if (!owner) {
+        // Unfinalized intent upload explicitly created by this test run
+        allowedIncomingPaths.push(sp);
+      } else if (
+        verifiedInstIds.includes(owner.conducting_institution_id) ||
+        TEST_NAME_REGEX.test(owner.original_filename || '')
+      ) {
+        allowedIncomingPaths.push(sp);
+      }
+    }
+  }
+
+  const verifiedPaperStorageSet = new Set(
+    (paperRows || []).map((p) => p.storage_path).filter(Boolean)
+  );
   const uniqueStoragePaths = Array.from(
     new Set([
       ...storagePaths.filter(Boolean),
       ...(paperRows || [])
         .map((p) => p.storage_path)
-        .filter((sp) => isTestStoragePath(sp)),
+        .filter((sp) => isTestStoragePath(sp) || verifiedPaperStorageSet.has(sp)),
     ])
   );
 
@@ -244,6 +281,7 @@ export async function cleanupVerifiedTestFixtures(
     adminRoles: targetAdminRoles,
     papers: paperRows || [],
     storagePaths: uniqueStoragePaths,
+    allowedIncomingPaths,
   });
 
   // 6. Execute scoped deletes in strict reverse FK order (audit_logs untouched per Rule #13)

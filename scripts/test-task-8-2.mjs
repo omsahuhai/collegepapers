@@ -12,6 +12,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { assertDevEnv } from './assert-dev-env.mjs';
+import { assertSafeToRunTests, captureRealDataSnapshot, assertRealDataUnchanged } from './lib/real-data-guards.mjs';
 
 function loadEnvFile(filePath) {
   if (!fs.existsSync(filePath)) return;
@@ -136,6 +137,10 @@ async function run() {
   const editorEmail = `test_82_editor_${nonce}@example.com`;
   const strongPass = `Test82_${crypto.randomBytes(12).toString('base64url')}!9`;
   const rotatedPass = `Rot82_${crypto.randomBytes(12).toString('base64url')}!7`;
+
+  await assertSafeToRunTests(serviceClient);
+
+  const __realDataSnapshot = await captureRealDataSnapshot(serviceClient);
 
   try {
     // 1. Setup TEST_ institutions and bootstrap TEST_ super_admin 1
@@ -659,7 +664,9 @@ async function run() {
       await serviceClient.from('institutions').delete().eq('id', instId);
     }
     console.log('  ✓ Cleaned up TEST_ entities (founder account & audit_logs preserved intact).');
-  }
+  
+      await assertRealDataUnchanged(serviceClient, __realDataSnapshot, 'test-task-8-2.mjs');
+    }
 }
 
 run().catch((err) => {

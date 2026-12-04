@@ -229,3 +229,23 @@
   - *What it is:* Direct Node invocation of `scripts/test-task-4-1.mjs` fails with `ERR_MODULE_NOT_FOUND` for `next/headers` via `lib/papers-storage.js` → `lib/admin/session.js` (introduced when `/api/upload/*` was cookie-bridged in Task `8.3`). Its `/api/upload/*` verification coverage now lives in `scripts/test-task-8-3.mjs` and `scripts/test-task-8-4.mjs`.
   - *Why deferred:* Retire or rewrite `scripts/test-task-4-1.mjs` in a future test-housekeeping cleanup once approved.
   - *Source:* Task `8.5` verification run (`scripts/test-task-4-1.mjs`).
+
+- **Worker throughput & parallel `pg_cron` concurrency (Phase 9/10)**
+  - *What it is:* `ai_paper_worker_tick` currently claims 1 job per 5-minute cron tick (`*/5 * * * *`), and `complete_group_analysis_job` clears `needs_recompute = false` unconditionally assuming sequential execution.
+  - *Why deferred:* Sufficient for `< 50` pilot papers; scaling beyond pilot requires optimistic concurrency checks and multi-job batching/parallel workers.
+  - *Source:* `supabase/migrations/20261201144325_ai_worker_cron_trigger_and_schedule.sql`, Task `8.7`.
+
+- **Side-by-side PDF viewer on `/admin/papers/[id]/intelligence`**
+  - *What it is:* Allow admins to view the original PDF alongside extracted `paper_questions` on `/admin/papers/[id]/intelligence`.
+  - *Why deferred:* Not needed for initial pilot; parked for post-pilot admin UX polish.
+  - *Source:* Task `8.7` founder decision.
+
+- **Extraction-editing UI for `paper_questions`**
+  - *What it is:* Allow admins to edit/correct AI-extracted `paper_questions` (marks, text, hierarchy, OR-groups) in the admin panel.
+  - *Why deferred:* Parked for post-pilot admin UX polish after reviewing real pilot extraction accuracy.
+  - *Source:* Task `8.7` founder decision.
+
+- **Papers list `?published=unpublished` deep-link filter & 15 MiB AI PDF ceiling alignment**
+  - *What it is:* `DashboardView.jsx` links stale unpublished drafts to `/admin/papers?published=unpublished`, but `PapersListManager.jsx` does not read `?published=` from URL searchParams yet. Separately, upload accepts up to `50 MiB` (`lib/papers-storage.js`), while `lib/ai/extractor.js` caps AI PDF extraction at `15 MiB` (`MAX_AI_PDF_BYTES`), `40` pages (`MAX_AI_PDF_PAGES`), and `80,000` chars (`MAX_AI_TEXT_CHARS`).
+  - *Why deferred:* Documented in `docs/PILOT_ONBOARDING.md` for pilot; align UI filter and upload/AI size warning in a future UI polish task.
+  - *Source:* Task `8.7` observations.

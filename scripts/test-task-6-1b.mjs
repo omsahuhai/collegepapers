@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { assertDevEnv } from './assert-dev-env.mjs';
 import { cleanupVerifiedTestFixtures } from './lib/safe-test-cleanup.mjs';
+import { assertSafeToRunTests, captureRealDataSnapshot, assertRealDataUnchanged } from './lib/real-data-guards.mjs';
 
 if (!assertDevEnv(process.env, process.cwd())) {
   process.exit(1);
@@ -31,6 +32,8 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function waitForServer(url, timeoutMs = 30000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
+    await assertSafeToRunTests(serviceClient);
+    const __realDataSnapshot = await captureRealDataSnapshot(serviceClient);
     try {
       const res = await fetch(url);
       if (res.status < 500) return true;
@@ -489,7 +492,9 @@ if __name__ == '__main__':
       server.kill('SIGTERM');
       console.log('  - Next.js server terminated.');
     }
-  }
+  
+      await assertRealDataUnchanged(serviceClient, __realDataSnapshot, 'test-task-6-1b.mjs');
+    }
 }
 
 run().catch((err) => {

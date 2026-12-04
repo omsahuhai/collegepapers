@@ -3,6 +3,11 @@ import crypto from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { assertDevEnv } from './assert-dev-env.mjs';
 import { cleanupVerifiedTestFixtures } from './lib/safe-test-cleanup.mjs';
+import { assertSafeToRunTests, captureRealDataSnapshot, assertRealDataUnchanged } from './lib/real-data-guards.mjs';
+
+await assertSafeToRunTests(serviceClient);
+
+const __realDataSnapshot = await captureRealDataSnapshot(serviceClient);
 
 try {
   process.loadEnvFile?.('.env');
@@ -709,7 +714,11 @@ if __name__ == '__main__':
       server.kill('SIGTERM');
       console.log('  - Next.js server terminated.');
     }
-  }
+  
+
+  await assertRealDataUnchanged(serviceClient, __realDataSnapshot, 'test-task-6-2.mjs');
+
+}
 }
 
 run().catch((err) => {

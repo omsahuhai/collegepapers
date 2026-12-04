@@ -149,6 +149,7 @@ Core SQL security & Phase 7 RPCs:
 4. **Synthetic Data Discipline:** Zero real academic data (universities, colleges, programmes, subjects, schemes, papers, PDFs) may be invented or seeded. All test entities must use `TEST_`-prefixed names (`test-*` codes where lowercase regex constraints apply), created via the `/api/admin/*` API routes wherever possible, and completely deleted (along with temporary auth users and Storage objects) afterward.
 5. **Evidence Rule:** Every factual claim requires raw observed evidence (file path + line range, actual SQL output, exact HTTP status/body, Playwright console/request error count = 0). No extrapolated counts, no byte-size proxies for UI comparisons, and no secrets printed (`next.js`, `.env`, keys redacted).
 6. **Approval & Environment Checks:** Run `npm run check:env` before DB/server actions; confirm dev ref `inwwoxirmmmhtjpdeflm`; stay strictly within each task's declared Approval Level (`L1`–`L5`).
+7. **Real-Data Staging & Snapshot Guard (Task 8.7):** Once real pilot data exists on `inwwoxirmmmhtjpdeflm`, dev is a staging database. Every DB/server test script runs `assertSafeToRunTests()` before starting (aborting if any non-`TEST_` job is `pending` or `processing`), captures `captureRealDataSnapshot()` across all 19 tables + `papers` Storage, and asserts `assertRealDataUnchanged()` at exit. Use `npm run check:clean` (`scripts/check-dev-cleanliness.mjs`) instead of zero-row table assertions, and back up pilot data before risky changes via `npm run export:catalogue`.
 
 ---
 

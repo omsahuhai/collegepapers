@@ -13,6 +13,7 @@ import { spawn } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { assertDevEnv } from './assert-dev-env.mjs';
 import { cleanupVerifiedTestFixtures } from './lib/safe-test-cleanup.mjs';
+import { assertSafeToRunTests, captureRealDataSnapshot, assertRealDataUnchanged } from './lib/real-data-guards.mjs';
 
 function loadEnvFile(filePath) {
   if (!fs.existsSync(filePath)) return;
@@ -107,6 +108,10 @@ async function run() {
   const collAdminEmail = `test_83b_coll_${nonce}@example.com`;
   const univAdminEmail = `test_83b_univ_${nonce}@example.com`;
   const editorEmail = `test_83b_editor_${nonce}@example.com`;
+
+  await assertSafeToRunTests(serviceClient);
+
+  const __realDataSnapshot = await captureRealDataSnapshot(serviceClient);
 
   try {
     console.log('[1/7] Booting production Next.js server...');
@@ -666,7 +671,9 @@ async function run() {
     });
     if (server) server.kill('SIGTERM');
     console.log('[CLEANUP] Completed.');
-  }
+  
+      await assertRealDataUnchanged(serviceClient, __realDataSnapshot, 'test-task-8-3b.mjs');
+    }
 }
 
 run().catch((err) => {

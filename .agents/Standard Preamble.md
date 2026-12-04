@@ -32,3 +32,6 @@ Each task declares ONE level. If you need a different level, stop and ask.
 
 GIT
 Small commits to architecture/database-v2 only. No force-push. No rewriting published history.
+
+REAL-DATA STAGING RULE
+- Once real academic data exists in dev (`inwwoxirmmmhtjpdeflm`), dev is a staging database. Never run global table-zero assertions, never run pattern-based cleanup against non-`TEST_` data, and never run worker/queue tests while real `paper_processing_jobs` are pending or processing. Use `scripts/lib/real-data-guards.mjs` (`assertSafeToRunTests`, `captureRealDataSnapshot`, `assertRealDataUnchanged`) and `npm run check:clean`.

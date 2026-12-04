@@ -25,5 +25,8 @@ Thumbs.db
 !docs/runbooks/**/*.md
 !docs/decisions/**/*.md
 !docs/PROGRESS.md
+!docs/PILOT_ONBOARDING.md
+!docs/EXPORT_FORMAT.md
 !docs/baseline/dev-schema-catalog-PRE-BASELINE-REPLACEMENT.md
+backups/
 Online Hackathon Themes & Guidelines.docx

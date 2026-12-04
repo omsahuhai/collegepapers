@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { assertDevEnv } from './assert-dev-env.mjs';
+import { assertSafeToRunTests, captureRealDataSnapshot, assertRealDataUnchanged } from './lib/real-data-guards.mjs';
 
 if (!assertDevEnv()) {
   process.exit(1);
@@ -66,6 +67,10 @@ async function run() {
   let subjId = null;
   let assessId = null;
   const createdPaperIds = [];
+
+  await assertSafeToRunTests(serviceClient);
+
+  const __realDataSnapshot = await captureRealDataSnapshot(serviceClient);
 
   try {
     console.log('1) Creating synthetic TEST_ fixtures on dev inwwoxirmmmhtjpdeflm...');
@@ -415,7 +420,9 @@ async function run() {
       }
     }
     if (instId) await serviceClient.from('institutions').delete().eq('id', instId);
-  }
+  
+      await assertRealDataUnchanged(serviceClient, __realDataSnapshot, 'test-task-7-3-wiring.mjs');
+    }
 }
 
 run().catch((err) => {

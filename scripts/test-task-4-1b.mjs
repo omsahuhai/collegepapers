@@ -5,6 +5,7 @@ import path from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { assertDevEnv } from './assert-dev-env.mjs';
 import { cleanupVerifiedTestFixtures } from './lib/safe-test-cleanup.mjs';
+import { assertSafeToRunTests, captureRealDataSnapshot, assertRealDataUnchanged } from './lib/real-data-guards.mjs';
 
 function loadEnvFile(filePath) {
   if (!fs.existsSync(filePath)) return;
@@ -50,6 +51,8 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function waitForServer(url, timeoutMs = 25000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
+    await assertSafeToRunTests(supabase);
+    const __realDataSnapshot = await captureRealDataSnapshot(supabase);
     try {
       const res = await fetch(url);
       if (res.status < 500) return true;
@@ -643,7 +646,9 @@ async function run() {
     });
     server.kill('SIGTERM');
     console.log('[CLEANUP] Completed & Next.js server stopped.');
-  }
+  
+      await assertRealDataUnchanged(supabase, __realDataSnapshot, 'test-task-4-1b.mjs');
+    }
 }
 
 run().catch((err) => {

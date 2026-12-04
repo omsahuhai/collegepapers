@@ -18,6 +18,11 @@ import fs from 'node:fs/promises';
 import { createClient } from '@supabase/supabase-js';
 import { assertDevEnv } from './assert-dev-env.mjs';
 import { cleanupVerifiedTestFixtures } from './lib/safe-test-cleanup.mjs';
+import { assertSafeToRunTests, captureRealDataSnapshot, assertRealDataUnchanged } from './lib/real-data-guards.mjs';
+
+await assertSafeToRunTests(serviceClient);
+
+const __realDataSnapshot = await captureRealDataSnapshot(serviceClient);
 
 try { process.loadEnvFile?.('.env'); } catch {}
 
@@ -551,7 +556,11 @@ if __name__ == '__main__':
       serverProc.kill('SIGTERM');
       console.log('  - Next.js server terminated.');
     }
-  }
+  
+
+  await assertRealDataUnchanged(serviceClient, __realDataSnapshot, 'test-task-6-3.mjs');
+
+}
 }
 
 run().catch((err) => {

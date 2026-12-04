@@ -12,6 +12,7 @@ import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { assertDevEnv } from './assert-dev-env.mjs';
+import { assertSafeToRunTests, captureRealDataSnapshot, assertRealDataUnchanged } from './lib/real-data-guards.mjs';
 
 function loadEnvFile(filePath) {
   if (!fs.existsSync(filePath)) return;
@@ -69,6 +70,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function waitForServer(url, timeoutMs = 30000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
+    await assertSafeToRunTests(serviceClient);
+    const __realDataSnapshot = await captureRealDataSnapshot(serviceClient);
     try {
       const res = await fetch(url, { redirect: 'manual' });
       if (res.status < 500) return;
@@ -112,6 +115,8 @@ async function run() {
   const createdUserIds = [];
   let server = null;
 
+  await assertSafeToRunTests(serviceClient);
+  const __realDataSnapshot = await captureRealDataSnapshot(serviceClient);
   try {
     // 1. Test audit-logging helper (lib/admin/audit.js)
     console.log('[1/8] Testing lib/admin/audit.js helper & Rule #13 immutability...');
@@ -504,7 +509,9 @@ async function run() {
       await serviceClient.auth.admin.deleteUser(uid);
     }
     console.log('  ✓ Deleted TEST_ admin_roles and auth.users (audit_logs preserved per Rule #13).');
-  }
+  
+      await assertRealDataUnchanged(serviceClient, __realDataSnapshot, 'test-task-8-1.mjs');
+    }
 }
 
 run().catch((err) => {

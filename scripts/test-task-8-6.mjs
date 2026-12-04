@@ -15,6 +15,7 @@ import { assertDevEnv } from './assert-dev-env.mjs';
 import { cleanupVerifiedTestFixtures } from './lib/safe-test-cleanup.mjs';
 import { ADMIN_NAV_ITEMS } from '../lib/admin/constants.js';
 import { getKolkataDateString } from '../lib/admin/ai-analytics-guards.js';
+import { assertSafeToRunTests, captureRealDataSnapshot, assertRealDataUnchanged } from './lib/real-data-guards.mjs';
 
 function loadEnvFile(filePath) {
   if (!fs.existsSync(filePath)) return;
@@ -122,6 +123,10 @@ async function run() {
   const adminAEmail = `test_86_admin_a_${nonce}@example.com`;
   const editorAEmail = `test_86_editor_a_${nonce}@example.com`;
   const adminBEmail = `test_86_admin_b_${nonce}@example.com`;
+
+  await assertSafeToRunTests(serviceClient);
+
+  const __realDataSnapshot = await captureRealDataSnapshot(serviceClient);
 
   try {
     const { writeAdminAuditLog } = await import('../lib/admin/audit.js');
@@ -834,7 +839,9 @@ async function run() {
     if (server) {
       server.kill('SIGTERM');
     }
-  }
+  
+      await assertRealDataUnchanged(serviceClient, __realDataSnapshot, 'test-task-8-6.mjs');
+    }
 }
 
 run().catch((err) => {

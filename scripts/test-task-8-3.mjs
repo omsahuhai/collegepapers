@@ -12,6 +12,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { assertDevEnv } from './assert-dev-env.mjs';
+import { assertSafeToRunTests, captureRealDataSnapshot, assertRealDataUnchanged } from './lib/real-data-guards.mjs';
 
 function loadEnvFile(filePath) {
   if (!fs.existsSync(filePath)) return;
@@ -153,6 +154,10 @@ async function run() {
   const editorEmail = `test_83_editor_${nonce}@example.com`;
   const strongPass = `Test83_${crypto.randomBytes(12).toString('base64url')}!9`;
   const rotatedPass = `Rot83_${crypto.randomBytes(12).toString('base64url')}!7`;
+
+  await assertSafeToRunTests(serviceClient);
+
+  const __realDataSnapshot = await captureRealDataSnapshot(serviceClient);
 
   try {
     console.log('[1/8] Booting production Next.js server...');
@@ -886,7 +891,7 @@ async function run() {
     }
     if (createdPaperIds.length > 0) {
       await serviceClient.from('paper_institution_visibility').delete().in('paper_id', createdPaperIds);
-      await serviceClient.from('ai_processing_jobs').delete().in('paper_id', createdPaperIds);
+      await serviceClient.from('paper_processing_jobs').delete().in('paper_id', createdPaperIds);
       await serviceClient.from('paper_student_categories').delete().in('paper_id', createdPaperIds);
       await serviceClient.from('papers').delete().in('id', createdPaperIds);
     }
@@ -924,7 +929,9 @@ async function run() {
       server.kill('SIGTERM');
     }
     console.log('[CLEANUP] Completed.');
-  }
+  
+      await assertRealDataUnchanged(serviceClient, __realDataSnapshot, 'test-task-8-3.mjs');
+    }
 }
 
 run().catch((err) => {

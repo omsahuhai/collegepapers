@@ -15,6 +15,7 @@ import { assertDevEnv } from './assert-dev-env.mjs';
 import { cleanupVerifiedTestFixtures } from './lib/safe-test-cleanup.mjs';
 import { runGroupAnalysis } from '../lib/ai/historian.js';
 import { getKolkataDateString } from '../lib/admin/ai-analytics-guards.js';
+import { assertSafeToRunTests, captureRealDataSnapshot, assertRealDataUnchanged } from './lib/real-data-guards.mjs';
 
 function loadEnvFile(filePath) {
   if (!fs.existsSync(filePath)) return;
@@ -111,6 +112,10 @@ async function run() {
   const adminAEmail = `test_85_admin_a_${nonce}@example.com`;
   const editorAEmail = `test_85_editor_a_${nonce}@example.com`;
   const editorBEmail = `test_85_editor_b_${nonce}@example.com`;
+
+  await assertSafeToRunTests(serviceClient);
+
+  const __realDataSnapshot = await captureRealDataSnapshot(serviceClient);
 
   try {
     console.log('[1/7] Booting Next.js production server...');
@@ -899,7 +904,9 @@ async function run() {
     if (server) {
       server.kill('SIGTERM');
     }
-  }
+  
+      await assertRealDataUnchanged(serviceClient, __realDataSnapshot, 'test-task-8-5.mjs');
+    }
 }
 
 run().catch((err) => {

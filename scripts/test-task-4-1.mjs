@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase.js';
 import { MAX_FILE_SIZE_BYTES, buildCanonicalStoragePath } from '../lib/papers-storage.js';
 import { assertDevEnv } from './assert-dev-env.mjs';
 import { cleanupVerifiedTestFixtures } from './lib/safe-test-cleanup.mjs';
+import { assertSafeToRunTests, captureRealDataSnapshot, assertRealDataUnchanged } from './lib/real-data-guards.mjs';
 
 if (!assertDevEnv(process.env, process.cwd())) {
   process.exit(1);
@@ -25,6 +26,8 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function waitForServer(url, timeoutMs = 25000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
+    await assertSafeToRunTests(supabase);
+    const __realDataSnapshot = await captureRealDataSnapshot(supabase);
     try {
       const res = await fetch(url);
       if (res.status < 500) return true;
@@ -542,7 +545,9 @@ async function run() {
     // 9d. Kill Next.js child process
     server.kill('SIGTERM');
     console.log('[CLEANUP] Next.js server stopped.');
-  }
+  
+      await assertRealDataUnchanged(supabase, __realDataSnapshot, 'test-task-4-1.mjs');
+    }
 }
 
 run().catch((err) => {
