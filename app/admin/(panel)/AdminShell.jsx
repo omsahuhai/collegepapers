@@ -64,6 +64,20 @@ function NavIcon({ href }) {
           <path d="M7 16l4-5 4 3 5-7" />
         </svg>
       );
+    case '/admin/audit':
+      return (
+        <svg {...common}>
+          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+          <rect x="9" y="3" width="6" height="4" rx="1" />
+          <path d="M9 12h6M9 16h4" />
+        </svg>
+      );
+    case '/admin/health':
+      return (
+        <svg {...common}>
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+        </svg>
+      );
     case '/admin/roles':
       return (
         <svg {...common}>
@@ -72,9 +86,22 @@ function NavIcon({ href }) {
           <path d="M19 8v6M22 11h-6" />
         </svg>
       );
+    case '/admin/account':
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21v-2a6 6 0 0 1 12 0v2" />
+        </svg>
+      );
     default:
       return null;
   }
+}
+
+function getEnvironmentBadgeClass(envKey) {
+  if (envKey === 'development') return styles.envBadgeDev;
+  if (envKey === 'production') return styles.envBadgeProd;
+  return styles.envBadgeUnknown;
 }
 
 function formatRoleLabel(role) {
@@ -89,6 +116,7 @@ export default function AdminShell({
   user,
   primaryRole,
   institution = null,
+  environmentBadge = { key: 'unknown', label: 'UNKNOWN', bannerText: 'UNKNOWN ENVIRONMENT' },
   children,
 }) {
   const pathname = usePathname();
@@ -257,15 +285,28 @@ export default function AdminShell({
           </div>
 
           <div className={styles.topbarRight}>
-            <div
+            <span
+              className={`${styles.envBadge} ${getEnvironmentBadgeClass(
+                environmentBadge?.key
+              )}`}
+              data-testid="admin-environment-badge"
+              role="status"
+              aria-label={`Connected environment: ${environmentBadge?.label || 'UNKNOWN'}`}
+            >
+              <span className={styles.envDot} aria-hidden="true" />
+              <span>{`ENV: ${environmentBadge?.label || 'UNKNOWN'}`}</span>
+            </span>
+
+            <Link
+              href="/admin/account"
               className={styles.identityPill}
-              title={`${user.email} (${formatRoleLabel(primaryRole)})`}
+              title={`${user.email} (${formatRoleLabel(primaryRole)}) — Open My Account`}
             >
               <span className={styles.identityEmail}>{user.email}</span>
               <span className={styles.roleChip}>
                 {formatRoleLabel(primaryRole)}
               </span>
-            </div>
+            </Link>
 
             <ThemeToggle />
 

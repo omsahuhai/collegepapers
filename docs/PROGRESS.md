@@ -56,3 +56,4 @@ A running, append-only log of tasks completed across the project.
 | 8.3b | Phase 8 | Retire unsafe test script + academic curriculum structure admin UI | L3/L2 | pass | 2026-12-03 |
 | 8.4 | Phase 8 | Paper upload (single + bulk) & management console | L3/L2 | pass | 2026-12-03 |
 | 8.5 | Phase 8 | AI pipeline inspection & analytics console | L2 | pass | 2026-12-03 |
+| 8.6 | Phase 8 | Dashboard, audit log viewer, system health, my account | L3/L2 | pass | 2026-12-04 |

@@ -1558,3 +1558,106 @@
   }
 }
 
+/* ============================================================================
+ * Task 8.6 — Environment Badge, System Health, Needs Attention & Diff Polish
+ * ============================================================================ */
+
+.envBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.envDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.envBadgeDev {
+  background: rgba(181, 137, 0, 0.16);
+  color: var(--accent-amber);
+  border: 1.5px solid rgba(181, 137, 0, 0.48);
+}
+
+.envBadgeDev .envDot {
+  background: var(--accent-amber);
+}
+
+.envBadgeProd {
+  background: rgba(203, 75, 22, 0.18);
+  color: var(--accent-orange);
+  border: 2px solid var(--accent-orange);
+}
+
+.envBadgeProd .envDot {
+  background: var(--accent-orange);
+}
+
+.envBadgeUnknown {
+  background: rgba(147, 161, 161, 0.16);
+  color: var(--text-secondary);
+  border: 1.5px dashed var(--border-crisp);
+}
+
+.envBadgeUnknown .envDot {
+  background: var(--text-muted);
+}
+
+.healthBadgeGreen {
+  background: rgba(133, 153, 0, 0.16);
+  color: var(--accent-emerald);
+  border: 1.5px solid rgba(133, 153, 0, 0.45);
+}
+
+.healthBadgeAmber {
+  background: rgba(181, 137, 0, 0.16);
+  color: var(--accent-amber);
+  border: 1.5px solid rgba(181, 137, 0, 0.45);
+}
+
+.healthBadgeRed {
+  background: rgba(203, 75, 22, 0.16);
+  color: var(--accent-orange);
+  border: 1.5px solid rgba(203, 75, 22, 0.5);
+}
+
+.attentionList {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.attentionItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-crisp);
+  background: var(--bg-obsidian);
+}
+
+.attentionHigh {
+  border-left: 4px solid var(--accent-orange);
+}
+
+.attentionMedium {
+  border-left: 4px solid var(--accent-amber);
+}
+
+.attentionLow {
+  border-left: 4px solid var(--accent-primary);
+}
+
+
