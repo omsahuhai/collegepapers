@@ -1,0 +1,87 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const DEV_REF = 'inwwoxirmmmhtjpdeflm';
+export const PROD_REF = 'osdqszlyyhetdnlargrn';
+
+export function deriveSupabaseRef(url) {
+  if (!url || typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    const hostParts = parsed.hostname.split('.');
+    if (hostParts.length >= 3 && hostParts[1] === 'supabase' && hostParts[2] === 'co') {
+      return hostParts[0];
+    }
+  } catch {}
+  const match = trimmed.match(/^https?:\/\/([^.]+)\.supabase\.co/i);
+  return match ? match[1] : null;
+}
+
+export function readEnvUrlFromFile(filePath) {
+  try {
+    if (!fs.existsSync(filePath)) return null;
+    const content = fs.readFileSync(filePath, 'utf8');
+    for (const rawLine of content.split('\n')) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#')) continue;
+      const [key, ...rest] = line.split('=');
+      if (key?.trim() === 'NEXT_PUBLIC_SUPABASE_URL') {
+        let val = rest.join('=').trim();
+        if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+          val = val.slice(1, -1);
+        }
+        return val;
+      }
+    }
+  } catch {}
+  return null;
+}
+
+export function resolveSupabaseUrl(env = process.env, cwd = process.cwd()) {
+  if (env.NEXT_PUBLIC_SUPABASE_URL) {
+    return env.NEXT_PUBLIC_SUPABASE_URL;
+  }
+  const envPath = path.join(cwd, '.env');
+  const fromEnv = readEnvUrlFromFile(envPath);
+  if (fromEnv) return fromEnv;
+  const envLocalPath = path.join(cwd, '.env.local');
+  const fromEnvLocal = readEnvUrlFromFile(envLocalPath);
+  if (fromEnvLocal) return fromEnvLocal;
+  return null;
+}
+
+export function validateSupabaseRef(ref) {
+  if (!ref) {
+    return { ok: false, error: 'Supabase project ref could not be determined or is missing.' };
+  }
+  if (ref === PROD_REF) {
+    return { ok: false, error: `Forbidden: Supabase project ref matches production (${PROD_REF}). Access is strictly prohibited.` };
+  }
+  if (ref !== DEV_REF) {
+    return { ok: false, error: `Invalid project ref "${ref}". Expected dev ref "${DEV_REF}".` };
+  }
+  return { ok: true, ref };
+}
+
+export function assertDevEnv(env = process.env, cwd = process.cwd()) {
+  const url = resolveSupabaseUrl(env, cwd);
+  const ref = deriveSupabaseRef(url);
+  const result = validateSupabaseRef(ref);
+  if (!result.ok) {
+    console.error(`[check:env] ERROR: ${result.error}`);
+    return false;
+  }
+  console.log(`[check:env] OK: Verified development Supabase project ref "${result.ref}".`);
+  return true;
+}
+
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
+if (isMain) {
+  const ok = assertDevEnv();
+  if (!ok) {
+    process.exit(1);
+  }
+}

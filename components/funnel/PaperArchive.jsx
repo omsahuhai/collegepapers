@@ -30,18 +30,18 @@ export default function PaperArchive({
     if (!showPapers) return [];
     
     let filtered = [...allPapers];
-    const extractYear = (session) => session?.match(/\d{4}/)?.[0] || 'Unknown';
+    const extractYear = (p) => String(p.examination_year || p.examination_session?.match(/\d{4}/)?.[0] || 'Unknown');
 
     if (filterType && filterType !== 'all') {
       filtered = filtered.filter(p => p.exam_type === filterType);
     }
     if (filterYear && filterYear !== 'all') {
-      filtered = filtered.filter(p => extractYear(p.examination_session) === filterYear);
+      filtered = filtered.filter(p => extractYear(p) === filterYear);
     }
     
     return filtered.sort((a, b) => {
-      const yearA = extractYear(a.examination_session);
-      const yearB = extractYear(b.examination_session);
+      const yearA = extractYear(a);
+      const yearB = extractYear(b);
       if (yearA !== yearB) return yearB.localeCompare(yearA);
       if (a.exam_type !== b.exam_type) return (a.exam_type || '').localeCompare(b.exam_type || '');
       return 0;

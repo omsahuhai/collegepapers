@@ -10,7 +10,7 @@ export default function PaperRow({ paper }) {
   const [showShareToast, setShowShareToast] = useState(false);
   const [showIntelligence, setShowIntelligence] = useState(false);
 
-  const downloadUrl = `/api/download?id=${paper.id}`;
+  const downloadUrl = paper.download_url || `/api/download?id=${paper.id}&institution=${paper.institution_id}&category=${paper.student_category || 'regular'}`;
   const saved = isSaved(paper.id);
 
   const handleToggleSave = () => {
