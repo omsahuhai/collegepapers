@@ -59,3 +59,4 @@ A running, append-only log of tasks completed across the project.
 | 8.6 | Phase 8 | Dashboard, audit log viewer, system health, my account | L3/L2 | pass | 2026-12-04 |
 | 8.7 | Phase 8 | Pilot readiness: real-data safety guards, data export, onboarding playbook | L2 | pass | 2026-12-04 |
 | 8.7b | Phase 8 | Extraction dry-run tool + scanned-PDF usable-text check | L2 | pass | 2026-12-05 |
+| 8.9 | Phase 8 | Fix 8.8 bugs + student UI parity + admin 3-section redesign | L2/L3 | pass | 2026-12-05 |

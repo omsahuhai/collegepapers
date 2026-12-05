@@ -40,14 +40,16 @@ const EDITOR_SESSION = {
 const OTHER_INST_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const OTHER_USER_ID = '44444444-4444-4444-8444-444444444444';
 
-test('All ADMIN_NAV_ITEMS are live and canRoleAccessAdminPath enforces strict Task 8.6 RBAC', () => {
-  assert.ok(ADMIN_NAV_ITEMS.length >= 10);
+test('All ADMIN_NAV_ITEMS are live and canRoleAccessAdminPath enforces strict Task 8.6/8.9 RBAC', () => {
+  assert.equal(ADMIN_NAV_ITEMS.length, 3);
   for (const item of ADMIN_NAV_ITEMS) {
     assert.equal(item.isLive, true, `Nav item ${item.href} must be live`);
     assert.notEqual(item.phaseTag, 'Coming Soon');
   }
 
   for (const role of ['super_admin', 'institution_admin', 'paper_editor']) {
+    assert.equal(canRoleAccessAdminPath(role, '/admin/edit'), true);
+    assert.equal(canRoleAccessAdminPath(role, '/admin/ai'), true);
     assert.equal(canRoleAccessAdminPath(role, '/admin/audit'), true);
     assert.equal(canRoleAccessAdminPath(role, '/admin/account'), true);
   }

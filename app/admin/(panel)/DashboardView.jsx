@@ -100,8 +100,14 @@ export default function DashboardView({ initialData, userEmail }) {
         </p>
 
         <div className={styles.actionRow}>
-          <Link href="/admin/papers" className={`${styles.smallBtn} ${styles.smallBtnPrimary}`}>
-            Upload Paper
+          <Link href="/admin/edit" className={`${styles.smallBtn} ${styles.smallBtnPrimary}`}>
+            Edit Catalogue &amp; Papers
+          </Link>
+          <Link href="/admin/ai" className={styles.smallBtn}>
+            AI Management
+          </Link>
+          <Link href="/admin/papers" className={styles.smallBtn}>
+            Papers Console
           </Link>
           <Link href="/admin/audit" className={styles.smallBtn}>
             Audit Logs
@@ -111,11 +117,8 @@ export default function DashboardView({ initialData, userEmail }) {
           </Link>
           {isGlobal ? (
             <>
-              <Link href="/admin/institutions" className={styles.smallBtn}>
-                Add Institution
-              </Link>
               <Link href="/admin/roles" className={styles.smallBtn}>
-                Invite Admin
+                Admins &amp; Roles
               </Link>
               <Link href="/admin/health" className={styles.smallBtn}>
                 System Health

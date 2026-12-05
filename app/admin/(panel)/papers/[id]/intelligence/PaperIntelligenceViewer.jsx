@@ -230,8 +230,17 @@ export default function PaperIntelligenceViewer({ initialData }) {
           ← Back to Papers Console
         </Link>
         <div className={styles.actionRow}>
+          <a
+            href={`/api/admin/papers/${paper.id}/pdf`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${styles.smallBtn} ${styles.smallBtnPrimary}`}
+            style={{ textDecoration: 'none' }}
+          >
+            View PDF ↗
+          </a>
           <Link href="/admin/ai" className={styles.smallBtn} style={{ textDecoration: 'none' }}>
-            AI Pipeline Queue
+            AI Management
           </Link>
           {comparisonGroup ? (
             <Link

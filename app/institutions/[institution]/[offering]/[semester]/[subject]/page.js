@@ -1,7 +1,11 @@
+import React from 'react';
 import { notFound } from 'next/navigation';
-import { headers } from 'next/headers';
 import PaperArchive from '@/components/funnel/PaperArchive';
-import { getInstitutionWithOfferings } from '@/lib/data/catalogue.js';
+import {
+  getInstitutionWithOfferings,
+  resolveParentUniversityForInstitution,
+} from '@/lib/data/catalogue.js';
+import { listVisiblePapersForStudent } from '@/lib/data/papers.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +20,12 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function SubjectPapersPage({ params, searchParams }) {
-  const { institution: institutionCode, offering: offeringCode, semester: semesterNumber, subject: subjectCode } = await params;
+  const {
+    institution: institutionCode,
+    offering: offeringCode,
+    semester: semesterNumber,
+    subject: subjectCode,
+  } = await params;
   const query = await searchParams;
   const category = VALID_CATEGORIES.has(String(query?.category || '').toLowerCase())
     ? String(query.category).toLowerCase()
@@ -44,33 +53,19 @@ export default async function SubjectPapersPage({ params, searchParams }) {
     notFound();
   }
 
-  // 2. Fetch approved question papers via GET /api/papers/list
-  const headersList = headers();
-  const host = headersList.get('host') || 'localhost:3000';
-  const proto = headersList.get('x-forwarded-proto') || 'http';
-  const listUrl = `${proto}://${host}/api/papers/list?institution_id=${institution.id}&offering_id=${offering.id}&subject_id=${subject.id}&student_category=${category}`;
-
-  let papers = [];
-  try {
-    const res = await fetch(listUrl, { cache: 'no-store' });
-    if (res.ok) {
-      const json = await res.json();
-      papers = json.papers || [];
-    } else {
-      console.error(`GET /api/papers/list returned status ${res.status}`);
-    }
-  } catch (err) {
-    console.error('Failed to query /api/papers/list:', err);
-  }
+  // 2. Query approved question papers directly on the server (immune to Vercel SSO self-fetch blocks)
+  const { papers } = await listVisiblePapersForStudent({
+    institutionId: institution.id,
+    offeringId: offering.id,
+    subjectId: subject.id,
+    studentCategory: category,
+  });
 
   // 3. Derive unique exam types and years for filter dropdowns
   const examTypes = [...new Set(papers.map((p) => p.exam_type).filter(Boolean))].sort();
   const extractYear = (p) => String(p.examination_year || p.examination_session?.match(/\d{4}/)?.[0] || '');
   const years = [...new Set(papers.map(extractYear).filter(Boolean))].sort((a, b) => b.localeCompare(a));
 
-  // 3b. Inject bookmark navigation context into each paper so toggleSave stores a complete v2 shape.
-  //     These fields are known server-side from the URL params and offering; they are not in
-  //     /api/papers/list's response body, so we add them here before passing to the client component.
   const papersWithNav = papers.map((p) => ({
     ...p,
     institution_id: institution.id,
@@ -81,21 +76,14 @@ export default async function SubjectPapersPage({ params, searchParams }) {
     _category: category,
   }));
 
-  // 4. Construct navigation records
-  const uniRecord = {
-    id: institution.id,
-    code: institution.code,
-    name: institution.name,
-  };
-
-  const collegeRecord =
+  // 4. Resolve true parent university & college records for accurate breadcrumbs + Back button
+  const parentUniversity =
     institution.institution_type === 'affiliated_college'
-      ? {
-          id: institution.id,
-          code: institution.code,
-          name: institution.name,
-        }
+      ? await resolveParentUniversityForInstitution(institution.id)
       : null;
+
+  const uniRecord = parentUniversity || institution;
+  const collegeRecord = parentUniversity ? institution : null;
 
   const courseRecord = {
     id: offering.id,
@@ -104,16 +92,27 @@ export default async function SubjectPapersPage({ params, searchParams }) {
   };
 
   return (
-    <PaperArchive
-      university={institution.code}
-      uniRecord={uniRecord}
-      collegeRecord={collegeRecord}
-      courseRecord={courseRecord}
-      selectedSemester={`Semester ${semesterNumber}`}
-      selectedSubject={subject.subject_name}
-      allPapers={papersWithNav}
-      examTypes={examTypes}
-      years={years}
-    />
+    <React.Suspense
+      fallback={
+        <main className="container animate-fade-in">
+          <div className="glass-panel" style={{ padding: '3rem', textAlign: 'center' }}>
+            <p>Loading question papers...</p>
+          </div>
+        </main>
+      }
+    >
+      <PaperArchive
+        university={uniRecord.code}
+        uniRecord={uniRecord}
+        collegeRecord={collegeRecord}
+        courseRecord={courseRecord}
+        selectedSemester={`Semester ${semesterNumber}`}
+        semesterNumber={Number(semesterNumber)}
+        selectedSubject={subject.subject_name}
+        allPapers={papersWithNav}
+        examTypes={examTypes}
+        years={years}
+      />
+    </React.Suspense>
   );
 }

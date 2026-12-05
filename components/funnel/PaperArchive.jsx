@@ -16,6 +16,7 @@ export default function PaperArchive({
   collegeRecord, 
   courseRecord, 
   selectedSemester, 
+  semesterNumber = null,
   selectedSubject, 
   allPapers = [], 
   examTypes, 
@@ -48,8 +49,8 @@ export default function PaperArchive({
     });
   }, [allPapers, filterType, filterYear, showPapers]);
 
-  const steps = getBreadcrumbSteps({ university, uniRecord, collegeRecord, courseRecord, selectedSemester, selectedSubject });
-  const backUrl = getBackUrl({ university, collegeRecord, courseRecord, selectedSemester, selectedSubject });
+  const steps = getBreadcrumbSteps({ university, uniRecord, collegeRecord, courseRecord, selectedSemester, semesterNumber, selectedSubject });
+  const backUrl = getBackUrl({ university, uniRecord, collegeRecord, courseRecord, selectedSemester, semesterNumber, selectedSubject });
 
   return (
     <main className="container animate-fade-in">

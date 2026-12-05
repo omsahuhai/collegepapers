@@ -31,24 +31,11 @@ function NavIcon({ href }) {
           <rect x="3" y="16" width="7" height="5" rx="1.5" />
         </svg>
       );
-    case '/admin/institutions':
-      return (
-        <svg {...common}>
-          <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" />
-        </svg>
-      );
-    case '/admin/curriculum':
+    case '/admin/edit':
       return (
         <svg {...common}>
           <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
           <path d="M8 7h8M8 11h6" />
-        </svg>
-      );
-    case '/admin/papers':
-      return (
-        <svg {...common}>
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-          <path d="M14 2v6h6M8 13h8M8 17h5" />
         </svg>
       );
     case '/admin/ai':
@@ -112,6 +99,59 @@ function formatRoleLabel(role) {
     .join(' ');
 }
 
+function isNavItemActive(item, pathname) {
+  if (item.exact) return pathname === item.href;
+  if (pathname === item.href || pathname.startsWith(`${item.href}/`)) return true;
+  if (
+    item.href === '/admin/edit' &&
+    ['/admin/institutions', '/admin/curriculum', '/admin/papers'].some(
+      (p) => pathname === p || pathname.startsWith(`${p}/`)
+    )
+  ) {
+    return true;
+  }
+  if (
+    item.href === '/admin/ai' &&
+    (pathname === '/admin/analytics' || pathname.startsWith('/admin/analytics/'))
+  ) {
+    return true;
+  }
+  return false;
+}
+
+const ADMIN_SEGMENT_LABELS = {
+  edit: 'Edit',
+  ai: 'AI Management',
+  analytics: 'Analytics',
+  institutions: 'Institutions',
+  curriculum: 'Curriculum',
+  papers: 'Papers',
+  intelligence: 'AI Intelligence',
+  audit: 'Audit Logs',
+  health: 'System Health',
+  roles: 'Admins & Roles',
+  account: 'My Account',
+};
+
+function buildAdminBreadcrumbs(pathname) {
+  const clean = String(pathname || '/admin').replace(/\/+$/, '') || '/admin';
+  const parts = clean.split('/').filter(Boolean); // ['admin', ...]
+  const crumbs = [{ label: 'Dashboard', href: '/admin' }];
+  let acc = '/admin';
+  for (let i = 1; i < parts.length; i += 1) {
+    const seg = decodeURIComponent(parts[i]);
+    acc += `/${parts[i]}`;
+    crumbs.push({
+      label: ADMIN_SEGMENT_LABELS[seg] || seg,
+      href: i === parts.length - 1 ? null : acc,
+    });
+  }
+  if (crumbs.length === 1) {
+    crumbs[0].href = null;
+  }
+  return crumbs;
+}
+
 export default function AdminShell({
   user,
   primaryRole,
@@ -129,9 +169,15 @@ export default function AdminShell({
   );
 
   const activeNav =
-    visibleNavItems.find((item) =>
-      item.exact ? pathname === item.href : pathname.startsWith(item.href)
-    ) || visibleNavItems[0] || ADMIN_NAV_ITEMS[0];
+    visibleNavItems.find((item) => isNavItemActive(item, pathname)) ||
+    visibleNavItems[0] ||
+    ADMIN_NAV_ITEMS[0];
+
+  const adminBreadcrumbs = buildAdminBreadcrumbs(pathname);
+  const parentBackHref =
+    adminBreadcrumbs.length > 1
+      ? adminBreadcrumbs[adminBreadcrumbs.length - 2]?.href || '/admin'
+      : null;
 
   useEffect(() => {
     setSidebarOpen(false);
@@ -210,9 +256,7 @@ export default function AdminShell({
           <div className={styles.sidebarSectionLabel}>Workspace</div>
           <ul className={styles.navList}>
             {visibleNavItems.map((item) => {
-              const isActive = item.exact
-                ? pathname === item.href
-                : pathname.startsWith(item.href);
+              const isActive = isNavItemActive(item, pathname);
 
               return (
                 <li key={item.href}>
@@ -337,6 +381,39 @@ export default function AdminShell({
         </header>
 
         <main className={`${styles.workspace} animate-fade-in`}>
+          <nav
+            aria-label="Admin breadcrumbs"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '0.75rem',
+              marginBottom: '1rem',
+              paddingBottom: '0.65rem',
+              borderBottom: '1px solid var(--border-subtle, rgba(148, 163, 184, 0.2))',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.45rem', fontSize: '0.86rem' }}>
+              {adminBreadcrumbs.map((crumb, idx) => (
+                <React.Fragment key={`${crumb.label}-${idx}`}>
+                  {idx > 0 ? <span style={{ opacity: 0.5 }}>/</span> : null}
+                  {crumb.href ? (
+                    <Link href={crumb.href} className={styles.backLink}>
+                      {crumb.label}
+                    </Link>
+                  ) : (
+                    <strong>{crumb.label}</strong>
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+            {parentBackHref ? (
+              <Link href={parentBackHref} className={styles.smallBtn} style={{ textDecoration: 'none' }}>
+                ← Back
+              </Link>
+            ) : null}
+          </nav>
           {children}
         </main>
       </div>

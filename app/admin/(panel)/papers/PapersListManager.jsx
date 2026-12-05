@@ -54,6 +54,8 @@ export default function PapersListManager({
   examinationCategories = [],
   initialList,
   refreshSignal = 0,
+  initialInstitutionId = '',
+  initialSubjectId = '',
 }) {
   const [papers, setPapers] = useState(initialList?.papers || []);
   const [total, setTotal] = useState(initialList?.total || 0);
@@ -63,11 +65,11 @@ export default function PapersListManager({
 
   // Filter state
   const [q, setQ] = useState('');
-  const [institutionId, setInstitutionId] = useState('');
+  const [institutionId, setInstitutionId] = useState(initialInstitutionId || '');
   const [programId, setProgramId] = useState('');
   const [schemeId, setSchemeId] = useState('');
   const [semesterId, setSemesterId] = useState('');
-  const [subjectId, setSubjectId] = useState('');
+  const [subjectId, setSubjectId] = useState(initialSubjectId || '');
   const [examCategory, setExamCategory] = useState('');
   const [examYear, setExamYear] = useState('');
   const [publishStatus, setPublishStatus] = useState(''); // '' | 'true' | 'false'
@@ -670,13 +672,24 @@ export default function PapersListManager({
               </h3>
               <p className={styles.panelCardSubtitle}>ID: {metadataPaper.id}</p>
             </div>
-            <button
-              type="button"
-              className={styles.smallBtn}
-              onClick={() => setMetadataPaper(null)}
-            >
-              Close
-            </button>
+            <div className={styles.actionRow}>
+              <a
+                href={`/api/admin/papers/${metadataPaper.id}/pdf`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${styles.smallBtn} ${styles.smallBtnPrimary}`}
+                style={{ textDecoration: 'none' }}
+              >
+                View PDF ↗
+              </a>
+              <button
+                type="button"
+                className={styles.smallBtn}
+                onClick={() => setMetadataPaper(null)}
+              >
+                Close
+              </button>
+            </div>
           </div>
           <div className={styles.profileGrid}>
             <div className={styles.profileItem}>
@@ -1127,6 +1140,16 @@ export default function PapersListManager({
                           >
                             View AI Intelligence
                           </Link>
+
+                          <a
+                            href={`/api/admin/papers/${paper.id}/pdf`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={styles.smallBtn}
+                            style={{ textDecoration: 'none' }}
+                          >
+                            View PDF
+                          </a>
 
                           {paper.can_hard_delete ? (
                             <button
