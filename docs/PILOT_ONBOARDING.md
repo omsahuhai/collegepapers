@@ -12,7 +12,33 @@ This guide walks you through adding your **first real university, course, subjec
 4. **Know your PDF limits before uploading:**
    - **Upload limit:** `50 MiB` max per PDF (`%PDF-` header required, duplicate SHA-256 files are blocked).
    - **AI extraction limit:** Keep pilot PDFs **under `15 MiB` and `40 pages`** (with up to `80,000` extracted text characters). PDFs between `15 MiB` and `50 MiB` will upload and publish, but **AI extraction will fail** on them.
-   - **Scanned / image-only PDFs:** Note that scanned-PDF multimodal fallback has only been mock-tested in automated tests so far — test 1 scanned PDF in the canary batch if you have any, and send us the result!
+   - **Scanned / image-only PDFs:** Scanned PDFs automatically fall back to Gemini multimodal vision (`pdf_multimodal_fallback`), even if the PDF contains a clickable `"collegepapers.site"` watermark/URL text layer (URLs and repeated watermarks are stripped before deciding).
+
+---
+
+## Step 0: Dry-Run Every PDF First (Before Uploading)
+
+Preview what the AI will extract **without touching the database or uploading anything**:
+
+1. **Put your pilot PDFs inside `local-samples/`** at the repo root (`mkdir -p local-samples`).
+   - **NEVER commit real PDFs** or move them outside `local-samples/`. Both `local-samples/` and `backups/dryrun/` are gitignored.
+2. **Optional zero-cost local check (no Gemini call):**
+   ```bash
+   npm run extract:dryrun -- local-samples/my-paper.pdf --no-gemini
+   ```
+   Confirms file size/page limits (`<= 15 MiB`, `<= 40 pages`) and whether it chooses `pdf_multimodal_fallback` or `local_text`.
+3. **Full AI preview (one Gemini call, zero DB writes):**
+   ```bash
+   npm run extract:dryrun -- local-samples/my-paper.pdf
+   ```
+   Requires `GEMINI_API_KEY` and `GEMINI_AI_MODEL` in `.env` or `.env.local`. Saves the raw output JSON to `backups/dryrun/<filename>-<timestamp>.json`.
+4. **How to read the output:**
+   - **1. FILE & 2. LOCAL TEXT & 3. MODE CHOSEN:** For phone-photo scans (even with `"collegepapers.site"` link text), verify `Usable: NO` and `MODE CHOSEN: pdf_multimodal_fallback`.
+   - **4. GEMINI & 5. VALIDATION:** Confirm `Status: OK` and check `synthesized_parents` (`0` is best).
+   - **6. QUESTION TREE:** Inspect exact `question_text`, indentation for sub-questions (`1(a)`, `1(b)`), `[OR-1]` group tags, MCQ options, and any `[LOW CONFIDENCE < 0.8]` flags.
+   - **7. DOCUMENT QUALITY & 8. MARKS CHECK:** Confirm `Extracted sum (OR counted once)` matches the paper's true maximum marks.
+5. **If the question tree looks wrong:**
+   - Do **not** bulk-upload yet — keep the JSON path printed at the bottom (`backups/dryrun/...json`) and send it to us so we can tune the extraction prompt before batch upload.
 
 ---
 

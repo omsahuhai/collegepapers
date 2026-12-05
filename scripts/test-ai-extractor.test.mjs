@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   analyzePaper,
+  computeEffectiveTotalMarks,
+  evaluateLocalTextUsability,
   extractLocalPdfText,
   validateExtractionPayload,
   resolveTwoPassQuestionRows,
@@ -10,6 +12,7 @@ import {
   MAX_AI_TEXT_CHARS,
   MAX_RAW_GEMINI_JSON_CHARS,
 } from '../lib/ai/extractor.js';
+import { formatDryRunReport } from './lib/extract-dryrun-format.mjs';
 
 function buildMinimalSyntheticPdf(textContent) {
   const escaped = String(textContent).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
@@ -445,4 +448,199 @@ test('analyzePaper enforces pre-LLM limits, lazy missing key/model errors, and h
   assert.equal(scannedRes.ok, true);
   assert.equal(scannedRes.extractionMode, 'pdf_multimodal_fallback');
   assert.equal(scannedRequest.contents[0].parts[1].inlineData.mimeType, 'application/pdf');
+});
+
+test('evaluateLocalTextUsability handles URL-only, repeated watermark, realistic, empty, and mixed text safely', async () => {
+  // (i) Tiny URL-only text layer => fallback
+  const tinyUrlPdf = buildMinimalSyntheticPdf('collegepapers.site');
+  const tinyExtracted = await extractLocalPdfText(tinyUrlPdf);
+  assert.equal(tinyExtracted.usability.mode, 'pdf_multimodal_fallback');
+  assert.equal(tinyExtracted.usability.isUsable, false);
+
+  // (ii) URL repeated many times (>= 120 raw chars) => still fallback after URL stripping
+  const repeatedUrlText = Array.from({ length: 10 }, () => 'https://collegepapers.site/scan/2024').join('\n');
+  const repeatedVerdict = evaluateLocalTextUsability({
+    pageTexts: [repeatedUrlText],
+    combinedText: `[Page 1]\n${repeatedUrlText}`,
+    totalPages: 1,
+  });
+  assert.ok(repeatedVerdict.rawCharCount >= 120, 'Repeated URL fixture should exceed raw 120-char threshold');
+  assert.equal(repeatedVerdict.mode, 'pdf_multimodal_fallback');
+  assert.equal(repeatedVerdict.realWordCount, 0);
+
+  // Also test repeated non-URL watermark stamp => fallback
+  const watermarkStamp = Array.from({ length: 6 }, () => 'CAMSCANNER WATERMARK COPY').join('\n');
+  const watermarkVerdict = evaluateLocalTextUsability({
+    pageTexts: [watermarkStamp],
+    combinedText: watermarkStamp,
+    totalPages: 1,
+  });
+  assert.equal(watermarkVerdict.mode, 'pdf_multimodal_fallback');
+
+  // (iii) Normal text exam page with realistic length => local_text
+  const realisticExam = [
+    'B.C.A. Examination 2024 - Database Management Systems',
+    'Section A: Answer all short questions cleanly.',
+    'Q.1 Define primary key, foreign key, and candidate key with one example each.',
+    'Q.2 Explain normalization up to Third Normal Form (3NF) with functional dependency.',
+    'Q.3 Write SQL queries for inner join, left outer join, and group by having clauses.',
+  ].join('\n');
+  const realisticVerdict = evaluateLocalTextUsability({
+    pageTexts: [realisticExam],
+    combinedText: realisticExam,
+    totalPages: 1,
+  });
+  assert.equal(realisticVerdict.mode, 'local_text');
+  assert.equal(realisticVerdict.isUsable, true);
+
+  // (iv) Completely empty text => fallback
+  const emptyVerdict = evaluateLocalTextUsability({ pageTexts: [''], combinedText: '', totalPages: 1 });
+  assert.equal(emptyVerdict.mode, 'pdf_multimodal_fallback');
+
+  // (v) Mixed: real exam text plus URL watermark => local_text
+  const mixedText = `${realisticExam}\ncollegepapers.site\nhttps://collegepapers.site`;
+  const mixedVerdict = evaluateLocalTextUsability({
+    pageTexts: [mixedText],
+    combinedText: mixedText,
+    totalPages: 1,
+  });
+  assert.equal(mixedVerdict.mode, 'local_text');
+  assert.ok(mixedVerdict.strippedUrlCount >= 2);
+});
+
+test('marks check counts each OR-alternative group ONCE (5x1 MCQ + 2x4 short + OR(2x7) = 20)', () => {
+  const payload = makeValidPayload({
+    summary: {
+      overview: 'Synthetic 20-mark balanced exam paper.',
+      total_marks_detected: 20,
+      exam_duration_minutes: 90,
+      instructions: ['Attempt any one from Question 8 or Question 9.'],
+    },
+    questions: [
+      ...[1, 2, 3, 4, 5].map((n) => ({
+        local_key: `mcq${n}`,
+        parent_question_id: null,
+        or_group_id: null,
+        question_number: `1(${n})`,
+        question_text: `MCQ question number ${n} statement.`,
+        marks: 1,
+        question_type: 'mcq',
+        confidence: 0.96,
+        extra_data: { mcq_options: ['A', 'B', 'C', 'D'] },
+      })),
+      {
+        local_key: 's1',
+        parent_question_id: null,
+        or_group_id: null,
+        question_number: '2',
+        question_text: 'Explain BCNF decomposition with an example.',
+        marks: 4,
+        question_type: 'subjective',
+        confidence: 0.92,
+      },
+      {
+        local_key: 's2',
+        parent_question_id: null,
+        or_group_id: null,
+        question_number: '3',
+        question_text: 'Compare ACID properties in database transactions.',
+        marks: 4,
+        question_type: 'subjective',
+        confidence: 0.91,
+      },
+      {
+        local_key: 'l1',
+        parent_question_id: null,
+        or_group_id: 'or-long-1',
+        question_number: '4',
+        question_text: 'Design an ER diagram for a hospital management system.',
+        marks: 7,
+        question_type: 'subjective',
+        confidence: 0.94,
+      },
+      {
+        local_key: 'l2',
+        parent_question_id: null,
+        or_group_id: 'or-long-1',
+        question_number: '5',
+        question_text: 'Explain concurrency control using two-phase locking.',
+        marks: 7,
+        question_type: 'subjective',
+        confidence: 0.72,
+      },
+    ],
+  });
+
+  assert.equal(computeEffectiveTotalMarks(payload.questions), 20);
+  const res = validateExtractionPayload(payload, { expectedTotalMarks: 20 });
+  assert.equal(res.ok, true);
+  assert.doesNotMatch(res.data.document_quality.notes || '', /Marks mismatch warning/);
+});
+
+test('formatDryRunReport renders sections in order, flags low confidence < 0.8, and preserves exact question_text', () => {
+  const usability = evaluateLocalTextUsability({
+    pageTexts: ['Define database normalization and explain 3NF with example tables and keys.'],
+    totalPages: 1,
+  });
+  const report = formatDryRunReport({
+    fileName: 'synthetic-paper.pdf',
+    fileSizeBytes: 2048,
+    totalPages: 1,
+    localTextPreview: 'Define database normalization...',
+    usability,
+    extractionMode: 'pdf_multimodal_fallback',
+    modelName: 'gemini-2.5-flash',
+    promptVersion: 'v2.1',
+    usageMetadata: { inputTokens: 120, outputTokens: 250 },
+    durationMs: 1450,
+    validation: { ok: true, synthesizedParentCount: 0 },
+    data: {
+      document_quality: { page_count: 1, is_scanned: true, overall_confidence: 0.86, notes: null },
+      summary: { total_marks_detected: 20 },
+      questions: [
+        {
+          local_key: 'q1',
+          parent_local_key: null,
+          question_number: '1',
+          section_label: 'Section A',
+          marks: 7,
+          question_type: 'subjective',
+          confidence: 0.72,
+          or_group_id: 'g1',
+          question_text: 'Exact verbatim long question text line.',
+          extra_data: { mcq_options: ['Opt 1', 'Opt 2'] },
+        },
+        {
+          local_key: 'q2',
+          parent_local_key: 'q1',
+          question_number: '1(a)',
+          section_label: 'Section A',
+          marks: 7,
+          question_type: 'subjective',
+          confidence: 0.95,
+          or_group_id: 'g1',
+          question_text: 'Exact verbatim child sub-question line.',
+          extra_data: {},
+        },
+      ],
+    },
+  });
+
+  for (const heading of [
+    '1. FILE',
+    '2. LOCAL TEXT',
+    '3. MODE CHOSEN',
+    '4. GEMINI',
+    '5. VALIDATION',
+    '6. QUESTION TREE',
+    '7. DOCUMENT QUALITY',
+    '8. MARKS CHECK',
+  ]) {
+    assert.ok(report.includes(heading), `Missing heading: ${heading}`);
+  }
+  assert.match(report, /\[LOW CONFIDENCE < 0\.8\]/);
+  assert.match(report, /\[OR-1\]/);
+  assert.match(report, /\n\s+Exact verbatim long question text line\.\n/);
+  assert.match(report, /Options: Opt 1 \| Opt 2/);
+  assert.match(report, /Extracted sum \(OR counted once\): 7 \| Declared max marks: 20/);
 });

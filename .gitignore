@@ -29,4 +29,6 @@ Thumbs.db
 !docs/EXPORT_FORMAT.md
 !docs/baseline/dev-schema-catalog-PRE-BASELINE-REPLACEMENT.md
 backups/
+backups/dryrun/
+local-samples/
 Online Hackathon Themes & Guidelines.docx

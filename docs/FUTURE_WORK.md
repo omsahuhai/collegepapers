@@ -249,3 +249,13 @@
   - *What it is:* `DashboardView.jsx` links stale unpublished drafts to `/admin/papers?published=unpublished`, but `PapersListManager.jsx` does not read `?published=` from URL searchParams yet. Separately, upload accepts up to `50 MiB` (`lib/papers-storage.js`), while `lib/ai/extractor.js` caps AI PDF extraction at `15 MiB` (`MAX_AI_PDF_BYTES`), `40` pages (`MAX_AI_PDF_PAGES`), and `80,000` chars (`MAX_AI_TEXT_CHARS`).
   - *Why deferred:* Documented in `docs/PILOT_ONBOARDING.md` for pilot; align UI filter and upload/AI size warning in a future UI polish task.
   - *Source:* Task `8.7` observations.
+
+- **Institutional copyright & publishing permission sign-off (before public launch)**
+  - *What it is:* Confirm what written permission or licensing terms are needed from each university/college before publishing real question papers at scale to the public.
+  - *Why deferred:* Legal/founder verification item to settle during/after private pilot before public rollout.
+  - *Source:* Task `8.7b` documentation requirement.
+
+- **Extraction prompt tuning from real dry-run JSON outputs**
+  - *What it is:* Review real `backups/dryrun/*.json` previews generated via `npm run extract:dryrun` and refine `buildSystemInstruction()` in `lib/ai/extractor.js` for real paper formatting nuances (watermarks, multi-column scans, OR-group phrasing).
+  - *Why deferred:* Intentionally paused per founder decision until real dry-run outputs from pilot PDFs are reviewed.
+  - *Source:* Task `8.7b` founder decision.
