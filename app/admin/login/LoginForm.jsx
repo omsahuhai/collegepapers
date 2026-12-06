@@ -37,12 +37,10 @@ export default function LoginForm({ nextPath = '/admin', initialError = '' }) {
 
       if (payload.mustChangePassword) {
         router.push('/admin/change-password');
-        router.refresh();
         return;
       }
 
       router.push(nextPath || '/admin');
-      router.refresh();
     } catch {
       setErrorMsg('Network error while connecting to authentication service.');
       setIsSubmitting(false);

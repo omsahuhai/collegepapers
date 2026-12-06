@@ -5,7 +5,7 @@ import {
   resolveParentUniversityForInstitution,
 } from '../../../../lib/data/catalogue.js';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export async function generateMetadata({ params }) {
   const { institution: instCode, offering: offCode } = await params;

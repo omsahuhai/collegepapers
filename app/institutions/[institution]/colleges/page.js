@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import CollegeSelector from '../../../../components/funnel/CollegeSelector';
 import { listAffiliatedColleges } from '../../../../lib/data/catalogue.js';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export async function generateMetadata({ params }) {
   const { institution: code } = await params;

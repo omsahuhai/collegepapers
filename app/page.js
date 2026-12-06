@@ -4,7 +4,7 @@ import SelectionCard from '../components/SelectionCard';
 import { listInstitutions } from '../lib/data/catalogue.js';
 import styles from '../styles/components/cards.module.css';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export default async function HomePage() {
   const { data: institutions, error } = await listInstitutions();

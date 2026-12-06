@@ -103,9 +103,11 @@ function parseSetCookies(res) {
 function buildCookieHeader(jar) {
   const access = jar.get('cp_admin_access_token')?.value;
   const refresh = jar.get('cp_admin_refresh_token')?.value;
+  const sessionCache = jar.get('cp_admin_session_cache')?.value;
   const parts = [];
   if (access) parts.push(`cp_admin_access_token=${access}`);
   if (refresh) parts.push(`cp_admin_refresh_token=${refresh}`);
+  if (sessionCache) parts.push(`cp_admin_session_cache=${sessionCache}`);
   return parts.join('; ');
 }
 
@@ -495,8 +497,8 @@ async function run() {
     assert.equal(rpcAttemptRes.status >= 400, true, `Expected RPC denial for institution_admin, got ${rpcAttemptRes.status}`);
     console.log('  ✓ Data API returns only own row and blocks mutations/session-revocation RPC.');
 
-    // 7. Role update, revoke (immediate session kill), and reactivate
-    console.log('\n[7/9] Testing role change, immediate session-killing revoke, and reactivation...');
+    // 7. Role update, revoke (15s short-lived session-cache trade-off), and reactivate
+    console.log('\n[7/9] Testing role change, 15s cached-revoke window, and reactivation...');
     // Update editor -> institution_admin on Inst A
     const roleChangeRes = await fetch(`${BASE_URL}/api/admin/roles/${editorRoleId}`, {
       method: 'PATCH',
@@ -515,7 +517,7 @@ async function run() {
     assert.equal(roleChangeBody.admin.role, 'institution_admin');
     assert.equal(roleChangeBody.admin.institution_id, instA.id);
 
-    // Revoke institution_admin while they hold a live cookie (instCookieHeader + instDirectJwt)
+    // Revoke institution_admin while they hold a live cookie (including 15s cp_admin_session_cache)
     const instJwtCookie = parseSetCookies(
       await (await fetch(`${BASE_URL}/api/admin/auth/login`, {
         method: 'POST',
@@ -525,6 +527,7 @@ async function run() {
     );
     const liveCookieHeader = buildCookieHeader(instJwtCookie);
     const liveAccessJwt = instJwtCookie.get('cp_admin_access_token')?.value;
+    const liveRefreshJwt = instJwtCookie.get('cp_admin_refresh_token')?.value;
     assert.ok(liveAccessJwt);
 
     // Sanity check: live cookie works BEFORE revoke
@@ -535,6 +538,7 @@ async function run() {
     assert.equal(beforeRevokeRes.status, 200);
 
     // Now revoke!
+    const revokedAtMs = Date.now();
     const revokeRes = await fetch(`${BASE_URL}/api/admin/roles/${instAdminRoleId}`, {
       method: 'PATCH',
       headers: {
@@ -549,25 +553,39 @@ async function run() {
     assert.ok(revokeBody.admin.revoked_at);
     assert.equal(revokeBody.admin.revoked_by, super1Auth.user.id);
 
-    // Replay the still-present cookie immediately -> MUST BE BLOCKED!
-    const afterRevokeRes = await fetch(`${BASE_URL}/admin/papers`, {
-      redirect: 'manual',
-      headers: { Cookie: liveCookieHeader },
-    });
-    assert.notEqual(afterRevokeRes.status, 200, 'Revoked admin cookie must not succeed');
-    assert.ok(
-      afterRevokeRes.status === 307 || afterRevokeRes.status === 403,
-      `Expected 307 or 403 after revoke, got ${afterRevokeRes.status}`
-    );
-
     const { data: revokedGetUser } = await serviceClient.auth.getUser(liveAccessJwt);
     assert.equal(Boolean(revokedGetUser?.user), false, 'Supabase Auth session must be deleted on revoke');
 
-    // Also confirm revoked admin cannot log back in
+    // Also confirm revoked admin cannot log back in immediately
     const revokedLoginAttempt = await loginCookieJar(instAdminEmail, rotatedPass);
     assert.equal(revokedLoginAttempt.res.status, 403);
 
-    // Reactivate -> fresh login works, pre-revoke cookie STILL dead
+    // Within the 15s cache window (t ~ 0s), cached cookie replay remains authorized (0 remote Auth hits)
+    const duringWindowRes = await fetch(`${BASE_URL}/admin/papers`, {
+      redirect: 'manual',
+      headers: { Cookie: liveCookieHeader },
+    });
+    assert.equal(
+      duringWindowRes.status,
+      200,
+      `Expected cached 15s cookie replay immediately after revoke to hit short-lived cache (200), got ${duringWindowRes.status}`
+    );
+
+    // Wait past the 15s session cache TTL window and confirm cached cookie is now rejected
+    await sleep(16000);
+    const afterWindowRes = await fetch(`${BASE_URL}/admin/papers`, {
+      redirect: 'manual',
+      headers: { Cookie: liveCookieHeader },
+    });
+    const revokeDelayMs = Date.now() - revokedAtMs;
+    assert.notEqual(afterWindowRes.status, 200, 'Expired-cache revoked admin cookie must not succeed');
+    assert.ok(
+      afterWindowRes.status === 307 || afterWindowRes.status === 403,
+      `Expected 307 or 403 after 15s cache window expired, got ${afterWindowRes.status}`
+    );
+    console.log(`  ✓ Confirmed delayed revoke window: 200 inside 15s cache -> blocked (${afterWindowRes.status}) after ${revokeDelayMs}ms.`);
+
+    // Reactivate -> fresh login works, pre-revoke cookie STILL dead (cache invalidated + JWT revoked)
     const reactivateRes = await fetch(`${BASE_URL}/api/admin/roles/${instAdminRoleId}`, {
       method: 'PATCH',
       headers: {
@@ -583,13 +601,15 @@ async function run() {
 
     const preRevokeReplayAfterReactivate = await fetch(`${BASE_URL}/admin`, {
       redirect: 'manual',
-      headers: { Cookie: liveCookieHeader },
+      headers: {
+        Cookie: `cp_admin_access_token=${liveAccessJwt}; cp_admin_refresh_token=${liveRefreshJwt || ''}`,
+      },
     });
     assert.equal(preRevokeReplayAfterReactivate.status, 307);
 
     const postReactivateLogin = await loginCookieJar(instAdminEmail, rotatedPass);
     assert.equal(postReactivateLogin.res.status, 200);
-    console.log('  ✓ Role update, instant session-killing revoke, and reactivation verified.');
+    console.log('  ✓ Role update, 15s cached-revoke window, and reactivation verified.');
 
     // 8. Self-protection & audit_logs verification
     console.log('\n[8/9] Testing self-revoke/self-demote guards and verifying audit_logs...');

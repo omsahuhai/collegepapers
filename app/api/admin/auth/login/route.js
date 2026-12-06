@@ -9,7 +9,13 @@ import {
 import {
   clearAdminAuthCookies,
   setAdminAuthCookies,
+  setAdminSessionCacheCookie,
 } from '../../../../../lib/admin/edge-auth.js';
+import { signVerifiedAdminSessionCookie } from '../../../../../lib/admin/session-cache.js';
+import {
+  pickPrimaryRoleRecord,
+  primeAdminSessionCache,
+} from '../../../../../lib/admin/session.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -90,7 +96,9 @@ export async function POST(request) {
 
     const { data: rawRoles, error: rolesErr } = await supabase
       .from('admin_roles')
-      .select('role, institution_id, is_active')
+      .select(
+        'id, role, institution_id, is_active, institution:institutions(id, code, name, institution_type)'
+      )
       .eq('user_id', data.user.id)
       .eq('is_active', true);
 
@@ -127,6 +135,35 @@ export async function POST(request) {
     const mustChangePassword = Boolean(
       data.user.app_metadata?.must_change_password
     );
+    const primaryRecord = pickPrimaryRoleRecord(roles);
+    const primaryRole = primaryRecord.role;
+    const institutionId =
+      primaryRole === 'super_admin' ? null : primaryRecord.institution_id;
+    const institution =
+      primaryRole === 'super_admin' ? null : primaryRecord.institution || null;
+
+    const cachedSession = {
+      status: 'authorized',
+      userId: data.user.id,
+      email: data.user.email || '',
+      role: primaryRole,
+      institutionId,
+      institution,
+      mustChangePassword,
+      accessToken: data.session.access_token,
+      user: {
+        id: data.user.id,
+        email: data.user.email || '',
+      },
+      roles,
+      primaryRole,
+      fromCache: true,
+    };
+    primeAdminSessionCache(cachedSession, data.session.access_token);
+    const signedCacheCookie = await signVerifiedAdminSessionCookie(
+      cachedSession,
+      data.session.access_token
+    );
 
     const res = NextResponse.json(
       {
@@ -141,6 +178,7 @@ export async function POST(request) {
       { status: 200 }
     );
     setAdminAuthCookies(res, request, data.session);
+    setAdminSessionCacheCookie(res, request, signedCacheCookie);
     return res;
   } catch (err) {
     console.error('Admin login error:', err);

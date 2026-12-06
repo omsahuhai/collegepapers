@@ -59,6 +59,7 @@
 
 Restored in Task `8.9` to match the live production site's exact multi-step layout, breadcrumbs, back button, and theme toggle:
 
+   - **Home (`/`, `app/page.js`) & Levels 1–3 (`colleges`, `[institution]`, `[offering]`, `[semester]`):** Use `export const revalidate = 60` (`60s` ISR via `lib/supabase-public.js`), automatically invalidated via `revalidatePath` in `lib/admin/audit.js` on admin catalogue writes (`institutions`, `relationships`, `programs`, `schemes`, `semesters`, `scheme_subjects`, `offerings`, `adoptions`, `local_subjects`). Level 4 (`[subject]/page.js`), `/api/papers/list`, and `/api/download` remain `force-dynamic` to preserve live D1a/eligibility rules, while `PapersFilterBar.jsx` filters Exam Type & PYQ Year purely client-side (`history.pushState`) when `category` is unchanged.
 1. **Home (`/`, `app/page.js`):**
    - Calls `listInstitutions()` (`supabasePublic` / `anon` under RLS).
    - Lists **top-level active institutions together**: both `university` and `autonomous_college` (`institution_type IN ('university', 'autonomous_college')`), since autonomous colleges have no parent university to go through.
@@ -84,7 +85,7 @@ Restored in Task `8.9` to match the live production site's exact multi-step layo
 ### Part B — Admin Panel (`app/admin/`, `lib/admin/`)
 
 1. **Authentication, Cookies, Roles & Environment Safety (`Tasks 8.1`–`8.3`, `8.6`):**
-   - Admins sign in at `/admin/login` (`POST /api/admin/auth/login`), which stores Supabase JWT tokens in `HttpOnly` cookies (`cp_admin_access_token` / `cp_admin_refresh_token` in `lib/admin/constants.js`). API routes use `requireApiAdminSession()` (`lib/admin/session.js`), which accepts both `Authorization: Bearer` headers and same-origin cookies (`verifyCookieCsrf`) and resolves the caller's active role from `public.admin_roles`.
+   - Admins sign in at `/admin/login` (`POST /api/admin/auth/login`), which stores Supabase JWT tokens in `HttpOnly` cookies (`cp_admin_access_token` / `cp_admin_refresh_token` in `lib/admin/constants.js`) plus a 15-second HMAC-SHA256 verified session cache cookie (`cp_admin_session_cache`, `lib/admin/session-cache.js`). `middleware.js` and `lib/admin/session.js` trust that 15s cache (and in-memory Node LRU cache for Bearer tokens) instead of hitting Supabase Auth remotely on every click — revocations take effect in DB immediately and in active browser cookies within `<= 15s`. API routes use `requireApiAdminSession()` (`lib/admin/session.js`), which accepts both `Authorization: Bearer` headers and same-origin cookies (`verifyCookieCsrf`) and resolves active role from `public.admin_roles`.
    - Three roles exist: `super_admin` (`institution_id IS NULL`), `institution_admin` (scoped to one `institution_id`), and `paper_editor` (scoped to one `institution_id`). Soft-revoked accounts (`is_active = false`) lose access immediately via `private.has_role()` and `requireApiAdminSession()`.
    - New or password-reset admin accounts start with `must_change_password = true` and are locked to `/admin/change-password` until they rotate their temporary password.
    - `AdminShell` shows a persistent header badge resolved by `resolveAdminEnvironmentBadge()` (`DEVELOPMENT`, `PRODUCTION`, or `UNKNOWN`) without exposing the raw Supabase project ref in the UI.

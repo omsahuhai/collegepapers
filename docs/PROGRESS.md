@@ -65,3 +65,4 @@ A running, append-only log of tasks completed across the project.
 | 9.2 | Phase 9/8 | Analytics viewer in dashboard + remove bulk upload UI | L2/L3 | pass | 2026-12-06 |
 | 10.1 | Phase 10 | Investigation only: query performance, caching safety, index gaps | L1 | pass | 2026-12-06 |
 | 10.2 | Phase 10 | Fix region mismatch + N+1 visibility checks + catalogue duplicate fetches + 1000-row correctness bug | L2/L3 | pass | 2026-12-06 |
+| 10.3 | Phase 10 | Fix per-request auth overhead + perceived-speed fixes + main-branch comparison | L2 | pass | 2026-12-06 |

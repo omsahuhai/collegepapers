@@ -6,6 +6,7 @@ import {
   isSameOriginRequest,
 } from '../../../../../lib/admin/constants.js';
 import { clearAdminAuthCookies } from '../../../../../lib/admin/edge-auth.js';
+import { invalidateAdminSessionCache } from '../../../../../lib/admin/session.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -22,6 +23,7 @@ export async function POST(request) {
 
     const accessToken = request.cookies.get(ADMIN_ACCESS_COOKIE)?.value || '';
     if (accessToken) {
+      invalidateAdminSessionCache({ accessToken });
       await supabase.auth.admin.signOut(accessToken, 'local').catch(() => {});
     }
 

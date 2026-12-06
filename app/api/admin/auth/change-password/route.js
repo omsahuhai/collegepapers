@@ -3,9 +3,22 @@ import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { supabase } from '../../../../../lib/supabase.js';
 import { writeAdminAuditLog } from '../../../../../lib/admin/audit.js';
-import { isSameOriginRequest } from '../../../../../lib/admin/constants.js';
-import { setAdminAuthCookies } from '../../../../../lib/admin/edge-auth.js';
-import { requireApiAdminSession } from '../../../../../lib/admin/session.js';
+import {
+  ADMIN_SESSION_CACHE_COOKIE,
+  buildCookieOptions,
+  isHttpsRequest,
+  isSameOriginRequest,
+} from '../../../../../lib/admin/constants.js';
+import {
+  setAdminAuthCookies,
+  setAdminSessionCacheCookie,
+} from '../../../../../lib/admin/edge-auth.js';
+import { signVerifiedAdminSessionCookie } from '../../../../../lib/admin/session-cache.js';
+import {
+  invalidateAdminSessionCache,
+  primeAdminSessionCache,
+  requireApiAdminSession,
+} from '../../../../../lib/admin/session.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -112,6 +125,7 @@ export async function POST(request) {
     }
 
     // Revoke prior session tokens and mint a fresh session with updated app_metadata.
+    invalidateAdminSessionCache({ userId: session.userId });
     const { error: revokeErr } = await supabase.rpc('revoke_user_auth_sessions', {
       p_user_id: session.userId,
     });
@@ -138,6 +152,24 @@ export async function POST(request) {
     const res = NextResponse.json({ ok: true }, { status: 200 });
     if (!freshErr && freshSignIn?.session) {
       setAdminAuthCookies(res, request, freshSignIn.session);
+      const refreshedSessionObj = {
+        ...session,
+        mustChangePassword: false,
+        accessToken: freshSignIn.session.access_token,
+        fromCache: true,
+      };
+      primeAdminSessionCache(refreshedSessionObj, freshSignIn.session.access_token);
+      const signedCache = await signVerifiedAdminSessionCookie(
+        refreshedSessionObj,
+        freshSignIn.session.access_token
+      );
+      setAdminSessionCacheCookie(res, request, signedCache);
+    } else {
+      res.cookies.set(
+        ADMIN_SESSION_CACHE_COOKIE,
+        '',
+        buildCookieOptions({ isHttps: isHttpsRequest(request), maxAge: 0 })
+      );
     }
     return res;
   } catch (err) {

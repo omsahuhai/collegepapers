@@ -4,6 +4,7 @@ import {
   ADMIN_CHANGE_PASSWORD_PATH,
   ADMIN_LOGIN_PATH,
   ADMIN_REFRESH_COOKIE,
+  ADMIN_SESSION_CACHE_COOKIE,
   ADMIN_UNAUTHORIZED_PATH,
   canRoleAccessAdminPath,
   sanitizeAdminRedirectPath,
@@ -12,32 +13,54 @@ import {
   clearAdminAuthCookies,
   revokeSupabaseSession,
   setAdminAuthCookies,
+  setAdminSessionCacheCookie,
   verifyAdminRequestEdge,
 } from './lib/admin/edge-auth.js';
 
-function buildRefreshedRequestHeaders(request, session) {
+function buildUpdatedRequestHeaders(request, refreshedSession, signedCacheCookie) {
   const requestHeaders = new Headers(request.headers);
   const cookiePairs = request.cookies
     .getAll()
     .filter(
       (c) =>
-        c.name !== ADMIN_ACCESS_COOKIE && c.name !== ADMIN_REFRESH_COOKIE
+        c.name !== ADMIN_ACCESS_COOKIE &&
+        c.name !== ADMIN_REFRESH_COOKIE &&
+        c.name !== ADMIN_SESSION_CACHE_COOKIE
     )
     .map((c) => `${c.name}=${c.value}`);
 
-  cookiePairs.push(`${ADMIN_ACCESS_COOKIE}=${session.access_token}`);
-  if (session.refresh_token) {
-    cookiePairs.push(`${ADMIN_REFRESH_COOKIE}=${session.refresh_token}`);
-  }
+  const activeAccess =
+    refreshedSession?.access_token ||
+    request.cookies.get(ADMIN_ACCESS_COOKIE)?.value;
+  const activeRefresh =
+    refreshedSession?.refresh_token ||
+    request.cookies.get(ADMIN_REFRESH_COOKIE)?.value;
+  const activeCache =
+    signedCacheCookie ||
+    request.cookies.get(ADMIN_SESSION_CACHE_COOKIE)?.value;
+
+  if (activeAccess) cookiePairs.push(`${ADMIN_ACCESS_COOKIE}=${activeAccess}`);
+  if (activeRefresh) cookiePairs.push(`${ADMIN_REFRESH_COOKIE}=${activeRefresh}`);
+  if (activeCache) cookiePairs.push(`${ADMIN_SESSION_CACHE_COOKIE}=${activeCache}`);
+
   requestHeaders.set('cookie', cookiePairs.join('; '));
   return requestHeaders;
 }
 
-function forwardOrNext(request, refreshedSession) {
-  if (refreshedSession) {
-    const requestHeaders = buildRefreshedRequestHeaders(request, refreshedSession);
+function forwardOrNext(request, refreshedSession, signedCacheCookie) {
+  if (refreshedSession || signedCacheCookie) {
+    const requestHeaders = buildUpdatedRequestHeaders(
+      request,
+      refreshedSession,
+      signedCacheCookie
+    );
     const res = NextResponse.next({ request: { headers: requestHeaders } });
-    setAdminAuthCookies(res, request, refreshedSession);
+    if (refreshedSession) {
+      setAdminAuthCookies(res, request, refreshedSession);
+    }
+    if (signedCacheCookie) {
+      setAdminSessionCacheCookie(res, request, signedCacheCookie);
+    }
     return res;
   }
   return NextResponse.next();
@@ -47,6 +70,8 @@ export async function middleware(request) {
   const { pathname, search } = request.nextUrl;
   const accessToken = request.cookies.get(ADMIN_ACCESS_COOKIE)?.value || '';
   const refreshToken = request.cookies.get(ADMIN_REFRESH_COOKIE)?.value || '';
+  const sessionCacheCookie =
+    request.cookies.get(ADMIN_SESSION_CACHE_COOKIE)?.value || '';
 
   if (pathname === ADMIN_UNAUTHORIZED_PATH) {
     return NextResponse.next();
@@ -57,7 +82,11 @@ export async function middleware(request) {
       return NextResponse.next();
     }
 
-    const verification = await verifyAdminRequestEdge(accessToken, refreshToken);
+    const verification = await verifyAdminRequestEdge(
+      accessToken,
+      refreshToken,
+      sessionCacheCookie
+    );
     if (verification.status === 'authorized') {
       const target = verification.mustChangePassword
         ? ADMIN_CHANGE_PASSWORD_PATH
@@ -65,6 +94,9 @@ export async function middleware(request) {
       const res = NextResponse.redirect(new URL(target, request.url), 307);
       if (verification.refreshedSession) {
         setAdminAuthCookies(res, request, verification.refreshedSession);
+      }
+      if (verification.signedCacheCookie) {
+        setAdminSessionCacheCookie(res, request, verification.signedCacheCookie);
       }
       return res;
     }
@@ -79,7 +111,11 @@ export async function middleware(request) {
   }
 
   // All other /admin and /admin/* routes require a verified, active admin_roles entry.
-  const verification = await verifyAdminRequestEdge(accessToken, refreshToken);
+  const verification = await verifyAdminRequestEdge(
+    accessToken,
+    refreshToken,
+    sessionCacheCookie
+  );
 
   if (verification.status === 'unauthenticated') {
     const loginUrl = new URL(ADMIN_LOGIN_PATH, request.url);
@@ -88,7 +124,7 @@ export async function middleware(request) {
       loginUrl.searchParams.set('next', requestedPath);
     }
     const res = NextResponse.redirect(loginUrl, 307);
-    if (accessToken || refreshToken) {
+    if (accessToken || refreshToken || sessionCacheCookie) {
       clearAdminAuthCookies(res, request);
     }
     return res;
@@ -114,6 +150,9 @@ export async function middleware(request) {
     if (verification.refreshedSession) {
       setAdminAuthCookies(res, request, verification.refreshedSession);
     }
+    if (verification.signedCacheCookie) {
+      setAdminSessionCacheCookie(res, request, verification.signedCacheCookie);
+    }
     return res;
   }
 
@@ -124,10 +163,17 @@ export async function middleware(request) {
     if (verification.refreshedSession) {
       setAdminAuthCookies(res, request, verification.refreshedSession);
     }
+    if (verification.signedCacheCookie) {
+      setAdminSessionCacheCookie(res, request, verification.signedCacheCookie);
+    }
     return res;
   }
 
-  return forwardOrNext(request, verification.refreshedSession);
+  return forwardOrNext(
+    request,
+    verification.refreshedSession,
+    verification.signedCacheCookie
+  );
 }
 
 export const config = {

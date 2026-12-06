@@ -35,7 +35,6 @@ export default function ChangePasswordForm({ email, mustChangePassword }) {
       }
 
       router.push('/admin');
-      router.refresh();
     } catch {
       setErrorMsg('Network error while updating password.');
       setIsSubmitting(false);
@@ -48,7 +47,6 @@ export default function ChangePasswordForm({ email, mustChangePassword }) {
       headers: { 'Content-Type': 'application/json' },
     }).catch(() => {});
     router.push('/admin/login');
-    router.refresh();
   }
 
   return (

@@ -42,13 +42,20 @@ export default function PapersFilterBar({ examTypes, years }) {
 
   const handleSeePapers = () => {
     if (!selectedType || !selectedYear) return;
-    
+
     const params = new URLSearchParams(searchParams);
     params.set('type', selectedType);
     params.set('year', selectedYear);
     params.set('category', selectedCategory);
-    
+
     clickedSeePapers.current = true;
+    const currentCategory = (searchParams.get('category') || 'regular').toLowerCase();
+    if (selectedCategory.toLowerCase() === currentCategory && typeof window !== 'undefined') {
+      // PaperArchive already has allPapers loaded for this category and filters type/year via useSearchParams().
+      window.history.pushState(null, '', `${pathname}?${params.toString()}`);
+      return;
+    }
+
     startTransition(() => {
       router.push(`${pathname}?${params.toString()}`);
     });

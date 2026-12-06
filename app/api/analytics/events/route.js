@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { VISITOR_COOKIE_NAME } from '@/lib/ai/assistant.js';
+import { VISITOR_COOKIE_NAME } from '@/lib/ai/visitor-constants.js';
 import { ingestAnalyticsEventBatch } from '@/lib/analytics/ingest.js';
 
 export const dynamic = 'force-dynamic';
