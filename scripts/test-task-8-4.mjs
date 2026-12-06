@@ -903,16 +903,16 @@ async function run() {
     assert.equal(unpubRes.status, 200);
     assert.equal(unpubJson.ai_job_cancellation?.cancelled_count, 1);
 
-    // 6d. Delete safety: still_published -> 409; ai_processed -> 409; unprocessed draft -> 200
+    // 6d. Delete safety (Task 8.10): published/processed require confirm_name (400 if omitted) and succeed when typed
     const bulkPubPaperId = bulkSuccesses[0].paper.id;
-    const delPubBlock = await fetch(`${BASE_URL}/api/papers/delete`, {
+    const delPubMissingName = await fetch(`${BASE_URL}/api/papers/delete`, {
       method: 'POST',
       headers: { Cookie: editorA.cookie, Origin: BASE_URL, 'Content-Type': 'application/json' },
       body: JSON.stringify({ paper_id: bulkPubPaperId, confirm: true }),
     });
-    assert.equal(delPubBlock.status, 409);
+    assert.equal(delPubMissingName.status, 400);
 
-    // Simulate AI-processed paper by inserting a paper_intelligence row
+    // Simulate AI-processed paper by inserting a paper_intelligence row and verify list reports can_hard_delete=true (Task 8.10)
     await serviceClient.from('paper_intelligence').insert([
       {
         paper_id: targetPaperId,
@@ -920,16 +920,6 @@ async function run() {
         summary: { note: 'TEST_processed' },
       },
     ]);
-    const delProcessedBlock = await fetch(`${BASE_URL}/api/papers/delete`, {
-      method: 'POST',
-      headers: { Cookie: editorA.cookie, Origin: BASE_URL, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ paper_id: targetPaperId, confirm: true }),
-    });
-    const delProcessedJson = await delProcessedBlock.json();
-    assert.equal(delProcessedBlock.status, 409);
-    assert.equal(delProcessedJson.reason, 'ai_processed');
-
-    // Verify list API reports can_hard_delete=false for targetPaperId and true for unprocessed draft singleLocalRes
     const safetyListRes = await fetch(
       `${BASE_URL}/api/papers/admin/list?q=${encodeURIComponent(nonce)}&limit=50`,
       { headers: { Cookie: editorA.cookie, Origin: BASE_URL } }
@@ -937,9 +927,20 @@ async function run() {
     const safetyListJson = await safetyListRes.json();
     const targetEntry = safetyListJson.papers.find((p) => p.id === targetPaperId);
     const draftEntry = safetyListJson.papers.find((p) => p.id === singleLocalRes.paper.id);
-    assert.equal(targetEntry?.can_hard_delete, false);
-    assert.equal(targetEntry?.hard_delete_blocked_reason, 'ai_processed');
+    assert.equal(targetEntry?.can_hard_delete, true);
     assert.equal(draftEntry?.can_hard_delete, true);
+
+    // Typed-name delete of processed paper succeeds cleanly (200)
+    const delProcessedOk = await fetch(`${BASE_URL}/api/papers/delete`, {
+      method: 'POST',
+      headers: { Cookie: editorA.cookie, Origin: BASE_URL, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        paper_id: targetPaperId,
+        confirm: true,
+        confirm_name: singleSchemeRes.paper.title || singleSchemeRes.paper.original_filename,
+      }),
+    });
+    assert.equal(delProcessedOk.status, 200);
 
     // Hard-delete unprocessed draft -> 200 + storage object removed
     const delDraftRes = await fetch(`${BASE_URL}/api/papers/delete`, {
@@ -986,12 +987,12 @@ async function run() {
 
       // Cross-inst publish, unpublish, visibility, eligibility, delete
       for (const [ep, method, body] of [
-        ['/api/papers/publish', 'POST', { paper_id: targetPaperId }],
+        ['/api/papers/publish', 'POST', { paper_id: bulkPubPaperId }],
         ['/api/papers/unpublish', 'POST', { paper_id: bulkPubPaperId }],
-        ['/api/papers/visibility', 'POST', { paper_id: targetPaperId, institution_id: instB.id, decision: 'include' }],
-        ['/api/papers/visibility', 'DELETE', { paper_id: targetPaperId, institution_id: instB.id }],
-        ['/api/papers/eligibility', 'POST', { paper_id: targetPaperId, student_categories: ['regular'] }],
-        ['/api/papers/delete', 'POST', { paper_id: targetPaperId, confirm: true }],
+        ['/api/papers/visibility', 'POST', { paper_id: bulkPubPaperId, institution_id: instB.id, decision: 'include' }],
+        ['/api/papers/visibility', 'DELETE', { paper_id: bulkPubPaperId, institution_id: instB.id }],
+        ['/api/papers/eligibility', 'POST', { paper_id: bulkPubPaperId, student_categories: ['regular'] }],
+        ['/api/papers/delete', 'POST', { paper_id: bulkPubPaperId, confirm: true }],
       ]) {
         const r = await fetch(`${BASE_URL}${ep}`, {
           method,
@@ -1034,7 +1035,7 @@ async function run() {
         assert.equal(html.includes(instB.name), false, `${label} /admin/papers must not leak Inst B`);
       }
 
-      const intelRes = await fetch(`${BASE_URL}/admin/papers/${targetPaperId}/intelligence`, {
+      const intelRes = await fetch(`${BASE_URL}/admin/papers/${bulkPubPaperId}/intelligence`, {
         headers: { Cookie: cookie },
         redirect: 'manual',
       });
@@ -1045,7 +1046,7 @@ async function run() {
 
     // Cross-inst intelligence placeholder redirect for Inst B editor
     const crossIntelRes = await fetch(
-      `${BASE_URL}/admin/papers/${targetPaperId}/intelligence`,
+      `${BASE_URL}/admin/papers/${bulkPubPaperId}/intelligence`,
       { headers: { Cookie: editorB.cookie }, redirect: 'manual' }
     );
     assert.equal(crossIntelRes.status, 307);

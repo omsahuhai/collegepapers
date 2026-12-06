@@ -10,6 +10,7 @@ import {
   resolveAutonomousIndicator,
   todayIsoDate,
 } from './institutionHelpers.js';
+import SafeDeleteModal from '../curriculum/SafeDeleteModal.jsx';
 import {
   CreateInstitutionWizard,
   EditInstitutionWizard,
@@ -199,11 +200,13 @@ export default function InstitutionsManager({
 
   const [typeFilter, setTypeFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [showInactive, setShowInactive] = useState(false);
   const [isLoadingFilter, setIsLoadingFilter] = useState(false);
   const searchTimerRef = useRef(null);
 
   const [showCreateWizard, setShowCreateWizard] = useState(false);
   const [editingInstitution, setEditingInstitution] = useState(null);
+  const [deleteInstitutionTarget, setDeleteInstitutionTarget] = useState(null);
   const [relationshipMode, setRelationshipMode] = useState(null); // null | { mode: 'create' } | { mode: 'edit', relationship }
 
   const [confirmEndRelId, setConfirmEndRelId] = useState(null);
@@ -483,6 +486,18 @@ export default function InstitutionsManager({
         />
       ) : null}
 
+      {deleteInstitutionTarget ? (
+        <SafeDeleteModal
+          target={deleteInstitutionTarget}
+          onClose={() => setDeleteInstitutionTarget(null)}
+          onDeleted={async () => {
+            setDeleteInstitutionTarget(null);
+            setSuccessMsg('Institution permanently deleted.');
+            await fetchDirectory({ refreshAll: true });
+          }}
+        />
+      ) : null}
+
       <section className={styles.panelCard} aria-label="Institutions directory">
         <div className={styles.panelCardHeader}>
           <div>
@@ -519,9 +534,17 @@ export default function InstitutionsManager({
             value={searchQuery}
             onChange={handleSearchChange}
           />
+          <label className={styles.checkboxRow}>
+            <input
+              type="checkbox"
+              checked={showInactive}
+              onChange={(e) => setShowInactive(e.target.checked)}
+            />
+            <span>Show inactive</span>
+          </label>
         </div>
 
-        {filteredInstitutions.length === 0 ? (
+        {filteredInstitutions.filter((inst) => showInactive || inst.is_active).length === 0 ? (
           <div className={styles.emptyState}>
             No institutions match your active type filter or search query.
           </div>
@@ -539,7 +562,9 @@ export default function InstitutionsManager({
                 </tr>
               </thead>
               <tbody>
-                {filteredInstitutions.map((inst) => {
+                {filteredInstitutions
+                  .filter((inst) => showInactive || inst.is_active)
+                  .map((inst) => {
                   const deps = dependenciesById[inst.id] || {};
                   const autonomy = resolveAutonomousIndicator(inst, relationships);
                   return (
@@ -600,6 +625,41 @@ export default function InstitutionsManager({
                           >
                             Edit
                           </button>
+                          {!inst.is_active && !readOnly ? (
+                            <button
+                              type="button"
+                              className={styles.smallBtn}
+                              onClick={async () => {
+                                const res = await fetch('/api/admin/institutions', {
+                                  method: 'PATCH',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({ id: inst.id, is_active: true }),
+                                });
+                                if (res.ok) {
+                                  setSuccessMsg(`Reactivated ${inst.name}.`);
+                                  await fetchDirectory({ refreshAll: true });
+                                }
+                              }}
+                            >
+                              Reactivate
+                            </button>
+                          ) : null}
+                          {!readOnly ? (
+                            <button
+                              type="button"
+                              className={`${styles.smallBtn} ${styles.smallBtnDanger}`}
+                              onClick={() =>
+                                setDeleteInstitutionTarget({
+                                  endpoint: '/api/admin/institutions',
+                                  id: inst.id,
+                                  entityLabel: 'Institution',
+                                  expectedName: inst.name,
+                                })
+                              }
+                            >
+                              Delete
+                            </button>
+                          ) : null}
                         </div>
                       </td>
                     </tr>

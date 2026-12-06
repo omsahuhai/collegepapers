@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabase } from '../../../../lib/supabase.js';
 import { writeAdminAuditLog } from '../../../../lib/admin/audit.js';
 import { requireApiAdminSession } from '../../../../lib/admin/session.js';
+import { handleCatalogueDeleteRequest } from '@/lib/admin/catalogue-delete.js';
 import {
   CURRICULUM_READ_ROLES,
   evaluateProgramEditRisk,
@@ -246,4 +247,8 @@ export async function PATCH(request) {
     console.error('Unhandled error in PATCH /api/admin/programs:', err);
     return NextResponse.json({ error: 'Internal server error.' }, { status: 500 });
   }
+}
+
+export async function DELETE(request) {
+  return handleCatalogueDeleteRequest(request, 'program');
 }

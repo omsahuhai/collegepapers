@@ -10,6 +10,7 @@ import {
   normalizeNullable,
 } from './curriculumHelpers.js';
 import { DiffReviewList, WizardStepper } from './CurriculumUiPrimitives.jsx';
+import SafeDeleteModal from './SafeDeleteModal.jsx';
 
 export default function OfferingsAdoptionsManager({
   role,
@@ -72,6 +73,26 @@ export default function OfferingsAdoptionsManager({
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showInactive, setShowInactive] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
+  async function reactivateEntity(endpoint, id, label) {
+    setBusy(true);
+    setErrorMsg('');
+    const res = await fetch(endpoint, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, is_active: true }),
+    });
+    setBusy(false);
+    if (res.ok) {
+      setSuccessMsg(`Reactivated ${label}.`);
+      await onRefresh?.();
+    } else {
+      const json = await res.json().catch(() => ({}));
+      setErrorMsg(json?.error || `Failed to reactivate ${label}.`);
+    }
+  }
 
   const visibleOfferings = useMemo(() => {
     if (role !== 'super_admin' || !institutionFilterId) return offerings;
@@ -673,8 +694,8 @@ export default function OfferingsAdoptionsManager({
           ) : null}
         </div>
 
-        {role === 'super_admin' ? (
-          <div className={styles.filterToolbar}>
+        <div className={styles.filterToolbar}>
+          {role === 'super_admin' ? (
             <div className={styles.filterGroup}>
               <label className={styles.label} htmlFor="off-filter-inst">Institution Filter</label>
               <select
@@ -691,10 +712,30 @@ export default function OfferingsAdoptionsManager({
                 ))}
               </select>
             </div>
-          </div>
+          ) : null}
+          <label className={styles.checkboxRow}>
+            <input
+              type="checkbox"
+              checked={showInactive}
+              onChange={(e) => setShowInactive(e.target.checked)}
+            />
+            <span>Show inactive</span>
+          </label>
+        </div>
+
+        {deleteTarget ? (
+          <SafeDeleteModal
+            target={deleteTarget}
+            onClose={() => setDeleteTarget(null)}
+            onDeleted={async () => {
+              setDeleteTarget(null);
+              setSuccessMsg('Record permanently deleted.');
+              await onRefresh?.();
+            }}
+          />
         ) : null}
 
-        {visibleOfferings.length === 0 ? (
+        {visibleOfferings.filter((o) => showInactive || o.is_active).length === 0 ? (
           <div className={styles.emptyState}>
             No course offerings found for this institution scope yet.
           </div>
@@ -711,7 +752,9 @@ export default function OfferingsAdoptionsManager({
                 </tr>
               </thead>
               <tbody>
-                {visibleOfferings.map((o) => (
+                {visibleOfferings
+                  .filter((o) => showInactive || o.is_active)
+                  .map((o) => (
                   <tr key={o.id}>
                     <td>
                       <strong>{o.display_name || o.program?.name || o.code}</strong>
@@ -750,9 +793,37 @@ export default function OfferingsAdoptionsManager({
                           {activeOffering?.id === o.id ? 'Inspecting' : 'Adoptions & Local'}
                         </button>
                         {canWriteInstitutionOwned ? (
-                          <button type="button" className={styles.smallBtn} onClick={() => openEditOffering(o)}>
-                            Edit
-                          </button>
+                          <>
+                            <button type="button" className={styles.smallBtn} onClick={() => openEditOffering(o)}>
+                              Edit
+                            </button>
+                            {!o.is_active ? (
+                              <button
+                                type="button"
+                                className={styles.smallBtn}
+                                disabled={busy}
+                                onClick={() =>
+                                  reactivateEntity('/api/admin/offerings', o.id, o.display_name || o.code)
+                                }
+                              >
+                                Reactivate
+                              </button>
+                            ) : null}
+                            <button
+                              type="button"
+                              className={`${styles.smallBtn} ${styles.smallBtnDanger}`}
+                              onClick={() =>
+                                setDeleteTarget({
+                                  endpoint: '/api/admin/offerings',
+                                  id: o.id,
+                                  entityLabel: 'Course Offering',
+                                  expectedName: o.display_name || o.code,
+                                })
+                              }
+                            >
+                              Delete
+                            </button>
+                          </>
                         ) : null}
                       </div>
                     </td>
@@ -1113,13 +1184,29 @@ export default function OfferingsAdoptionsManager({
                           </td>
                           {canWriteInstitutionOwned ? (
                             <td>
-                              <button
-                                type="button"
-                                className={styles.smallBtn}
-                                onClick={() => openEditAdoption(activeOffering, ad)}
-                              >
-                                Edit Batch
-                              </button>
+                              <div className={styles.actionRow}>
+                                <button
+                                  type="button"
+                                  className={styles.smallBtn}
+                                  onClick={() => openEditAdoption(activeOffering, ad)}
+                                >
+                                  Edit Batch
+                                </button>
+                                <button
+                                  type="button"
+                                  className={`${styles.smallBtn} ${styles.smallBtnDanger}`}
+                                  onClick={() =>
+                                    setDeleteTarget({
+                                      endpoint: '/api/admin/scheme-adoptions',
+                                      id: ad.id,
+                                      entityLabel: 'Scheme Adoption',
+                                      expectedName: ad.scheme?.name || ad.scheme?.code || String(ad.batch_start),
+                                    })
+                                  }
+                                >
+                                  Delete
+                                </button>
+                              </div>
                             </td>
                           ) : null}
                         </tr>
@@ -1151,7 +1238,9 @@ export default function OfferingsAdoptionsManager({
                       </tr>
                     </thead>
                     <tbody>
-                      {activeOfferingLocalSubjects.map((ls) => (
+                      {activeOfferingLocalSubjects
+                        .filter((ls) => showInactive || ls.is_active)
+                        .map((ls) => (
                         <tr key={ls.id}>
                           <td>
                             <strong>{ls.subject_code}</strong> — {ls.subject_name}
@@ -1181,13 +1270,41 @@ export default function OfferingsAdoptionsManager({
                           </td>
                           {canWriteInstitutionOwned ? (
                             <td>
-                              <button
-                                type="button"
-                                className={styles.smallBtn}
-                                onClick={() => openEditLocalSubject(activeOffering, ls)}
-                              >
-                                Edit
-                              </button>
+                              <div className={styles.actionRow}>
+                                <button
+                                  type="button"
+                                  className={styles.smallBtn}
+                                  onClick={() => openEditLocalSubject(activeOffering, ls)}
+                                >
+                                  Edit
+                                </button>
+                                {!ls.is_active ? (
+                                  <button
+                                    type="button"
+                                    className={styles.smallBtn}
+                                    disabled={busy}
+                                    onClick={() =>
+                                      reactivateEntity('/api/admin/local-subjects', ls.id, ls.subject_name)
+                                    }
+                                  >
+                                    Reactivate
+                                  </button>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  className={`${styles.smallBtn} ${styles.smallBtnDanger}`}
+                                  onClick={() =>
+                                    setDeleteTarget({
+                                      endpoint: '/api/admin/local-subjects',
+                                      id: ls.id,
+                                      entityLabel: 'Local Elective Subject',
+                                      expectedName: ls.subject_name,
+                                    })
+                                  }
+                                >
+                                  Delete
+                                </button>
+                              </div>
                             </td>
                           ) : null}
                         </tr>

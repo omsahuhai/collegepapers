@@ -14,6 +14,7 @@ import {
   evaluateLocalSubjectEditRisk,
   evaluateOfferingEditRisk,
   evaluateProgramEditRisk,
+  evaluateSafeCatalogueDelete,
   evaluateSchemeEditRisk,
   evaluateSchemeSubjectEditRisk,
   resolveCurriculumInstitutionScope,
@@ -63,6 +64,33 @@ test('assertSafeDeleteManifest aborts loudly if any non-TEST_ row is targeted', 
       }),
     /SAFE CLEANUP ABORTED/
   );
+  assert.equal(
+    evaluateSafeCatalogueDelete({
+      entityLabel: 'academic scheme',
+      existing: { id: 's1', name: 'Scheme A' },
+      dependencies: { semesters: 2, papers: 1 },
+      confirmName: 'Scheme A',
+    }).status,
+    409
+  );
+  assert.equal(
+    evaluateSafeCatalogueDelete({
+      entityLabel: 'academic scheme',
+      existing: { id: 's1', name: 'Scheme A' },
+      dependencies: { semesters: 0, papers: 0 },
+      confirmName: 'wrong',
+    }).status,
+    400
+  );
+  assert.equal(
+    evaluateSafeCatalogueDelete({
+      entityLabel: 'academic scheme',
+      existing: { id: 's1', name: 'Scheme A' },
+      dependencies: { semesters: 0, papers: 0 },
+      confirmName: 'Scheme A',
+    }).allowed,
+    true
+  );
 });
 
 test('assertSafeDeleteManifest succeeds when every targeted entity has TEST_ ownership', () => {
@@ -107,6 +135,33 @@ test('assertSafeDeleteManifest succeeds when every targeted entity has TEST_ own
     }),
     true
   );
+  assert.equal(
+    evaluateSafeCatalogueDelete({
+      entityLabel: 'academic scheme',
+      existing: { id: 's1', name: 'Scheme A' },
+      dependencies: { semesters: 2, papers: 1 },
+      confirmName: 'Scheme A',
+    }).status,
+    409
+  );
+  assert.equal(
+    evaluateSafeCatalogueDelete({
+      entityLabel: 'academic scheme',
+      existing: { id: 's1', name: 'Scheme A' },
+      dependencies: { semesters: 0, papers: 0 },
+      confirmName: 'wrong',
+    }).status,
+    400
+  );
+  assert.equal(
+    evaluateSafeCatalogueDelete({
+      entityLabel: 'academic scheme',
+      existing: { id: 's1', name: 'Scheme A' },
+      dependencies: { semesters: 0, papers: 0 },
+      confirmName: 'Scheme A',
+    }).allowed,
+    true
+  );
 });
 
 test('curriculum permission & scoping helpers enforce ownership boundaries', () => {
@@ -131,6 +186,33 @@ test('curriculum permission & scoping helpers enforce ownership boundaries', () 
   assert.equal(editorScope.institutionId, INST_1);
   assert.equal(editorScope.canWriteGlobal, false);
   assert.equal(editorScope.canWriteInstitutionOwned, false);
+  assert.equal(
+    evaluateSafeCatalogueDelete({
+      entityLabel: 'academic scheme',
+      existing: { id: 's1', name: 'Scheme A' },
+      dependencies: { semesters: 2, papers: 1 },
+      confirmName: 'Scheme A',
+    }).status,
+    409
+  );
+  assert.equal(
+    evaluateSafeCatalogueDelete({
+      entityLabel: 'academic scheme',
+      existing: { id: 's1', name: 'Scheme A' },
+      dependencies: { semesters: 0, papers: 0 },
+      confirmName: 'wrong',
+    }).status,
+    400
+  );
+  assert.equal(
+    evaluateSafeCatalogueDelete({
+      entityLabel: 'academic scheme',
+      existing: { id: 's1', name: 'Scheme A' },
+      dependencies: { semesters: 0, papers: 0 },
+      confirmName: 'Scheme A',
+    }).allowed,
+    true
+  );
 });
 
 test('curriculum risk guards block unsafe edits and require confirmation on published/adopted entities', () => {
@@ -236,6 +318,33 @@ test('curriculum risk guards block unsafe edits and require confirmation on publ
       updates: { name: 'CIA 1 Renamed' },
       dependencies: { publishedPapers: 1, comparisonGroups: 1 },
       confirmRiskyChange: true,
+    }).allowed,
+    true
+  );
+  assert.equal(
+    evaluateSafeCatalogueDelete({
+      entityLabel: 'academic scheme',
+      existing: { id: 's1', name: 'Scheme A' },
+      dependencies: { semesters: 2, papers: 1 },
+      confirmName: 'Scheme A',
+    }).status,
+    409
+  );
+  assert.equal(
+    evaluateSafeCatalogueDelete({
+      entityLabel: 'academic scheme',
+      existing: { id: 's1', name: 'Scheme A' },
+      dependencies: { semesters: 0, papers: 0 },
+      confirmName: 'wrong',
+    }).status,
+    400
+  );
+  assert.equal(
+    evaluateSafeCatalogueDelete({
+      entityLabel: 'academic scheme',
+      existing: { id: 's1', name: 'Scheme A' },
+      dependencies: { semesters: 0, papers: 0 },
+      confirmName: 'Scheme A',
     }).allowed,
     true
   );

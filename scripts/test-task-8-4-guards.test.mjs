@@ -157,36 +157,23 @@ test('validatePaperHierarchySelection rejects crafted mismatched combinations', 
   );
 });
 
-test('evaluatePaperDeletionSafety blocks processed or published papers and allows unprocessed drafts', () => {
-  const blockedProcessed = evaluatePaperDeletionSafety({
-    paper: { id: 'p1', is_published: false },
-    hasIntelligence: true,
-    activeOrCompletedJobCount: 0,
+test('evaluatePaperDeletionSafety allows processed/published/draft papers and enforces confirmName when supplied', () => {
+  const withoutNameCheck = evaluatePaperDeletionSafety({
+    paper: { id: 'p1', is_published: true, original_filename: 'paper.pdf' },
   });
-  assert.equal(blockedProcessed.allowed, false);
-  assert.equal(blockedProcessed.status, 409);
-  assert.equal(blockedProcessed.reason, 'ai_processed');
+  assert.equal(withoutNameCheck.allowed, true);
 
-  const blockedActiveJob = evaluatePaperDeletionSafety({
-    paper: { id: 'p1', is_published: false },
-    hasIntelligence: false,
-    activeOrCompletedJobCount: 1,
+  const mismatchedName = evaluatePaperDeletionSafety({
+    paper: { id: 'p1', is_published: true, original_filename: 'paper.pdf' },
+    confirmName: 'wrong.pdf',
   });
-  assert.equal(blockedActiveJob.allowed, false);
-  assert.equal(blockedActiveJob.reason, 'ai_processed');
+  assert.equal(mismatchedName.allowed, false);
+  assert.equal(mismatchedName.status, 400);
+  assert.equal(mismatchedName.reason, 'confirm_name_mismatch');
 
-  const blockedPublished = evaluatePaperDeletionSafety({
-    paper: { id: 'p1', is_published: true },
-    hasIntelligence: false,
-    activeOrCompletedJobCount: 0,
+  const matchedName = evaluatePaperDeletionSafety({
+    paper: { id: 'p1', is_published: true, original_filename: 'paper.pdf' },
+    confirmName: 'paper.pdf',
   });
-  assert.equal(blockedPublished.allowed, false);
-  assert.equal(blockedPublished.reason, 'still_published');
-
-  const safeDraft = evaluatePaperDeletionSafety({
-    paper: { id: 'p1', is_published: false },
-    hasIntelligence: false,
-    activeOrCompletedJobCount: 0,
-  });
-  assert.equal(safeDraft.allowed, true);
+  assert.equal(matchedName.allowed, true);
 });

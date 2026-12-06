@@ -110,14 +110,34 @@ async function run() {
       assert.match(h, /Back/, `${p} missing BackButton`);
     }
 
+    const { data: prsuInst } = await serviceClient
+      .from('institutions')
+      .select('id')
+      .eq('code', 'prsu')
+      .single();
+    const { data: prsuBcaOff } = await serviceClient
+      .from('institution_course_offerings')
+      .select('is_active')
+      .eq('institution_id', prsuInst.id)
+      .eq('code', 'bca')
+      .maybeSingle();
+
     const prsuSubjectRes = await fetch(`${baseUrl}/institutions/prsu/bca/3/CASE-01`);
-    assert.equal(prsuSubjectRes.status, 200);
-    const prsuSubjectHtml = await prsuSubjectRes.text();
-    assert.equal(
-      prsuSubjectHtml.includes('38a5eb70-64ce-4095-b1d8-86018d24e210'),
-      false,
-      'Real SAGEMMC paper MUST NOT appear under PRSU'
-    );
+    if (prsuBcaOff?.is_active) {
+      assert.equal(prsuSubjectRes.status, 200);
+      const prsuSubjectHtml = await prsuSubjectRes.text();
+      assert.equal(
+        prsuSubjectHtml.includes('38a5eb70-64ce-4095-b1d8-86018d24e210'),
+        false,
+        'Real SAGEMMC paper MUST NOT appear under PRSU'
+      );
+    } else {
+      assert.equal(prsuSubjectRes.status, 404, 'Deactivated/absent PRSU BCA offering must return 404');
+      const prsuPageRes = await fetch(`${baseUrl}/institutions/prsu`);
+      assert.equal(prsuPageRes.status, 200);
+      const prsuPageHtml = await prsuPageRes.text();
+      assert.equal(prsuPageHtml.includes('/institutions/prsu/bca'), false, 'Inactive PRSU BCA offering must not appear on /institutions/prsu');
+    }
     console.log('  ✓ Real SAGEMMC paper appears under SAGEMMC only (and NOT PRSU) with parity breadcrumbs/back/theme.');
 
     // 2. TEST_ AUTHORING VS OFFERING INVARIANT

@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import styles from '../../../../styles/admin/admin.module.css';
 import { buildDiffRows } from './curriculumHelpers.js';
 import { DiffReviewList, WizardStepper } from './CurriculumUiPrimitives.jsx';
+import SafeDeleteModal from './SafeDeleteModal.jsx';
 
 export default function AssessmentTypesManager({
   role,
@@ -43,6 +44,8 @@ export default function AssessmentTypesManager({
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showInactive, setShowInactive] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const visibleTypes = useMemo(() => {
     if (role !== 'super_admin' || !institutionFilterId) return assessmentTypes;
@@ -353,8 +356,8 @@ export default function AssessmentTypesManager({
           ) : null}
         </div>
 
-        {role === 'super_admin' ? (
-          <div className={styles.filterToolbar}>
+        <div className={styles.filterToolbar}>
+          {role === 'super_admin' ? (
             <div className={styles.filterGroup}>
               <label className={styles.label} htmlFor="at-filter-inst">Institution Filter</label>
               <select
@@ -371,10 +374,30 @@ export default function AssessmentTypesManager({
                 ))}
               </select>
             </div>
-          </div>
+          ) : null}
+          <label className={styles.checkboxRow}>
+            <input
+              type="checkbox"
+              checked={showInactive}
+              onChange={(e) => setShowInactive(e.target.checked)}
+            />
+            <span>Show inactive</span>
+          </label>
+        </div>
+
+        {deleteTarget ? (
+          <SafeDeleteModal
+            target={deleteTarget}
+            onClose={() => setDeleteTarget(null)}
+            onDeleted={async () => {
+              setDeleteTarget(null);
+              setSuccessMsg('Assessment type permanently deleted.');
+              await onRefresh?.();
+            }}
+          />
         ) : null}
 
-        {visibleTypes.length === 0 ? (
+        {visibleTypes.filter((at) => showInactive || at.is_active).length === 0 ? (
           <div className={styles.emptyState}>
             No assessment types configured for this institution scope yet.
           </div>
@@ -392,7 +415,9 @@ export default function AssessmentTypesManager({
                 </tr>
               </thead>
               <tbody>
-                {visibleTypes.map((at) => (
+                {visibleTypes
+                  .filter((at) => showInactive || at.is_active)
+                  .map((at) => (
                   <tr key={at.id}>
                     <td>
                       <strong>{at.name}</strong>
@@ -422,9 +447,47 @@ export default function AssessmentTypesManager({
                     </td>
                     {canWriteInstitutionOwned ? (
                       <td>
-                        <button type="button" className={styles.smallBtn} onClick={() => openEdit(at)}>
-                          Edit
-                        </button>
+                        <div className={styles.actionRow}>
+                          <button type="button" className={styles.smallBtn} onClick={() => openEdit(at)}>
+                            Edit
+                          </button>
+                          {!at.is_active ? (
+                            <button
+                              type="button"
+                              className={styles.smallBtn}
+                              disabled={busy}
+                              onClick={async () => {
+                                setBusy(true);
+                                const res = await fetch('/api/admin/assessment-types', {
+                                  method: 'PATCH',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({ id: at.id, is_active: true }),
+                                });
+                                setBusy(false);
+                                if (res.ok) {
+                                  setSuccessMsg(`Reactivated ${at.name}.`);
+                                  await onRefresh?.();
+                                }
+                              }}
+                            >
+                              Reactivate
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            className={`${styles.smallBtn} ${styles.smallBtnDanger}`}
+                            onClick={() =>
+                              setDeleteTarget({
+                                endpoint: '/api/admin/assessment-types',
+                                id: at.id,
+                                entityLabel: 'Assessment Type',
+                                expectedName: at.name,
+                              })
+                            }
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </td>
                     ) : null}
                   </tr>

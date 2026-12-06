@@ -103,11 +103,45 @@ export async function POST(request) {
       console.error('Failed to cancel AI processing jobs on unpublish:', cancelErr.message);
     }
 
+    // 7. If paper already has AI intelligence, force comparison group recompute so clusters exclude this unpublished paper
+    let groupRecompute = { enqueued: false, comparison_group_id: null };
+    const { count: intelCount } = await supabase
+      .from('paper_intelligence')
+      .select('id', { count: 'exact', head: true })
+      .eq('paper_id', paperId);
+
+    if ((intelCount || 0) > 0) {
+      const { data: groupId } = await supabase.rpc('resolve_paper_comparison_group', {
+        p_conducting_institution_id: paper.conducting_institution_id,
+        p_examination_category_id: paper.examination_category_id,
+        p_academic_program_id: paper.academic_program_id,
+        p_academic_scheme_id: paper.academic_scheme_id,
+        p_semester_id: paper.semester_id,
+        p_scheme_subject_id: paper.scheme_subject_id || null,
+        p_offering_local_subject_id: paper.offering_local_subject_id || null,
+        p_assessment_type_id: paper.assessment_type_id || null,
+      });
+
+      if (groupId) {
+        const { data: enqueueRes, error: enqErr } = await supabase.rpc('enqueue_group_analysis_job', {
+          p_comparison_group_id: groupId,
+          p_force: true,
+        });
+        groupRecompute = {
+          enqueued: Boolean(!enqErr && enqueueRes?.enqueued),
+          comparison_group_id: groupId,
+          enqueue_result: enqueueRes || null,
+          error: enqErr?.message || null,
+        };
+      }
+    }
+
     return NextResponse.json({
       success: true,
       paper: unpublishedPaper,
       ai_job_cancellation:
         aiJobCancel ?? { paper_id: paperId, cancelled_count: 0, error: cancelErr?.message || 'cancel_failed' },
+      group_recompute: groupRecompute,
     });
   } catch (err) {
     console.error('Unpublish route exception:', err);

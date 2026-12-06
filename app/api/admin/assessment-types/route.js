@@ -13,6 +13,7 @@ import {
   getCurriculumDataForSession,
 } from '../../../../lib/admin/curriculum-service.js';
 import { mapDatabaseError, UUID_REGEX } from '../../../../lib/admin-auth.js';
+import { handleCatalogueDeleteRequest } from '@/lib/admin/catalogue-delete.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -292,4 +293,8 @@ export async function PATCH(request) {
     console.error('Unhandled error in PATCH /api/admin/assessment-types:', err);
     return NextResponse.json({ error: 'Internal server error.' }, { status: 500 });
   }
+}
+
+export async function DELETE(request) {
+  return handleCatalogueDeleteRequest(request, 'assessment_type');
 }

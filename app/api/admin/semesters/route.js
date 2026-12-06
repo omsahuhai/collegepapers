@@ -3,6 +3,7 @@ import { supabase } from '../../../../lib/supabase.js';
 import { writeAdminAuditLog } from '../../../../lib/admin/audit.js';
 import { requireApiAdminSession } from '../../../../lib/admin/session.js';
 import { CURRICULUM_READ_ROLES } from '../../../../lib/admin/institution-guards.js';
+import { handleCatalogueDeleteRequest } from '@/lib/admin/catalogue-delete.js';
 import {
   requireSuperAdmin,
   mapDatabaseError,
@@ -204,4 +205,8 @@ export async function PATCH(request) {
     console.error('Unhandled error in PATCH /api/admin/semesters:', err);
     return NextResponse.json({ error: 'Internal server error.' }, { status: 500 });
   }
+}
+
+export async function DELETE(request) {
+  return handleCatalogueDeleteRequest(request, 'semester');
 }

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import SafeDeleteModal from '../curriculum/SafeDeleteModal.jsx';
 import styles from '../../../../styles/admin/admin.module.css';
 
 function formatBytes(bytes) {
@@ -957,33 +958,31 @@ export default function PapersListManager({
       ) : null}
 
       {deleteConfirmPaper ? (
-        <section className={styles.warningBanner} role="alertdialog" aria-label="Confirm paper deletion">
-          <div className={styles.warningBannerTitle}>
-            Confirm Permanent Deletion · {deleteConfirmPaper.original_filename}
-          </div>
-          <p className={styles.warningBannerText}>
-            This paper is unpublished and has never entered AI processing. Deleting it permanently removes the database record and PDF storage object at{' '}
-            <code>{deleteConfirmPaper.storage_path}</code>. Audit logs remain permanently intact.
-          </p>
-          <div className={styles.actionRow}>
-            <button
-              type="button"
-              className={`${styles.smallBtn} ${styles.smallBtnDanger}`}
-              disabled={busyPaperId === deleteConfirmPaper.id}
-              onClick={handleConfirmDelete}
-            >
-              Confirm Permanent Delete
-            </button>
-            <button
-              type="button"
-              className={styles.smallBtn}
-              disabled={busyPaperId === deleteConfirmPaper.id}
-              onClick={() => setDeleteConfirmPaper(null)}
-            >
-              Cancel
-            </button>
-          </div>
-        </section>
+        <SafeDeleteModal
+          target={{
+            endpoint: '/api/papers/delete',
+            method: 'DELETE',
+            payloadKey: 'paper_id',
+            id: deleteConfirmPaper.id,
+            entityLabel: 'Paper',
+            expectedName:
+              deleteConfirmPaper.title ||
+              deleteConfirmPaper.original_filename ||
+              deleteConfirmPaper.id,
+            extraPayload: { confirm: true },
+          }}
+          onClose={() => setDeleteConfirmPaper(null)}
+          onDeleted={async () => {
+            const name =
+              deleteConfirmPaper.title || deleteConfirmPaper.original_filename || 'Paper';
+            setDeleteConfirmPaper(null);
+            setBanner({
+              type: 'success',
+              text: `Paper "${name}" permanently deleted cleanly (storage + DB + group recompute queued).`,
+            });
+            await fetchPapers(offset);
+          }}
+        />
       ) : null}
 
       <section className={styles.panelCard} aria-label="Papers results table">

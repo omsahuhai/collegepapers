@@ -10,6 +10,7 @@ import {
   normalizeNullable,
 } from './curriculumHelpers.js';
 import { DiffReviewList, WizardStepper } from './CurriculumUiPrimitives.jsx';
+import SafeDeleteModal from './SafeDeleteModal.jsx';
 
 export default function ProgramsSchemesManager({
   canWriteGlobal = false,
@@ -65,6 +66,26 @@ export default function ProgramsSchemesManager({
     is_active: true,
   });
   const [subjConfirmRisk, setSubjConfirmRisk] = useState(false);
+  const [showInactive, setShowInactive] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
+  async function reactivateItem(endpoint, id, label) {
+    setBusy(true);
+    setErrorMsg('');
+    const res = await fetch(endpoint, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, is_active: true }),
+    });
+    setBusy(false);
+    if (res.ok) {
+      setSuccessMsg(`Reactivated ${label}.`);
+      await onRefresh?.();
+    } else {
+      const json = await res.json().catch(() => ({}));
+      setErrorMsg(json?.error || `Failed to reactivate ${label}.`);
+    }
+  }
 
   // Add/Rename explicit semester
   const [newSemNumber, setNewSemNumber] = useState('1');
@@ -909,6 +930,18 @@ export default function ProgramsSchemesManager({
         </section>
       ) : null}
 
+      {deleteTarget ? (
+        <SafeDeleteModal
+          target={deleteTarget}
+          onClose={() => setDeleteTarget(null)}
+          onDeleted={async () => {
+            setDeleteTarget(null);
+            setSuccessMsg('Record permanently deleted.');
+            await onRefresh?.();
+          }}
+        />
+      ) : null}
+
       <section className={styles.panelCard} aria-label="Academic programs list">
         <div className={styles.panelCardHeader}>
           <div>
@@ -917,14 +950,24 @@ export default function ProgramsSchemesManager({
               Global degree &amp; diploma definitions ({programs.length} total).
             </p>
           </div>
-          {canWriteGlobal ? (
-            <button type="button" className={styles.smallBtnPrimary} onClick={openCreateProgram}>
-              + Add Program
-            </button>
-          ) : null}
+          <div className={styles.actionRow}>
+            <label className={styles.checkboxRow}>
+              <input
+                type="checkbox"
+                checked={showInactive}
+                onChange={(e) => setShowInactive(e.target.checked)}
+              />
+              <span>Show inactive</span>
+            </label>
+            {canWriteGlobal ? (
+              <button type="button" className={styles.smallBtnPrimary} onClick={openCreateProgram}>
+                + Add Program
+              </button>
+            ) : null}
+          </div>
         </div>
 
-        {programs.length === 0 ? (
+        {programs.filter((p) => showInactive || p.is_active).length === 0 ? (
           <div className={styles.emptyState}>No academic programs created yet.</div>
         ) : (
           <div className={styles.tableWrap}>
@@ -939,7 +982,9 @@ export default function ProgramsSchemesManager({
                 </tr>
               </thead>
               <tbody>
-                {programs.map((p) => (
+                {programs
+                  .filter((p) => showInactive || p.is_active)
+                  .map((p) => (
                   <tr key={p.id}>
                     <td>
                       <strong>{p.name}</strong>
@@ -963,9 +1008,35 @@ export default function ProgramsSchemesManager({
                     </td>
                     {canWriteGlobal ? (
                       <td>
-                        <button type="button" className={styles.smallBtnPrimary} onClick={() => openEditProgram(p)}>
-                          Edit
-                        </button>
+                        <div className={styles.actionRow}>
+                          <button type="button" className={styles.smallBtnPrimary} onClick={() => openEditProgram(p)}>
+                            Edit
+                          </button>
+                          {!p.is_active ? (
+                            <button
+                              type="button"
+                              className={styles.smallBtn}
+                              disabled={busy}
+                              onClick={() => reactivateItem('/api/admin/programs', p.id, p.name)}
+                            >
+                              Reactivate
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            className={`${styles.smallBtn} ${styles.smallBtnDanger}`}
+                            onClick={() =>
+                              setDeleteTarget({
+                                endpoint: '/api/admin/programs',
+                                id: p.id,
+                                entityLabel: 'Academic Program',
+                                expectedName: p.name,
+                              })
+                            }
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </td>
                     ) : null}
                   </tr>
@@ -1014,7 +1085,9 @@ export default function ProgramsSchemesManager({
                 </tr>
               </thead>
               <tbody>
-                {schemes.map((s) => (
+                {schemes
+                  .filter((s) => showInactive || s.is_active)
+                  .map((s) => (
                   <tr key={s.id}>
                     <td>
                       <strong>{s.name}</strong>
@@ -1050,9 +1123,35 @@ export default function ProgramsSchemesManager({
                           {selectedScheme?.id === s.id ? 'Inspecting' : 'Semesters & Subjects'}
                         </button>
                         {canWriteGlobal ? (
-                          <button type="button" className={styles.smallBtn} onClick={() => openEditScheme(s)}>
-                            Edit Scheme
-                          </button>
+                          <>
+                            <button type="button" className={styles.smallBtn} onClick={() => openEditScheme(s)}>
+                              Edit Scheme
+                            </button>
+                            {!s.is_active ? (
+                              <button
+                                type="button"
+                                className={styles.smallBtn}
+                                disabled={busy}
+                                onClick={() => reactivateItem('/api/admin/schemes', s.id, s.name)}
+                              >
+                                Reactivate
+                              </button>
+                            ) : null}
+                            <button
+                              type="button"
+                              className={`${styles.smallBtn} ${styles.smallBtnDanger}`}
+                              onClick={() =>
+                                setDeleteTarget({
+                                  endpoint: '/api/admin/schemes',
+                                  id: s.id,
+                                  entityLabel: 'Academic Scheme',
+                                  expectedName: s.name,
+                                })
+                              }
+                            >
+                              Delete
+                            </button>
+                          </>
                         ) : null}
                       </div>
                     </td>
@@ -1328,6 +1427,20 @@ export default function ProgramsSchemesManager({
                         >
                           + Subject
                         </button>
+                        <button
+                          type="button"
+                          className={`${styles.smallBtn} ${styles.smallBtnDanger}`}
+                          onClick={() =>
+                            setDeleteTarget({
+                              endpoint: '/api/admin/semesters',
+                              id: sem.id,
+                              entityLabel: 'Semester',
+                              expectedName: sem.name,
+                            })
+                          }
+                        >
+                          Delete
+                        </button>
                       </div>
                     ) : null}
                   </div>
@@ -1336,7 +1449,9 @@ export default function ProgramsSchemesManager({
                     <span className={styles.metaSubtext}>No core subjects listed for this semester yet.</span>
                   ) : (
                     <div className={styles.subjectList}>
-                      {sem.subjects.map((sub) => (
+                      {sem.subjects
+                        .filter((sub) => showInactive || sub.is_active)
+                        .map((sub) => (
                         <div key={sub.id} className={styles.subjectRow}>
                           <div>
                             <strong>{sub.subject_code}</strong> — {sub.subject_name}
@@ -1356,13 +1471,41 @@ export default function ProgramsSchemesManager({
                               {sub.is_active ? 'Active' : 'Inactive'}
                             </span>
                             {canWriteGlobal ? (
-                              <button
-                                type="button"
-                                className={styles.smallBtn}
-                                onClick={() => openEditSubject(sub)}
-                              >
-                                Edit
-                              </button>
+                              <>
+                                <button
+                                  type="button"
+                                  className={styles.smallBtn}
+                                  onClick={() => openEditSubject(sub)}
+                                >
+                                  Edit
+                                </button>
+                                {!sub.is_active ? (
+                                  <button
+                                    type="button"
+                                    className={styles.smallBtn}
+                                    disabled={busy}
+                                    onClick={() =>
+                                      reactivateItem('/api/admin/subjects', sub.id, sub.subject_name)
+                                    }
+                                  >
+                                    Reactivate
+                                  </button>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  className={`${styles.smallBtn} ${styles.smallBtnDanger}`}
+                                  onClick={() =>
+                                    setDeleteTarget({
+                                      endpoint: '/api/admin/subjects',
+                                      id: sub.id,
+                                      entityLabel: 'Scheme Subject',
+                                      expectedName: sub.subject_name,
+                                    })
+                                  }
+                                >
+                                  Delete
+                                </button>
+                              </>
                             ) : null}
                           </div>
                         </div>
