@@ -12,6 +12,7 @@
     "export:catalogue": "node scripts/export-catalogue.mjs",
     "extract:dryrun": "node scripts/extract-dryrun.mjs",
     "test:env": "node --test scripts/assert-dev-env.test.mjs",
+    "seed:volume": "node scripts/seed-synthetic-volume.mjs",
     "admin:create": "node scripts/create-admin.mjs"
   },
   "dependencies": {

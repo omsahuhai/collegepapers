@@ -63,3 +63,4 @@ A running, append-only log of tasks completed across the project.
 | 8.10 | Phase 8 | Safe delete + reactivate + processed-paper delete with recompute | L2/L3 | pass | 2026-12-06 |
 | 9.1 | Phase 9 | Analytics, consent & marketing-lead schema (schema + rollup, no wiring) | L3/L2 | pass | 2026-12-06 |
 | 9.2 | Phase 9/8 | Analytics viewer in dashboard + remove bulk upload UI | L2/L3 | pass | 2026-12-06 |
+| 10.1 | Phase 10 | Investigation only: query performance, caching safety, index gaps | L1 | pass | 2026-12-06 |
