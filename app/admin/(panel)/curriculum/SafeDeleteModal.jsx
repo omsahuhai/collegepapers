@@ -30,25 +30,36 @@ export default function SafeDeleteModal({
     setErrorMsg('');
     setBlockers([]);
     try {
-      const payload = {
-        [target.payloadKey || 'id']: target.id,
-        confirm_name: typedName.trim(),
-        ...(target.extraPayload || {}),
-      };
-      const res = await fetch(target.endpoint, {
-        method: target.method || 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+      const method = (target.method || 'DELETE').toUpperCase();
+      let url = target.endpoint;
+      const fetchOptions = { method };
+
+      if (method === 'DELETE') {
+        const params = new URLSearchParams({
+          [target.payloadKey || 'id']: String(target.id),
+          confirm_name: typedName.trim(),
+        });
+        url = `${target.endpoint}${target.endpoint.includes('?') ? '&' : '?'}${params.toString()}`;
+      } else {
+        const payload = {
+          [target.payloadKey || 'id']: target.id,
+          confirm_name: typedName.trim(),
+          ...(target.extraPayload || {}),
+        };
+        fetchOptions.headers = { 'Content-Type': 'application/json' };
+        fetchOptions.body = JSON.stringify(payload);
+      }
+
+      const res = await fetch(url, fetchOptions);
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         setErrorMsg(json?.error || `Delete failed (${res.status}).`);
         if (Array.isArray(json?.blockers)) setBlockers(json.blockers);
         return;
       }
-      onDeleted?.(json);
-    } catch {
-      setErrorMsg('Network error while deleting record.');
+      await onDeleted?.(json);
+    } catch (err) {
+      setErrorMsg(err?.message || 'Network error while deleting record.');
     } finally {
       setBusy(false);
     }
