@@ -812,14 +812,15 @@ export default function OfferingsAdoptionsManager({
                             <button
                               type="button"
                               className={`${styles.smallBtn} ${styles.smallBtnDanger}`}
-                              onClick={() =>
+                              onClick={() => {
+                                setSelectedOfferingId(o.id);
                                 setDeleteTarget({
                                   endpoint: '/api/admin/offerings',
                                   id: o.id,
                                   entityLabel: 'Course Offering',
                                   expectedName: o.display_name || o.code,
-                                })
-                              }
+                                });
+                              }}
                             >
                               Delete
                             </button>
@@ -841,6 +842,9 @@ export default function OfferingsAdoptionsManager({
             <div>
               <h2 className={styles.panelCardTitle}>
                 Scheme Adoptions &amp; Local Electives —{' '}
+                {activeOffering.institution?.short_name || activeOffering.institution?.name
+                  ? `${activeOffering.institution?.short_name || activeOffering.institution?.name} · `
+                  : ''}
                 {activeOffering.display_name || activeOffering.code}
               </h2>
               <p className={styles.panelCardSubtitle}>
