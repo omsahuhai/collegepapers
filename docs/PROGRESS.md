@@ -61,3 +61,4 @@ A running, append-only log of tasks completed across the project.
 | 8.7b | Phase 8 | Extraction dry-run tool + scanned-PDF usable-text check | L2 | pass | 2026-12-05 |
 | 8.9 | Phase 8 | Fix 8.8 bugs + student UI parity + admin 3-section redesign | L2/L3 | pass | 2026-12-05 |
 | 8.10 | Phase 8 | Safe delete + reactivate + processed-paper delete with recompute | L2/L3 | pass | 2026-12-06 |
+| 9.1 | Phase 9 | Analytics, consent & marketing-lead schema (schema + rollup, no wiring) | L3/L2 | pass | 2026-12-06 |
