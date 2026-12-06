@@ -24,7 +24,7 @@ export default async function AdminEditPage({ params }) {
 
   const [instData, curriculumData] = await Promise.all([
     listInstitutionsForSession(session),
-    getCurriculumDataForSession(session),
+    getCurriculumDataForSession(session, { includeDependencies: false }),
   ]);
 
   const institutions = instData?.institutions || [];

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import CourseSelector from '../../../components/funnel/CourseSelector';
 import {
-  getInstitutionWithOfferings,
+  getInstitutionOfferingsOverview,
   resolveParentUniversityForInstitution,
 } from '../../../lib/data/catalogue.js';
 
@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }) {
   const { institution: code } = await params;
-  const { institution } = await getInstitutionWithOfferings(code);
+  const { institution } = await getInstitutionOfferingsOverview(code);
   return {
     title: institution
       ? `Programs at ${institution.name} | CollegePapers`
@@ -20,7 +20,7 @@ export async function generateMetadata({ params }) {
 
 export default async function InstitutionPage({ params }) {
   const { institution: code } = await params;
-  const { institution, offerings, error } = await getInstitutionWithOfferings(code);
+  const { institution, offerings, error } = await getInstitutionOfferingsOverview(code);
 
   if (error && !institution) {
     return (

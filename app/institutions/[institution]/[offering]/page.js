@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import SemesterSelector from '../../../../components/funnel/SemesterSelector';
 import {
-  getInstitutionWithOfferings,
+  getInstitutionOfferingSemesters,
   resolveParentUniversityForInstitution,
 } from '../../../../lib/data/catalogue.js';
 
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }) {
   const { institution: instCode, offering: offCode } = await params;
-  const { institution, offerings } = await getInstitutionWithOfferings(instCode);
+  const { institution, offerings } = await getInstitutionOfferingSemesters(instCode, offCode);
   const offering = (offerings || []).find((o) => o.code === offCode);
   const name = offering?.display_name || offering?.academic_programs?.name || offCode;
   return {
@@ -19,7 +19,10 @@ export async function generateMetadata({ params }) {
 
 export default async function OfferingSemestersPage({ params }) {
   const { institution: institutionCode, offering: offeringCode } = await params;
-  const { institution, offerings, error } = await getInstitutionWithOfferings(institutionCode);
+  const { institution, offerings, error } = await getInstitutionOfferingSemesters(
+    institutionCode,
+    offeringCode
+  );
 
   if (error || !institution) notFound();
   const offering = (offerings || []).find((o) => o.code === offeringCode);

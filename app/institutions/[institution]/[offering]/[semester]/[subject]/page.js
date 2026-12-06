@@ -2,7 +2,7 @@ import React from 'react';
 import { notFound } from 'next/navigation';
 import PaperArchive from '@/components/funnel/PaperArchive';
 import {
-  getInstitutionWithOfferings,
+  getInstitutionOfferingSemesterSubjects,
   resolveParentUniversityForInstitution,
 } from '@/lib/data/catalogue.js';
 import { listVisiblePapersForStudent } from '@/lib/data/papers.js';
@@ -31,8 +31,12 @@ export default async function SubjectPapersPage({ params, searchParams }) {
     ? String(query.category).toLowerCase()
     : 'regular';
 
-  // 1. Resolve institution and offering hierarchy from public catalogue
-  const { institution, offerings, error: instError } = await getInstitutionWithOfferings(institutionCode);
+  // 1. Resolve narrowed institution, offering, and semester subjects from public catalogue
+  const { institution, offerings, error: instError } = await getInstitutionOfferingSemesterSubjects(
+    institutionCode,
+    offeringCode,
+    semesterNumber
+  );
   if (instError || !institution) {
     notFound();
   }
@@ -53,13 +57,18 @@ export default async function SubjectPapersPage({ params, searchParams }) {
     notFound();
   }
 
-  // 2. Query approved question papers directly on the server (immune to Vercel SSO self-fetch blocks)
-  const { papers } = await listVisiblePapersForStudent({
-    institutionId: institution.id,
-    offeringId: offering.id,
-    subjectId: subject.id,
-    studentCategory: category,
-  });
+  // 2 & 4. Query approved papers and parent university in parallel
+  const [{ papers }, parentUniversity] = await Promise.all([
+    listVisiblePapersForStudent({
+      institutionId: institution.id,
+      offeringId: offering.id,
+      subjectId: subject.id,
+      studentCategory: category,
+    }),
+    institution.institution_type === 'affiliated_college'
+      ? resolveParentUniversityForInstitution(institution.id)
+      : Promise.resolve(null),
+  ]);
 
   // 3. Derive unique exam types and years for filter dropdowns
   const examTypes = [...new Set(papers.map((p) => p.exam_type).filter(Boolean))].sort();
@@ -75,12 +84,6 @@ export default async function SubjectPapersPage({ params, searchParams }) {
     semester_number: Number(semesterNumber),
     _category: category,
   }));
-
-  // 4. Resolve true parent university & college records for accurate breadcrumbs + Back button
-  const parentUniversity =
-    institution.institution_type === 'affiliated_college'
-      ? await resolveParentUniversityForInstitution(institution.id)
-      : null;
 
   const uniRecord = parentUniversity || institution;
   const collegeRecord = parentUniversity ? institution : null;
