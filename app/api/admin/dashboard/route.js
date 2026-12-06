@@ -15,7 +15,12 @@ export async function GET(request) {
     const auth = await requireApiAdminSession(request);
     if (auth.error) return auth.error;
 
-    const result = await getAdminDashboardForSession(auth);
+    const { searchParams } = new URL(request.url);
+    const requestedInstitutionId = searchParams.get('institution_id') || null;
+
+    const result = await getAdminDashboardForSession(auth, {
+      requestedInstitutionId,
+    });
     if (!result.allowed) {
       return NextResponse.json(
         { error: result.error },

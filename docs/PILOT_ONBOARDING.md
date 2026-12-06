@@ -38,7 +38,7 @@ Preview what the AI will extract **without touching the database or uploading an
    - **6. QUESTION TREE:** Inspect exact `question_text`, indentation for sub-questions (`1(a)`, `1(b)`), `[OR-1]` group tags, MCQ options, and any `[LOW CONFIDENCE < 0.8]` flags.
    - **7. DOCUMENT QUALITY & 8. MARKS CHECK:** Confirm `Extracted sum (OR counted once)` matches the paper's true maximum marks.
 5. **If the question tree looks wrong:**
-   - Do **not** bulk-upload yet — keep the JSON path printed at the bottom (`backups/dryrun/...json`) and send it to us so we can tune the extraction prompt before batch upload.
+   - Do **not** upload remaining papers yet — keep the JSON path printed at the bottom (`backups/dryrun/...json`) and send it to us so we can tune the extraction prompt before uploading the full batch.
 
 ---
 
@@ -72,9 +72,9 @@ Follow this exact order so every dropdown in the next step is populated:
 
 ---
 
-## 3. Canary Upload First (3–5 Real Papers)
+## 3. Upload Pilot Papers (`Upload Single Paper`)
 
-Do **not** bulk-upload all 50 papers at once. Start with **3 to 5 papers** using **`Papers`** (`/admin/papers`) → **`Upload Single Paper`**:
+Start with **3 to 5 canary papers** using **`Papers`** (`/admin/papers`) → **`Upload Single Paper`** (or via `/admin/edit` → **`+ Upload Single Paper`**), verify they process cleanly, and then upload the remaining pilot papers through the same single-paper guided wizard:
 
 1. **Step 1 (`1: Institution & Subject`):** Pick Institution → Program → Scheme → Semester → Subject.
 2. **Step 2 (`2: Exam, Session & Eligibility`):**
@@ -83,23 +83,11 @@ Do **not** bulk-upload all 50 papers at once. Start with **3 to 5 papers** using
    - Select student eligibility (`regular` / `private` — `internal_exams` allows `regular` only).
 3. **Step 3 (`3: PDF Upload & Review`):** Choose your PDF and click **`Upload & Publish Now`** (so AI extraction is automatically queued).
 
-**Wait ~5–15 minutes** (the background worker `ai_paper_worker_tick` runs every 5 minutes and processes **1 job per tick**), then verify your canary batch before uploading the rest!
+**Timing expectation:** Wait ~5–15 minutes after your canary batch before uploading the rest. Because `ai_paper_worker_tick` runs every 5 minutes and processes **1 job per tick**, 30 papers take roughly **2.5 hours** to finish AI extraction + comparison-group analytics automatically. You can close the browser; it runs in the background.
 
 ---
 
-## 4. Bulk Upload the Remaining Papers (< 50 Total)
-
-Once your 3–5 canary papers look good:
-
-1. Go to **`Papers`** (`/admin/papers`) → **`Bulk Upload (Multiple PDFs)`**.
-2. **Step 1 (`1: Shared Metadata`):** Pick Institution, Program, Scheme, Semester, Subject, Exam Category, and default session pattern.
-3. **Step 2 (`2: Select PDFs & Per-File Year/Session`):** Click **`Select Multiple PDFs →`**. The wizard auto-detects 4-digit years from filenames when present; double-check each file's `Examination Session` includes the 4-digit year.
-4. **Step 3 (`3: Upload Progress & Summary`):** Click **`Start Upload (N file(s))`**. If any single file fails, fix it and click **`Retry Failed Files (N)`** — other files are unaffected.
-5. **Timing expectation:** Because `ai_paper_worker_tick` processes **1 job every 5 minutes**, 30 papers will take roughly **2.5 hours** to finish AI extraction + comparison-group analytics automatically. You can close the browser; it runs in the background.
-
----
-
-## 5. Verification Checklist
+## 4. Verification Checklist
 
 After uploading and waiting for the queue to drain:
 
@@ -111,7 +99,7 @@ After uploading and waiting for the queue to drain:
 
 ---
 
-## 6. Do / Don't Rules
+## 5. Do / Don't Rules
 
 - **DO** run `npm run export:catalogue -- --with-files` from your terminal after onboarding to save a local backup in `backups/`.
 - **DON'T** run automated test suites (`scripts/test-task-*.mjs`) while real `paper_processing_jobs` are pending or processing (the new test guard will block it).
@@ -119,7 +107,7 @@ After uploading and waiting for the queue to drain:
 
 ---
 
-## 7. Send Me This (Pilot Feedback List)
+## 6. Send Me This (Pilot Feedback List)
 
 After your pilot run, send back:
 1. Any paper IDs where AI extraction missed questions, merged sub-questions, or failed (`dead_letter` error message from `/admin/ai`).

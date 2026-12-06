@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Task 8.4 — Paper Upload (Single + Bulk) & Management Console End-to-End Suite
+ * Task 8.4 — Paper Upload (Single) & Management Console End-to-End Suite
  *
  * Run with:
  *   node --conditions=react-server scripts/test-task-8-4.mjs
@@ -614,128 +614,17 @@ async function run() {
     console.log('  ✓ Single upload validations, scheme upload (paper_editor), and local-elective internal draft (inst_admin) passed.');
 
     // ------------------------------------------------------------------
-    // 4. Bulk Upload Mix (2 Valid + 2 Invalid -> Partial Success + Retry)
+    // 4. Realistic Volume (19+ Synthetic Papers) Search & Multi-Facet Filter Tests
     // ------------------------------------------------------------------
-    console.log('\n[4/8] Testing bulk upload partial success/failure & retry of failed items...');
-    const bulkItems = [
-      {
-        key: 'valid-2022',
-        year: 2022,
-        session: 'Winter 2022',
-        buf: makeValidPdf(`bulk-2022-${nonce}`),
-        filename: `TEST_84_bulk_2022_${nonce}.pdf`,
-      },
-      {
-        key: 'bad-pdf-2023',
-        year: 2023,
-        session: 'Winter 2023',
-        buf: Buffer.from('NOT A REAL PDF HEADER'),
-        filename: `TEST_84_bulk_badpdf_${nonce}.pdf`,
-      },
-      {
-        key: 'valid-2024',
-        year: 2024,
-        session: 'Winter 2024',
-        buf: makeValidPdf(`bulk-2024-${nonce}`),
-        filename: `TEST_84_bulk_2024_${nonce}.pdf`,
-      },
-      {
-        key: 'bad-session-2021',
-        year: 2021,
-        session: 'Winter', // missing year!
-        buf: makeValidPdf(`bulk-2021-${nonce}`),
-        filename: `TEST_84_bulk_badsession_${nonce}.pdf`,
-      },
-    ];
-
-    const bulkResults = [];
-    for (const item of bulkItems) {
-      const outcome = await uploadAndFinalizePaper({
-        cookie: editorA.cookie,
-        intentBody: {
-          conducting_institution_id: instA.id,
-          examination_category_id: semCat.id,
-          academic_program_id: prog1.id,
-          academic_scheme_id: sch1.id,
-          semester_id: sem1Sch1.id,
-          scheme_subject_id: subjDS.id,
-          examination_year: item.year,
-          examination_session: item.session,
-          original_filename: item.filename,
-          student_categories: ['regular', 'private'],
-        },
-        pdfBuffer: item.buf,
-        publishNow: true,
-        createdPaperIds,
-        createdStoragePaths,
-      });
-      if (!outcome.ok && outcome.paperId) {
-        // Mirror UI cleanup of unfinalized draft row
-        await fetch(`${BASE_URL}/api/papers/delete`, {
-          method: 'POST',
-          headers: { Cookie: editorA.cookie, Origin: BASE_URL, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ paper_id: outcome.paperId, confirm: true }),
-        });
-      }
-      bulkResults.push({ key: item.key, ...outcome });
-    }
-
-    const bulkSuccesses = bulkResults.filter((r) => r.ok);
-    const bulkFailures = bulkResults.filter((r) => !r.ok);
-    assert.equal(bulkSuccesses.length, 2, 'Expected 2 valid files in bulk batch to succeed');
-    assert.equal(bulkFailures.length, 2, 'Expected 2 invalid files in bulk batch to fail independently');
-
-    // Retry ONLY the 2 failed items with fixes
-    const retryFixes = [
-      {
-        year: 2023,
-        session: 'Winter 2023',
-        buf: makeValidPdf(`bulk-2023-fixed-${nonce}`),
-        filename: `TEST_84_bulk_2023_fixed_${nonce}.pdf`,
-      },
-      {
-        year: 2021,
-        session: 'Winter 2021',
-        buf: makeValidPdf(`bulk-2021-fixed-${nonce}`),
-        filename: `TEST_84_bulk_2021_fixed_${nonce}.pdf`,
-      },
-    ];
-    for (const fix of retryFixes) {
-      const retryOutcome = await uploadAndFinalizePaper({
-        cookie: editorA.cookie,
-        intentBody: {
-          conducting_institution_id: instA.id,
-          examination_category_id: semCat.id,
-          academic_program_id: prog1.id,
-          academic_scheme_id: sch1.id,
-          semester_id: sem1Sch1.id,
-          scheme_subject_id: subjDS.id,
-          examination_year: fix.year,
-          examination_session: fix.session,
-          original_filename: fix.filename,
-          student_categories: ['regular'],
-        },
-        pdfBuffer: fix.buf,
-        publishNow: true,
-        createdPaperIds,
-        createdStoragePaths,
-      });
-      assert.equal(retryOutcome.ok, true, `Retry failed for ${fix.filename}: ${retryOutcome.error}`);
-    }
-    console.log('  ✓ Bulk batch: 2 succeeded + 2 failed independently; retry of failed items succeeded.');
-
-    // ------------------------------------------------------------------
-    // 5. Realistic Volume (18+ Synthetic Papers) Search & Multi-Facet Filter Tests
-    // ------------------------------------------------------------------
-    console.log('\n[5/8] Seeding extra synthetic papers (total >= 18) and verifying search/filters...');
+    console.log('\n[4/7] Seeding extra synthetic papers (total >= 19) and verifying search/filters...');
     const extraFixtures = [];
-    for (let i = 1; i <= 14; i++) {
-      const isB = i > 10;
+    for (let i = 1; i <= 17; i++) {
+      const isB = i > 13;
       const year = i % 3 === 0 ? 2024 : i % 2 === 0 ? 2023 : 2022;
       const isPub = i % 2 === 0;
       const isInt = i === 9 || i === 10;
       const pid = crypto.randomUUID();
-      const sPath = `question-papers/${isB ? instB.code : instA.code}/bulk-test-${i}-${nonce}.pdf`;
+      const sPath = `question-papers/${isB ? instB.code : instA.code}/vol-test-${i}-${nonce}.pdf`;
       createdPaperIds.push(pid);
       createdStoragePaths.push(sPath);
       extraFixtures.push({
@@ -760,8 +649,8 @@ async function run() {
         published_at: isPub ? new Date().toISOString() : null,
       });
     }
-    const { error: bulkInsErr } = await serviceClient.from('papers').insert(extraFixtures);
-    if (bulkInsErr) throw bulkInsErr;
+    const { error: extraInsErr } = await serviceClient.from('papers').insert(extraFixtures);
+    if (extraInsErr) throw extraInsErr;
     await serviceClient.from('paper_student_categories').insert(
       extraFixtures.flatMap((p, idx) =>
         idx % 4 === 0 && !p.assessment_type_id
@@ -904,11 +793,11 @@ async function run() {
     assert.equal(unpubJson.ai_job_cancellation?.cancelled_count, 1);
 
     // 6d. Delete safety (Task 8.10): published/processed require confirm_name (400 if omitted) and succeed when typed
-    const bulkPubPaperId = bulkSuccesses[0].paper.id;
+    const instAPubPaperId = extraFixtures.find((p) => p.is_published && p.conducting_institution_id === instA.id).id;
     const delPubMissingName = await fetch(`${BASE_URL}/api/papers/delete`, {
       method: 'POST',
       headers: { Cookie: editorA.cookie, Origin: BASE_URL, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ paper_id: bulkPubPaperId, confirm: true }),
+      body: JSON.stringify({ paper_id: instAPubPaperId, confirm: true }),
     });
     assert.equal(delPubMissingName.status, 400);
 
@@ -987,12 +876,12 @@ async function run() {
 
       // Cross-inst publish, unpublish, visibility, eligibility, delete
       for (const [ep, method, body] of [
-        ['/api/papers/publish', 'POST', { paper_id: bulkPubPaperId }],
-        ['/api/papers/unpublish', 'POST', { paper_id: bulkPubPaperId }],
-        ['/api/papers/visibility', 'POST', { paper_id: bulkPubPaperId, institution_id: instB.id, decision: 'include' }],
-        ['/api/papers/visibility', 'DELETE', { paper_id: bulkPubPaperId, institution_id: instB.id }],
-        ['/api/papers/eligibility', 'POST', { paper_id: bulkPubPaperId, student_categories: ['regular'] }],
-        ['/api/papers/delete', 'POST', { paper_id: bulkPubPaperId, confirm: true }],
+        ['/api/papers/publish', 'POST', { paper_id: instAPubPaperId }],
+        ['/api/papers/unpublish', 'POST', { paper_id: instAPubPaperId }],
+        ['/api/papers/visibility', 'POST', { paper_id: instAPubPaperId, institution_id: instB.id, decision: 'include' }],
+        ['/api/papers/visibility', 'DELETE', { paper_id: instAPubPaperId, institution_id: instB.id }],
+        ['/api/papers/eligibility', 'POST', { paper_id: instAPubPaperId, student_categories: ['regular'] }],
+        ['/api/papers/delete', 'POST', { paper_id: instAPubPaperId, confirm: true }],
       ]) {
         const r = await fetch(`${BASE_URL}${ep}`, {
           method,
@@ -1031,11 +920,12 @@ async function run() {
       assert.equal(pageRes.status, 200, `${label} must receive 200 on /admin/papers`);
       const html = await pageRes.text();
       assert.ok(html.includes('Papers Upload'), `${label} /admin/papers missing workspace heading`);
+      assert.equal(html.includes('Bulk Upload'), false, `${label} /admin/papers must not render removed Bulk Upload UI`);
       if (label !== 'super_admin') {
         assert.equal(html.includes(instB.name), false, `${label} /admin/papers must not leak Inst B`);
       }
 
-      const intelRes = await fetch(`${BASE_URL}/admin/papers/${bulkPubPaperId}/intelligence`, {
+      const intelRes = await fetch(`${BASE_URL}/admin/papers/${instAPubPaperId}/intelligence`, {
         headers: { Cookie: cookie },
         redirect: 'manual',
       });
@@ -1046,7 +936,7 @@ async function run() {
 
     // Cross-inst intelligence placeholder redirect for Inst B editor
     const crossIntelRes = await fetch(
-      `${BASE_URL}/admin/papers/${bulkPubPaperId}/intelligence`,
+      `${BASE_URL}/admin/papers/${instAPubPaperId}/intelligence`,
       { headers: { Cookie: editorB.cookie }, redirect: 'manual' }
     );
     assert.equal(crossIntelRes.status, 307);

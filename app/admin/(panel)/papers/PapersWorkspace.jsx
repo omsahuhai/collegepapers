@@ -4,12 +4,10 @@ import React, { useMemo, useState } from 'react';
 import styles from '../../../../styles/admin/admin.module.css';
 import PapersListManager from './PapersListManager.jsx';
 import SinglePaperUploadWizard from './SinglePaperUploadWizard.jsx';
-import BulkPaperUploadWizard from './BulkPaperUploadWizard.jsx';
 
 const TABS = [
   { id: 'manage', label: 'Manage Papers' },
   { id: 'single-upload', label: 'Upload Single Paper' },
-  { id: 'bulk-upload', label: 'Bulk Upload (Multiple PDFs)' },
 ];
 
 export default function PapersWorkspace({ initialData }) {
@@ -30,8 +28,8 @@ export default function PapersWorkspace({ initialData }) {
 
   const roleSummary =
     initialData.role === 'super_admin'
-      ? 'Full global paper upload, bulk batching, publish/unpublish, D1a visibility overrides, and safe draft deletion across all institutions.'
-      : `Full upload, bulk batching, publish/unpublish, eligibility, and visibility management strictly scoped to ${
+      ? 'Full global paper upload, publish/unpublish, D1a visibility overrides, and safe draft deletion across all institutions.'
+      : `Full upload, publish/unpublish, eligibility, and visibility management strictly scoped to ${
           initialData.scopedInstitutions?.[0]?.name || 'your assigned institution'
         }.`;
 
@@ -110,28 +108,6 @@ export default function PapersWorkspace({ initialData }) {
 
       {activeTab === 'single-upload' ? (
         <SinglePaperUploadWizard
-          role={initialData.role}
-          scopedInstitutionId={initialData.scopedInstitutionId}
-          institutions={initialData.scopedInstitutions}
-          programs={initialData.programs}
-          schemes={initialData.schemes}
-          semesters={initialData.semesters}
-          schemeSubjects={initialData.schemeSubjects}
-          offerings={initialData.offerings}
-          adoptions={initialData.adoptions}
-          localSubjects={initialData.localSubjects}
-          assessmentTypes={initialData.assessmentTypes}
-          examinationCategories={initialData.examinationCategories}
-          onPaperCreated={handlePaperCreated}
-          onSwitchToManage={() => {
-            setRefreshSignal((s) => s + 1);
-            setActiveTab('manage');
-          }}
-        />
-      ) : null}
-
-      {activeTab === 'bulk-upload' ? (
-        <BulkPaperUploadWizard
           role={initialData.role}
           scopedInstitutionId={initialData.scopedInstitutionId}
           institutions={initialData.scopedInstitutions}

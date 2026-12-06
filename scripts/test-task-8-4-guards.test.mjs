@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   canRoleManageInstitutionPaper,
   evaluatePaperDeletionSafety,
-  extractYearFromFilename,
   formatSessionWithYear,
   validatePaperHierarchySelection,
   validateSessionIncludesYear,
@@ -34,11 +33,7 @@ test('validateSessionIncludesYear enforces year presence and rejects mismatches'
   assert.equal(validateSessionIncludesYear('2026', 2026).valid, true);
 });
 
-test('extractYearFromFilename and formatSessionWithYear prefill multi-year bulk items cleanly', () => {
-  assert.equal(extractYearFromFilename('CS301_May_2023.pdf'), 2023);
-  assert.equal(extractYearFromFilename('algo-2019-setA.pdf'), 2019);
-  assert.equal(extractYearFromFilename('no-year-file.pdf'), null);
-
+test('formatSessionWithYear formats examination session labels with the selected year', () => {
   assert.equal(formatSessionWithYear('Winter', 2024), 'Winter 2024');
   assert.equal(formatSessionWithYear('May-June 2023', 2024), 'May-June 2024');
   assert.equal(formatSessionWithYear('Winter 2024', 2024), 'Winter 2024');

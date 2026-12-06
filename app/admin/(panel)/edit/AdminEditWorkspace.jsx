@@ -9,7 +9,6 @@ import SemesterSelector from '@/components/funnel/SemesterSelector';
 import SubjectSelector from '@/components/funnel/SubjectSelector';
 import PapersListManager from '../papers/PapersListManager.jsx';
 import SinglePaperUploadWizard from '../papers/SinglePaperUploadWizard.jsx';
-import BulkPaperUploadWizard from '../papers/BulkPaperUploadWizard.jsx';
 import styles from '@/styles/admin/admin.module.css';
 
 export default function AdminEditWorkspace({
@@ -54,8 +53,8 @@ export default function AdminEditWorkspace({
   const [localSubjCode, setLocalSubjCode] = useState('');
   const [localSubjName, setLocalSubjName] = useState('');
 
-  // Subject-level upload toggle
-  const [uploadMode, setUploadMode] = useState('none'); // 'none' | 'single' | 'bulk'
+  // Subject-level single paper upload panel
+  const [showSingleUpload, setShowSingleUpload] = useState(false);
   const [papersRefreshSignal, setPapersRefreshSignal] = useState(0);
 
   const programs = curriculum?.programs || [];
@@ -696,17 +695,10 @@ export default function AdminEditWorkspace({
               </Link>
               <button
                 type="button"
-                className={uploadMode === 'single' ? styles.smallBtnPrimary : styles.smallBtn}
-                onClick={() => setUploadMode((m) => (m === 'single' ? 'none' : 'single'))}
+                className={showSingleUpload ? styles.smallBtnPrimary : styles.smallBtn}
+                onClick={() => setShowSingleUpload((prev) => !prev)}
               >
                 + Upload Single Paper
-              </button>
-              <button
-                type="button"
-                className={uploadMode === 'bulk' ? styles.smallBtnPrimary : styles.smallBtn}
-                onClick={() => setUploadMode((m) => (m === 'bulk' ? 'none' : 'bulk'))}
-              >
-                + Bulk Upload
               </button>
             </div>
           </div>
@@ -715,7 +707,7 @@ export default function AdminEditWorkspace({
           </p>
         </section>
 
-        {uploadMode === 'single' ? (
+        {showSingleUpload ? (
           <SinglePaperUploadWizard
             role={role}
             scopedInstitutionId={scopedInstitutionId}
@@ -729,25 +721,7 @@ export default function AdminEditWorkspace({
             adoptions={paperBootstrap.adoptions}
             examinationCategories={examinationCategories}
             assessmentTypes={paperBootstrap.assessmentTypes}
-            onUploadComplete={() => setPapersRefreshSignal((s) => s + 1)}
-          />
-        ) : null}
-
-        {uploadMode === 'bulk' ? (
-          <BulkPaperUploadWizard
-            role={role}
-            scopedInstitutionId={scopedInstitutionId}
-            institutions={paperBootstrap.institutions}
-            programs={paperBootstrap.programs}
-            schemes={paperBootstrap.schemes}
-            semesters={paperBootstrap.semesters}
-            schemeSubjects={paperBootstrap.schemeSubjects}
-            localSubjects={paperBootstrap.localSubjects}
-            offerings={paperBootstrap.offerings}
-            adoptions={paperBootstrap.adoptions}
-            examinationCategories={examinationCategories}
-            assessmentTypes={paperBootstrap.assessmentTypes}
-            onBatchComplete={() => setPapersRefreshSignal((s) => s + 1)}
+            onPaperCreated={() => setPapersRefreshSignal((s) => s + 1)}
           />
         ) : null}
 

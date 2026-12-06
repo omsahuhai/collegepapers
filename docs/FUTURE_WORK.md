@@ -259,3 +259,9 @@
   - *What it is:* Review real `backups/dryrun/*.json` previews generated via `npm run extract:dryrun` and refine `buildSystemInstruction()` in `lib/ai/extractor.js` for real paper formatting nuances (watermarks, multi-column scans, OR-group phrasing).
   - *Why deferred:* Intentionally paused per founder decision until real dry-run outputs from pilot PDFs are reviewed.
   - *Source:* Task `8.7b` founder decision.
+
+- **Bulk Paper Upload UI (deferred until multi-college expansion)**
+  - *What it is:* Bulk upload UI (`BulkPaperUploadWizard.jsx`, single/bulk toggles in `PapersWorkspace.jsx` and `AdminEditWorkspace.jsx`) was removed per founder request so `SinglePaperUploadWizard.jsx` is the sole upload path during initial pilot.
+  - *Why deferred:* Deferred until multi-college expansion requires multi-PDF batch uploads.
+  - *Reference & reuse:* Original implementation is preserved in Task `8.4` commit `a614c6e` (`app/admin/(panel)/papers/BulkPaperUploadWizard.jsx`); the shared client pipeline `uploadSinglePaperPipeline()` in `app/admin/(panel)/papers/paperUploadClient.js` remains intact and reusable when rebuilt.
+  - *Source:* Task `9.2` founder decision.
