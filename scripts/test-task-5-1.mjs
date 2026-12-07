@@ -1,9 +1,24 @@
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
+import { registerHooks } from 'node:module';
 import { createClient } from '@supabase/supabase-js';
 import { assertDevEnv } from './assert-dev-env.mjs';
 import { cleanupVerifiedTestFixtures } from './lib/safe-test-cleanup.mjs';
 import { assertSafeToRunTests, captureRealDataSnapshot, assertRealDataUnchanged } from './lib/real-data-guards.mjs';
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === 'server-only') {
+      return {
+        shortCircuit: true,
+        url: 'data:text/javascript,export default {};',
+      };
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+try { process.loadEnvFile?.('.env'); } catch {}
 
 if (!assertDevEnv(process.env, process.cwd())) {
   process.exit(1);
@@ -29,8 +44,6 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function waitForServer(url, timeoutMs = 30000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
-    await assertSafeToRunTests(serviceClient);
-    const __realDataSnapshot = await captureRealDataSnapshot(serviceClient);
     try {
       const res = await fetch(url);
       if (res.status < 500) return true;
@@ -60,6 +73,9 @@ async function run() {
 
   const createdStoragePaths = [];
   let server = null;
+
+  await assertSafeToRunTests(serviceClient);
+  const __realDataSnapshot = await captureRealDataSnapshot(serviceClient);
 
   try {
     // 1. Verify Public Key Architecture
@@ -492,8 +508,11 @@ async function run() {
 
     const foundInstA = instList.find((i) => i.id === instA.id);
     const foundInstB = instList.find((i) => i.id === instB.id);
-    if (!foundInstA || !foundInstB) {
-      throw new Error('listInstitutions() missing synthetic test institutions!');
+    if (!foundInstA) {
+      throw new Error('listInstitutions() missing synthetic university instA!');
+    }
+    if (foundInstB) {
+      throw new Error('listInstitutions() unexpectedly included affiliated_college instB (Task 6.1 filters to university/autonomous_college)!');
     }
     console.log('  - Sample Institution Row Shape:');
     console.log('   ', JSON.stringify(foundInstA));
@@ -508,7 +527,7 @@ async function run() {
     ) {
       throw new Error('Institution row shape does not match UI contract');
     }
-    console.log('  ✓ Verified: listInstitutions() returns active institutions via anon client with expected shape.');
+    console.log('  ✓ Verified: listInstitutions() returns active top-level institutions (university/autonomous_college) and excludes affiliated_college.');
 
     // 5b. Test getInstitutionWithOfferings()
     const instAData = await getInstitutionWithOfferings(instA.code);

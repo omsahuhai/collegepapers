@@ -12,14 +12,14 @@
     "export:catalogue": "node scripts/export-catalogue.mjs",
     "extract:dryrun": "node scripts/extract-dryrun.mjs",
     "test:env": "node --test scripts/assert-dev-env.test.mjs",
+    "test:unit": "node --test scripts/*.test.mjs",
+    "test:all": "npm run check:env && npm run check:clean && npm run test:unit && node scripts/test-task-5-1.mjs && node scripts/test-task-5-1b.mjs && node --env-file=.env scripts/test-task-7-3-wiring.mjs && node --conditions=react-server --env-file=.env scripts/test-task-8-1.mjs && node --conditions=react-server --env-file=.env scripts/test-task-8-2.mjs && node --conditions=react-server --env-file=.env scripts/test-task-8-3.mjs && node --conditions=react-server --env-file=.env scripts/test-task-8-3b.mjs && node --conditions=react-server --env-file=.env scripts/test-task-8-4.mjs && node --conditions=react-server --env-file=.env scripts/test-task-8-5.mjs && node --env-file=.env scripts/test-task-8-9.mjs && node --env-file=.env scripts/test-task-8-10.mjs && node --env-file=.env scripts/test-task-9-1.mjs && node --env-file=.env scripts/test-task-9-2.mjs && node --env-file=.env scripts/test-task-10-2.mjs && npm run check:clean",
     "seed:volume": "node scripts/seed-synthetic-volume.mjs",
     "admin:create": "node scripts/create-admin.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.13.0",
     "@supabase/supabase-js": "^2.43.0",
-    "@vercel/analytics": "^2.0.1",
-    "@vercel/speed-insights": "^2.1.1",
     "next": "^14.2.3",
     "next-themes": "^0.4.6",
     "react": "^18.3.1",

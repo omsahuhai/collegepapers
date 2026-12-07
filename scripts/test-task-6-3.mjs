@@ -20,10 +20,6 @@ import { assertDevEnv } from './assert-dev-env.mjs';
 import { cleanupVerifiedTestFixtures } from './lib/safe-test-cleanup.mjs';
 import { assertSafeToRunTests, captureRealDataSnapshot, assertRealDataUnchanged } from './lib/real-data-guards.mjs';
 
-await assertSafeToRunTests(serviceClient);
-
-const __realDataSnapshot = await captureRealDataSnapshot(serviceClient);
-
 try { process.loadEnvFile?.('.env'); } catch {}
 
 if (!assertDevEnv(process.env, process.cwd())) {
@@ -40,6 +36,9 @@ if (!SUPABASE_URL || !SUPABASE_KEY) {
 const serviceClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
+
+await assertSafeToRunTests(serviceClient);
+const __realDataSnapshot = await captureRealDataSnapshot(serviceClient);
 
 function createAuthClient() {
   return createClient(SUPABASE_URL, SUPABASE_KEY, {

@@ -123,10 +123,10 @@
   - *Why deferred:* Intentional Task `9.1` scope boundary ("schema + rollup, no wiring") until frontend consent UX and DPDP review are finalized.
   - *Source:* `app/api/analytics/events/route.js`, `docs/PROGRESS.md` (Tasks `9.1` / `9.2`).
 
-- **Third-party Vercel telemetry (`@vercel/analytics` + `@vercel/speed-insights`) inclusion & DPDP consent policy (Undecided)**
-  - *What it is:* `app/layout.js#L2-L3,L23-L24` mounts both `<Analytics />` (`@vercel/analytics/next`) and `<SpeedInsights />` (`@vercel/speed-insights/next`, added in commit `5222d8d` without a `PROGRESS.md` task row). It has not yet been decided whether these third-party Vercel scripts remain enabled permanently in production, should be gated behind `visitor_consents` (`analytics_granted_at`), or are superseded/complemented by the first-party Phase 9 `analytics_events` pipeline.
-  - *Why deferred:* No founder decision recorded yet in the repo; must be settled alongside DPDP consent banner wiring before public launch.
-  - *Source:* `app/layout.js#L2-L3,L23-L24`, commit `5222d8d` (2026-12-06).
+- **Third-party Vercel telemetry (`@vercel/analytics` + `@vercel/speed-insights`) — Removed pending consent UI**
+  - *What it is:* `@vercel/analytics` and `@vercel/speed-insights` (`app/layout.js` + `package.json`, added in commit `5222d8d` without a consent gate) were removed in Task `11.1` because they send visitor data to a third party without a DPDP consent gate.
+  - *Why deferred:* Deferred re-add until Phase 9's consent banner (`visitor_consents` / `analytics_granted_at`) is implemented and reviewed.
+  - *Source:* `app/layout.js`, `package.json`, commit `5222d8d` (2026-12-06), removed in Task `11.1` (2026-12-07).
 
 - **Consent-collection UI, marketing-lead capture flow, and legal / DPDP Act compliance review**
   - *What it is:* Database tables `visitor_consents` (granular `analytics`, `ai_conversation_processing`, `marketing_third_party` timestamps) and consent-guarded `marketing_leads` (`trg_marketing_leads_consent_guard`) plus `purge_visitor_data()` exist from Task `9.1`, but no frontend consent banner, lead-capture UI/endpoint, user-facing deletion flow, or formal DPDP legal review exists yet.

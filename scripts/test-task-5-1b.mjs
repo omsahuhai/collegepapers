@@ -5,6 +5,8 @@ import { assertDevEnv } from './assert-dev-env.mjs';
 import { cleanupVerifiedTestFixtures } from './lib/safe-test-cleanup.mjs';
 import { assertSafeToRunTests, captureRealDataSnapshot, assertRealDataUnchanged } from './lib/real-data-guards.mjs';
 
+try { process.loadEnvFile?.('.env'); } catch {}
+
 if (!assertDevEnv(process.env, process.cwd())) {
   process.exit(1);
 }
@@ -27,8 +29,6 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function waitForServer(url, timeoutMs = 30000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
-    await assertSafeToRunTests(serviceClient);
-    const __realDataSnapshot = await captureRealDataSnapshot(serviceClient);
     try {
       const res = await fetch(url);
       if (res.status < 500) return true;
@@ -58,6 +58,9 @@ async function run() {
 
   const createdStoragePaths = [];
   let server = null;
+
+  await assertSafeToRunTests(serviceClient);
+  const __realDataSnapshot = await captureRealDataSnapshot(serviceClient);
 
   try {
     // 1. Start Next.js server
