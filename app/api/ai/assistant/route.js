@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getClientIp } from '@/lib/validation.js';
 import {
   VISITOR_COOKIE_NAME,
   answerAssistantQuestion,
@@ -9,14 +10,6 @@ export const fetchCache = 'force-no-store';
 export const runtime = 'nodejs';
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'private, no-store, max-age=0' };
-
-function getClientIp(request) {
-  const forwarded = request.headers.get('x-forwarded-for');
-  if (forwarded) {
-    return forwarded.split(',')[0].trim();
-  }
-  return request.headers.get('x-real-ip') || '';
-}
 
 export async function POST(request) {
   try {
