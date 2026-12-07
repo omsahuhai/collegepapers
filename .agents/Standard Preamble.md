@@ -35,3 +35,7 @@ Small commits to architecture/database-v2 only. No force-push. No rewriting publ
 
 REAL-DATA STAGING RULE
 - Once real academic data exists in dev (`inwwoxirmmmhtjpdeflm`), dev is a staging database. Never run global table-zero assertions, never run pattern-based cleanup against non-`TEST_` data, and never run worker/queue tests while real `paper_processing_jobs` are pending or processing. Use `scripts/lib/real-data-guards.mjs` (`assertSafeToRunTests`, `captureRealDataSnapshot`, `assertRealDataUnchanged`) and `npm run check:clean`.
+
+DOCUMENTATION MAINTENANCE RULE (STANDING REQUIREMENT)
+- Every future task that changes application code, database schema/migrations, security/RBAC rules, caching/performance behavior, scripts, or user/admin behavior MUST update whichever existing documentation file(s) that change affects (e.g., `docs/HANDOVER.md`, `docs/FUTURE_WORK.md`, `docs/PILOT_ONBOARDING.md`, `docs/architecture/*.md`, `docs/runbooks/*.md`, `docs/database-v2/*.md`) **as part of that same task and commit** — never deferred to a separate later cleanup.
+- This is a mandatory, non-optional standing requirement. A task is **NOT considered complete** if any relevant documentation file was left stale or contradicted by the task's changes.

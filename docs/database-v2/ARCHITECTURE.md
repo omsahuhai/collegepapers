@@ -1,4 +1,12 @@
-# CollegePapers database v2
+> [!WARNING]
+> **SUPERSEDED HISTORICAL DOCUMENT (2026-11-05):** This file documented the initial 20-table v2 prototype (`20261105000100`–`20261105000500`) prior to the clean baseline replacement in Task `1.3` (`2026-11-27`). Tables listed below such as `course_subjects` and `examination_schemes` were dropped/replaced, and public catalogue/paper access is now live.
+>
+> **Authoritative Current References:**
+> - Live schema, ADRs 01–08, and 38-table ERD: [docs/architecture/02-adr-and-erd.md](../architecture/02-adr-and-erd.md)
+> - Session handover & operational summary: [docs/HANDOVER.md](../HANDOVER.md)
+> - Storage conventions: [docs/database-v2/STORAGE.md](STORAGE.md)
+
+# CollegePapers database v2 (Historical Prototype Note)
 
 ## Scope
 Clean v2 architecture for a new hosted development project. This does not migrate, alter, or delete anything in the legacy Supabase project.

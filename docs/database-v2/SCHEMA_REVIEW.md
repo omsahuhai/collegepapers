@@ -1,37 +1,32 @@
+> [!NOTE]
+> **RECONCILED AGAINST CURRENT ARCHITECTURE (2026-12-07):** The schema invariants and access-model items below were written for the initial Nov 5 prototype (prior to Task `1.3` clean replacement). All database-level invariants and read-access gates are now **implemented and active** on dev (`inwwoxirmmmhtjpdeflm`); the **Deployment gate** section below remains the active pre-production cutover checklist referenced by `docs/FUTURE_WORK.md`.
+
 # Schema v2 review — invariants and access model
 
-The initial schema is a structural baseline. Before production release, enforce the following cross-table invariants in PostgreSQL (not only the application):
+## Historical Prototype Invariants & Access Model (Resolved in Phases 1–5)
 
-- A course subject's semester must be from the academic scheme used by its institution course offering.
-- A paper's examination category must belong to the paper's examination scheme.
-- A paper's examination scheme must match its authority institution and academic scheme.
-- The paper's semester and course subject must agree with the paper's academic scheme.
-- The course subject's offering must reference the same academic programme as the paper.
-- A paper's assessment type must belong to the selected examination category and conducting institution.
-- Internal Exams papers must not list Private in `paper_student_categories`; they should require Regular eligibility.
-- Semester Exam may list Regular, Private, or both depending on the actual paper.
-- When a paper is reached through an institution context, eligibility must consider the target institution's active offering, affiliation/relationship, authority, programme, academic scheme and subject mapping.
-- A manual exclude always vetoes automatic visibility; a manual include is an explicit exception but must still satisfy hard safety rules (published status, matching academic identity, student category).
+The initial schema was a structural baseline. The invariants below—originally written against prototype table names (`course_subjects`, `examination_schemes`)—were enforced in PostgreSQL during the clean replacement baseline (`Tasks 1.2`–`1.5`, migrations `20261127062619`–`20261127072425`) and RLS/API phases (`Phases 3`–`5`):
 
-Recommended implementation: add composite unique keys for stable academic dimensions and use composite foreign keys where possible. Use constraint triggers only for invariants that cannot be represented with declarative constraints. Every trigger must use a fixed search_path, have explicit execution grants and include tests.
+- *Replaced prototype entities:* `course_subjects` was replaced by authority-owned `scheme_subjects` + offering-scoped `offering_local_subjects` (ADR-07); `examination_schemes` was dropped (`papers` links directly to `academic_schemes`, `academic_programs`, `semesters`, `examination_categories`, and `assessment_types`).
+- *Enforced invariants (verified live on `inwwoxirmmmhtjpdeflm`):*
+  - `validate_paper_academic_consistency` enforces program ↔ scheme ↔ semester ↔ `scheme_subject_id` / `offering_local_subject_id` alignment on `papers`.
+  - `trg_offering_scheme_adoptions_program_guard` enforces scheme ↔ offering `academic_program_id` alignment.
+  - `trg_papers_internal_assessment_guard` enforces `assessment_types.institution_id = conducting_institution_id`, local-subject ownership, and re-checks existing `private`/visibility rows on `UPDATE` (D1/D1a).
+  - `trg_d1a_paper_visibility_guard` blocks manual cross-institution overrides on `internal_exams` papers (D1a).
+  - `trg_paper_student_category_guard` rejects `'private'` rows on `internal_exams` papers (D5).
+  - `public.is_paper_visible_to_institution` (and batched `public.filter_visible_papers_for_institution`, Task `10.2`) enforce `is_published = true`, student category, D1/D1a isolation, manual exclude veto, manual include, active/historical `offering_scheme_adoptions`, and `autonomous_successor_of` transitions.
 
-## Access model for release
+## Access model for release (Resolved in Phases 3–6)
 
-Current baseline intentionally does not expose `papers`, visibility decisions, AI payloads, processing jobs, or audit logs to anonymous/authenticated users. The Next.js server currently uses the Supabase service role; it must not return unrestricted rows or signed URLs without checking access.
+Public `anon`/`authenticated` Data API access is hardened via `20261127062753_harden_data_api_grants.sql` and `20261128145223_role_model_and_rls_policies.sql`:
+- `papers`, `paper_institution_visibility`, `paper_student_categories`, AI/quota/analytics tables, and `audit_logs` have **zero** `anon` grants.
+- Student paper listing (`GET /api/papers/list` and `lib/data/papers.js`) and downloads (`GET /api/download`, 60s signed Storage URL) verify `is_published`, visibility RPCs, and self-declared `student_category` server-side before returning metadata or signed URLs, never exposing `paper_intelligence.extracted_text` or private admin fields.
+- Admin mutations use `requireApiAdminSession()` + `private.has_role()` + immutable `audit_logs`.
 
-Before opening read access:
-1. Implement a security-invoker view or RPC that accepts an institution context and paper id/filter.
-2. It must resolve automatic eligibility and the manual override semantics.
-3. Require `is_published = true`.
-4. Filter the selected student category; reject Internal Exams for Private.
-5. Return only public paper metadata (never raw extracted text or private admin fields).
-6. Implement a download action that re-runs the same policy before minting a short-lived Storage signed URL.
-7. Test both allowed and denied cases using SQL/RLS tests.
-
-## Deployment gate
-Never promote this migration to the existing production project until:
+## Deployment gate (Still Active for Production Cutover)
+Never promote v2 migrations to the existing production project (`osdqszlyyhetdnlargrn`) until:
 - the full v2 app has been switched and tested against this schema,
-- the database invariants and access tests pass,
+- the database invariants and access tests pass (`npm run check:clean` + integration/unit suites),
 - backup/export of all legacy data and storage files is complete,
 - old and new paper counts/checksums/AI relationships reconcile,
 - a rollback plan exists.

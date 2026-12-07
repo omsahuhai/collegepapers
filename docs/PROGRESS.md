@@ -66,3 +66,10 @@ A running, append-only log of tasks completed across the project.
 | 10.1 | Phase 10 | Investigation only: query performance, caching safety, index gaps | L1 | pass | 2026-12-06 |
 | 10.2 | Phase 10 | Fix region mismatch + N+1 visibility checks + catalogue duplicate fetches + 1000-row correctness bug | L2/L3 | pass | 2026-12-06 |
 | 10.3 | Phase 10 | Fix per-request auth overhead + perceived-speed fixes + main-branch comparison | L2 | pass | 2026-12-06 |
+| D.1 | Docs | Full documentation audit & evidence-based rewrite | L1 | pass | 2026-12-07 |
+
+---
+
+### Git History Reconciliation Notes (Verified in Task `D.1`, 2026-12-07)
+- **Ad-hoc / hotfix commits without separate task rows above:** `ae1645a` (`SafeDeleteModal` query-param `DELETE` fix, post-`8.10`), `7e11550` (`OfferingsAdoptionsManager` institution display/delete fix, post-`8.10`), `5222d8d` (`chore: add @vercel/speed-insights to root layout`, post-`10.3`), and doc-only sync commits `e55cfe2`, `0218805`, `db27ca1`, `ea90bc1`, `4db2aba`.
+- **Task `8.8` absence:** `8.9` references fixing `8.8` bugs, but no `8.8` commit or `PROGRESS.md` row exists in git history (exact origin `NOT FOUND` in repo).

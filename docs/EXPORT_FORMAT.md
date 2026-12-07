@@ -64,12 +64,13 @@ Tables are exported and must be restored in this exact order to satisfy foreign 
 
 ## 4. Intentionally Excluded Tables
 
-These tables are **never** exported (secrets, auth, logs, ephemeral rate limits, or transient queues):
+These tables are **never** exported (secrets, auth, logs, ephemeral rate limits, transient queues, or privacy/analytics/settings tables not part of the academic catalogue snapshot):
 
 - `audit_logs` *(permanent append-only log)*
 - `auth.users`, `admin_roles`, `profiles` *(accounts & credentials)*
 - `bookmarks`, `visitor_identities`, `ai_quota_daily`, `ai_usage_ledger`, `ai_provider_budget_daily`
 - `paper_processing_jobs` *(transient queue state)*
+- `analytics_events`, `analytics_ingest_rate_limits`, `analytics_partition_registry`, `analytics_rollup_runs`, `daily_interaction_rollups`, `daily_search_term_rollups`, `visitor_consents`, `marketing_leads`, `user_profiles`, `app_settings` *(Phase 9 analytics, consent, leads, profiles, and runtime retention config; `export-catalogue.mjs` exports only the 19 `EXPORT_TABLES_IN_FK_ORDER` tables above)*
 
 ---
 

@@ -7,11 +7,6 @@
 
 ## 1. Frontend / UX
 
-- **Institution offerings page layout (`combined list` vs `multi-step funnel`)**
-  - *What it is:* `app/institutions/[institution]/page.js` currently renders a combined `<header>` and grouped `<article>` / `<ul>` list of semesters and subjects, while `components/funnel/CourseSelector.jsx`, `SemesterSelector.jsx`, and `SubjectSelector.jsx` remain unused (referencing legacy `/institutes/...` routes).
-  - *Why deferred:* Pending founder review on whether to keep the combined offerings/subjects view or restore separate selector steps.
-  - *Source:* `docs/HANDOVER.md#L170` (Task `6.1` / `6.3a`, commit `265f48a` / `4e526f9`).
-
 - **University campus card wording**
   - *What it is:* `app/institutions/[institution]/colleges/page.js` synthesizes a `"<University Name> (Teaching Departments / Campus)"` `SelectionCard` for direct on-campus university offerings.
   - *Why deferred:* Visual parity was inspected in Task `6.1c`, but final copy and placement await founder sign-off.
@@ -38,9 +33,9 @@
   - *Source:* Phase 7 scope split / founder decision recorded in session handover (Task `7.1c`, commit `eeef5d0`).
 
 - **Untracked Task `0.3` baseline screenshots cleanup decision**
-  - *What it is:* `docs/baseline/ui/preview-*.png` and `production-{home,institution,paper_list,saved_drawer,modal}-*.png` remain untracked in the working tree.
-  - *Why deferred:* Deferred to pre-cutover cleanup so the founder can decide whether to commit or remove them.
-  - *Source:* `docs/HANDOVER.md#L168` (Task `0.3` / `6.3a`, commit `4e526f9`).
+  - *What it is:* 60 untracked PNG files remain in `docs/baseline/ui/` (`preview-*.png` and `production-{home,institution,paper_list,saved_drawer,modal}-*.png`) in `git status`.
+  - *Why deferred:* Deferred to pre-cutover cleanup so the founder can decide whether to commit, `.gitignore`, or remove them.
+  - *Source:* `docs/HANDOVER.md` (Task `0.3` / `6.3a`, commit `4e526f9`; re-verified in Task `D.1`).
 
 ---
 
@@ -85,10 +80,10 @@
   - *Why deferred:* Flagged during Phase 7 design audit (`03-ai-pipeline-design.md`) and unresolved before production cutover.
   - *Source:* `docs/architecture/03-ai-pipeline-design.md#L262` (Task `7.0`, commit `9b1c69d`).
 
-- **Admin manual AI enqueue / reprocess endpoint**
-  - *What it is:* No route (e.g., `POST /api/admin/ai/enqueue`) exists yet to backfill existing published papers, manually retry `dead_letter` jobs, or reprocess papers after `prompt_version` upgrades.
-  - *Why deferred:* Only publish-time automatic enqueueing (`POST /api/papers/publish`) was wired in Task `7.3`.
-  - *Source:* `docs/architecture/03-ai-pipeline-design.md#L82-L83,L272` (Task `7.0` / `7.3`, commit `9b1c69d` / `73bd308`).
+- **Admin manual AI backfill / reprocess endpoint (`completed` or unqueued papers)**
+  - *What it is:* Task `8.5` (`12520f0`) shipped `POST /api/admin/ai/jobs/retry` (`super_admin`-only) to manually retry `dead_letter`/`failed` jobs. However, no admin route (e.g., `POST /api/admin/ai/enqueue`) exists yet to backfill unqueued published papers or force-reprocess `completed` papers after `prompt_version` upgrades.
+  - *Why deferred:* Publish-time automatic enqueueing (`7.3`) and failed/dead-letter retry (`8.5`) cover immediate operational needs; bulk backfill/re-extraction awaits post-pilot prompt tuning (`8.7b`).
+  - *Source:* `docs/architecture/03-ai-pipeline-design.md#L82-L83,L272`, `app/api/admin/ai/jobs/retry/route.js` (Task `7.0` / `7.3` / `8.5`).
 
 ---
 
@@ -123,30 +118,20 @@
 
 ## 5. Analytics & Consent
 
-- **User click, search, and selection event tracking schema & endpoints**
-  - *What it is:* Event tracking tables/pipelines (separate from the AI-quota `visitor_identities` / `ai_usage_ledger` schema) have not been designed or built yet.
-  - *Why deferred:* Scoped to future Phase U1 analytics after core AI pipeline work (`20261201125813_visitor_identity_ai_quota_ledger.sql#L6-L7`).
-  - *Source:* `supabase/migrations/20261201125813_visitor_identity_ai_quota_ledger.sql#L6-L7` (Task `7.1c`, commit `eeef5d0`).
+- **Client-side event buffering & flushing to `POST /api/analytics/events`**
+  - *What it is:* Task `9.1` (`9006332`) built the database schema (`analytics_events` weekly `private` partitions, `daily_interaction_rollups`, `daily_search_term_rollups`, `analytics_ingest_rate_limits`), `POST /api/analytics/events`, and Task `9.2` (`909af9d`) added the Dashboard `User Analytics` viewer. However, no student-facing frontend code calls `POST /api/analytics/events` yet (`"No tracking data yet"`).
+  - *Why deferred:* Intentional Task `9.1` scope boundary ("schema + rollup, no wiring") until frontend consent UX and DPDP review are finalized.
+  - *Source:* `app/api/analytics/events/route.js`, `docs/PROGRESS.md` (Tasks `9.1` / `9.2`).
 
-- **90-day raw analytics log retention with nightly rollup-then-delete**
-  - *What it is:* Automated retention policy rolling up raw user analytics logs and deleting raw rows older than 90 days.
-  - *Why deferred:* Depends on the unbuilt Phase U1 user analytics schema.
-  - *Source:* Planned Phase U1 analytics requirements.
+- **Third-party Vercel telemetry (`@vercel/analytics` + `@vercel/speed-insights`) inclusion & DPDP consent policy (Undecided)**
+  - *What it is:* `app/layout.js#L2-L3,L23-L24` mounts both `<Analytics />` (`@vercel/analytics/next`) and `<SpeedInsights />` (`@vercel/speed-insights/next`, added in commit `5222d8d` without a `PROGRESS.md` task row). It has not yet been decided whether these third-party Vercel scripts remain enabled permanently in production, should be gated behind `visitor_consents` (`analytics_granted_at`), or are superseded/complemented by the first-party Phase 9 `analytics_events` pipeline.
+  - *Why deferred:* No founder decision recorded yet in the repo; must be settled alongside DPDP consent banner wiring before public launch.
+  - *Source:* `app/layout.js#L2-L3,L23-L24`, commit `5222d8d` (2026-12-06).
 
-- **Three separate consent flags (analytics, AI-conversation processing, marketing/third-party sharing)**
-  - *What it is:* Granular per-purpose consent storage covering analytics tracking, AI conversation processing, and marketing/third-party data sharing.
-  - *Why deferred:* No user analytics or consent schema exists yet.
-  - *Source:* Planned Phase U1 analytics & compliance requirements.
-
-- **Marketing leads table with DB-enforced opt-in requirement**
-  - *What it is:* Dedicated leads table with a database constraint ensuring leads cannot be stored without explicit opt-in consent.
-  - *Why deferred:* Deferred until consent-collection and Phase U1 analytics are scoped.
-  - *Source:* Planned Phase U1 analytics & compliance requirements.
-
-- **Consent-collection UI and legal / DPDP Act compliance review**
-  - *What it is:* Frontend consent UI and formal legal/DPDP Act compliance review before any real personal data is collected.
-  - *Why deferred:* Must be completed prior to collecting real user personal data in production.
-  - *Source:* Planned Phase U1 analytics & compliance requirements.
+- **Consent-collection UI, marketing-lead capture flow, and legal / DPDP Act compliance review**
+  - *What it is:* Database tables `visitor_consents` (granular `analytics`, `ai_conversation_processing`, `marketing_third_party` timestamps) and consent-guarded `marketing_leads` (`trg_marketing_leads_consent_guard`) plus `purge_visitor_data()` exist from Task `9.1`, but no frontend consent banner, lead-capture UI/endpoint, user-facing deletion flow, or formal DPDP legal review exists yet.
+  - *Why deferred:* Must be completed prior to collecting real user personal data or enabling client analytics/marketing leads in production.
+  - *Source:* `supabase/migrations/20261206064739_analytics_consent_marketing_schema.sql` (Task `9.1`, commit `9006332`).
 
 ---
 
@@ -162,30 +147,25 @@
   - *Why deferred:* Needs to be checked/handled (e.g., Pro plan or keep-alive/monitoring decision) before Phase 10 production cutover.
   - *Source:* Free-tier operational constraints (`docs/architecture/03-ai-pipeline-design.md#L7`).
 
-- **Admin UI for job queue health, dead-letter inspection/retry, and AI quota/budget consumption**
-  - *What it is:* No admin UI exists to view `paper_processing_jobs` queue health, inspect or retry `dead_letter` jobs, or monitor `ai_quota_daily` / `ai_provider_budget_daily`; all inspection currently requires direct SQL.
-  - *Why deferred:* Deferred beyond Phase 7 backend implementation (Phase 9 / admin UI scope).
-  - *Source:* `docs/HANDOVER.md#L166`, `docs/architecture/03-ai-pipeline-design.md#L82-L83`.
-
 - **Monitoring & alerting for job failures, dead letters, and daily Gemini budget**
-  - *What it is:* No automated alerting exists for elevated job failure rates, `dead_letter` accumulation, or approaching `ai_provider_budget_daily` caps.
+  - *What it is:* No automated outbound alerting (email/webhook/Slack) exists for elevated job failure rates, `dead_letter` accumulation, or approaching `ai_provider_budget_daily` caps (`Dashboard` / `/admin/health` provide passive UI visibility only).
   - *Why deferred:* Deferred until operational monitoring/cutover work.
   - *Source:* Phase 7 operational design (`20261201125813`, `20261130182157`).
 
-- **Phase 10 production cutover items (worker URL, Vault secrets, internal `assessment_type_id` audit, Assistant env vars)**
-  - *What it is:* At Phase 10 production cutover: update Vault `ai_worker_url` to the production custom domain, provision production Vault `ai_worker_secret` (and remove Preview-only bypass if not needed), set `VISITOR_IP_HASH_SALT` and `AI_GLOBAL_DAILY_TOKEN_BUDGET` in production Vercel env vars, confirm every real production `internal_exams` paper has a non-null `assessment_type_id`, and run the `docs/database-v2/SCHEMA_REVIEW.md` release gate + legacy `osdqszlyyhetdnlargrn` backup/migration/rollback runbook.
-  - *Why deferred:* Production `osdqszlyyhetdnlargrn` and Vercel Production remain untouched until Phase 10.
-  - *Source:* `docs/HANDOVER.md#L167`, `docs/database-v2/SCHEMA_REVIEW.md#L31-L37`, Task `7.3` & `7.4` reports (`commit 73bd308`).
+- **Production cutover items (worker URL, Vault secrets, internal `assessment_type_id` audit, Assistant env vars)**
+  - *What it is:* At production cutover: update Vault `ai_worker_url` to the production custom domain, provision production Vault `ai_worker_secret` (and remove Preview-only bypass if not needed), set `VISITOR_IP_HASH_SALT` and `AI_GLOBAL_DAILY_TOKEN_BUDGET` in production Vercel env vars, confirm every real production `internal_exams` paper has a non-null `assessment_type_id`, and run the `docs/database-v2/SCHEMA_REVIEW.md` release gate + legacy `osdqszlyyhetdnlargrn` backup/migration/rollback runbook.
+  - *Why deferred:* Production `osdqszlyyhetdnlargrn` and Vercel Production remain untouched until production cutover.
+  - *Source:* `docs/HANDOVER.md`, `docs/database-v2/SCHEMA_REVIEW.md`, Task `7.3` & `7.4` (`commit 73bd308`).
 
 - **Supabase Vault secret rotation strategy**
   - *What it is:* No rotation cadence or zero-downtime dual-secret procedure has been defined for `ai_worker_secret` or `vercel_protection_bypass` stored in `supabase_vault`.
   - *Why deferred:* Initial Vault setup was only completed in Task `7.3` (`commit 73bd308`); rotation policy has not yet been discussed.
   - *Source:* Task `7.3` Vault integration (`supabase/migrations/20261201144325_ai_worker_cron_trigger_and_schedule.sql`, commit `73bd308`).
 
-- **Phase 8 & Phase 9 performance, caching, and cross-role E2E verification**
-  - *What it is:* Phase 8 (reconciling `force-dynamic` routes vs static/revalidation targets, query efficiency, Vercel Preview checks) and Phase 9 (cross-role E2E regression tests across admin upload/publish/override, student discovery, download, and AI) have not started.
-  - *Why deferred:* Sequenced after Phase 7 AI pipeline completion.
-  - *Source:* `docs/HANDOVER.md#L164-L166` (Task `6.3a`, commit `4e526f9`).
+- **Cross-role E2E regression suite & live Preview load verification**
+  - *What it is:* Caching, region colocation (`bom1`), batched RPCs, and session caching shipped in Tasks `10.1`–`10.3`, while a single unified cross-role E2E regression suite (admin upload/publish/override -> student discovery -> download -> AI) on live Preview has not yet been assembled.
+  - *Why deferred:* Individual task integration scripts (`test-task-8-*`, `test-task-9-*`, `test-task-10-2.mjs`) cover component slices; full pre-cutover E2E verification belongs to production cutover readiness.
+  - *Source:* `docs/HANDOVER.md` (Tasks `6.3a`, `10.2`, `10.3`).
 
 ---
 
@@ -225,10 +205,10 @@
 
 - **Resolved in Task 8.6 — Admin dashboard, audit log viewer, system health & my account:** Replaced `/admin` placeholder so every `ADMIN_NAV_ITEMS` route is live with zero "Coming Soon" pages (`Dashboard`, `Institutions`, `Curriculum`, `Papers`, `AI Pipeline`, `Analytics`, `Audit Logs`, `System Health`, `Admins & Roles`, `My Account`), added persistent `AdminShell` environment badge (`DEVELOPMENT` vs `PRODUCTION`/`UNKNOWN`), read-only redacted `/admin/audit` with keyset pagination + `super_admin`-only capped CSV export (`AUDIT_LOGS_EXPORTED`), `public.admin_worker_health()` (`service_role`-only RPC) powering `super_admin`-only `/admin/health`, and `/admin/account` with voluntary password change + multi-device sign-out (`ADMIN_OTHER_SESSIONS_REVOKED`).
 
-- **Legacy upload harness `scripts/test-task-4-1.mjs` housecleaning**
-  - *What it is:* Direct Node invocation of `scripts/test-task-4-1.mjs` fails with `ERR_MODULE_NOT_FOUND` for `next/headers` via `lib/papers-storage.js` → `lib/admin/session.js` (introduced when `/api/upload/*` was cookie-bridged in Task `8.3`). Its `/api/upload/*` verification coverage now lives in `scripts/test-task-8-3.mjs` and `scripts/test-task-8-4.mjs`.
+- **Legacy upload harness `scripts/test-task-4-1.mjs` housecleaning (2 confirmed bugs)**
+  - *What it is:* Running `scripts/test-task-4-1.mjs` fails for two reasons: (1) line 5 imports `../lib/papers-storage.js` → `lib/admin/session.js` → `next/headers` (`ERR_MODULE_NOT_FOUND` under plain Node, introduced when `/api/upload/*` was cookie-bridged in Task `8.3`); and (2) lines 29–30 declare `const __realDataSnapshot` inside the `while` loop block of `waitForServer()`, causing `finally` at line 549 to reference an out-of-scope variable (`ReferenceError`). Its `/api/upload/*` verification coverage now lives in `scripts/test-task-4-1b.mjs`, `scripts/test-task-8-3.mjs`, and `scripts/test-task-8-4.mjs`.
   - *Why deferred:* Retire or rewrite `scripts/test-task-4-1.mjs` in a future test-housekeeping cleanup once approved.
-  - *Source:* Task `8.5` verification run (`scripts/test-task-4-1.mjs`).
+  - *Source:* `scripts/test-task-4-1.mjs#L5,L29-L30,L549`, Task `8.5` verification run, Task `D.1` audit.
 
 - **Worker throughput & parallel `pg_cron` concurrency (Phase 9/10)**
   - *What it is:* `ai_paper_worker_tick` currently claims 1 job per 5-minute cron tick (`*/5 * * * *`), and `complete_group_analysis_job` clears `needs_recompute = false` unconditionally assuming sequential execution.
@@ -265,3 +245,12 @@
   - *Why deferred:* Deferred until multi-college expansion requires multi-PDF batch uploads.
   - *Reference & reuse:* Original implementation is preserved in Task `8.4` commit `a614c6e` (`app/admin/(panel)/papers/BulkPaperUploadWizard.jsx`); the shared client pipeline `uploadSinglePaperPipeline()` in `app/admin/(panel)/papers/paperUploadClient.js` remains intact and reusable when rebuilt.
   - *Source:* Task `9.2` founder decision.
+
+---
+
+## 9. Resolved Items (Historical Record)
+
+- **Resolved in Task `8.5` (`12520f0`, 2026-12-03) — Admin UI for AI queue health, dead-letter retry, and comparison analytics:** Built `/admin/ai`, `/admin/analytics`, `/admin/papers/[id]/intelligence`, and `super_admin`-only `POST /api/admin/ai/jobs/retry` with `AI_JOB_MANUAL_RETRY_ENQUEUED` audit logging and institution-scoped read views for `institution_admin` / `paper_editor`.
+- **Resolved in Task `8.9` (`7dbdcda`, 2026-12-05) — Multi-step student funnel layout parity:** Restored the 3-step student drill-down parity (`CourseSelector.jsx`, `SemesterSelector.jsx`, `SubjectSelector.jsx`) across `/institutions/[institution]`, `/[offering]`, and `/[semester]`, replacing the temporary combined-list layout noted in Tasks `6.1`/`6.3a`.
+- **Resolved in Tasks `9.1` & `9.2` (`9006332`, `909af9d`, 2026-12-06) — Analytics, consent, leads & retention schema + Dashboard viewer:** Built `private.analytics_events_p_*` weekly partitions, `POST /api/analytics/events` with `120`/min rate limiting and 2-layer PII scrubbing, `daily_interaction_rollups` + `daily_search_term_rollups` (`< 3` visitor `'other'` suppression), `pg_cron` daily IST rollup + retention sweep reading `app_settings.retention_days` (`21` days default, `14`-day safety floor), `visitor_consents`, consent-guarded `marketing_leads`, `user_profiles`, `purge_visitor_data()`, and the read-only Dashboard `User Analytics` subsection. *(Remaining frontend consent/event-emission wiring stays in §5 above.)*
+- **Resolved in Tasks `10.1`–`10.3` (`9672063`, `88a7c9a`, `4134b05`, `a162e00`, 2026-12-06) — Performance, region colocation & caching:** Pinned `vercel.json` to `bom1`, added `filter_visible_papers_for_institution` & `admin_curriculum_dependency_counts` SQL RPCs (`20261206122433`), added `React.cache` narrowed catalogue loaders, fixed `>1000`-row `student_category` filtering via `!inner` join, added `15s` HMAC admin session caching (`cp_admin_session_cache` + Node LRU), enabled `60s` ISR + `revalidatePath` on student catalogue routes, added client-side exam-type/year filtering, skeletons, and lazy `@google/genai`/`unpdf` imports. *(See `docs/architecture/04-caching-and-performance.md`.)*

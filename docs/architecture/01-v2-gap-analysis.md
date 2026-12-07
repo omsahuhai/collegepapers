@@ -1,3 +1,6 @@
+> [!NOTE]
+> **HISTORICAL TASK 1.0 ANALYSIS (2026-11-26):** This document captures the pre-replacement gap analysis of the initial 20-table v2 prototype (`20261105000100`–`20261105000500`). Its recommended **Option B (Clean Replacement Baseline)** and resolutions to **Ambiguities 1–3** were adopted and implemented in Tasks `1.1`–`1.5`. For the current live schema and architecture, see [docs/architecture/02-adr-and-erd.md](02-adr-and-erd.md) and [docs/HANDOVER.md](../HANDOVER.md).
+
 # CollegePapers Database v2 Gap Analysis
 
 **Document:** `docs/architecture/01-v2-gap-analysis.md`  

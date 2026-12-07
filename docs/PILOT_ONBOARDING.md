@@ -8,8 +8,12 @@ This guide walks you through adding your **first real university, course, subjec
 
 1. **Open `/admin/login`** on your Vercel Preview URL and sign in with your `super_admin` account.
 2. **Check the environment badge** at the top of the Admin Panel: it must say **`DEVELOPMENT`**.
-3. **Check System Health (`/admin/health`)**: verify `ai_paper_worker_tick` is active and there are no stuck jobs.
-4. **Know your PDF limits before uploading:**
+3. **Understand the 3-Tab Top Navigation (`Task 8.9`):** The Admin Panel top bar has **3 primary tabs**:
+   - **`Dashboard`** (`/admin`) — KPIs, Attention Queue, and quick-link buttons (`Edit Catalogue & Papers`, `AI Management`, `Papers Console`, `Audit Logs`, `My Account`, plus `Admins & Roles` and `System Health` for `super_admin`).
+   - **`Edit`** (`/admin/edit`) — Guided drill-down workspace (`Institution -> Offering -> Semester -> Subject -> Papers`) with direct links to `/admin/institutions` and `/admin/curriculum`, `"View as student"` links, and embedded **`+ Upload Single Paper`**.
+   - **`AI Management`** (`/admin/ai`) — Two tabs: **`Pipeline & Jobs`** (`/admin/ai`) and **`Comparison Groups & Analytics`** (`/admin/analytics`).
+4. **Check System Health (`Dashboard` → `System Health`, `/admin/health`):** Verify `ai_paper_worker_tick` is active and there are no stuck jobs.
+5. **Know your PDF limits before uploading:**
    - **Upload limit:** `50 MiB` max per PDF (`%PDF-` header required, duplicate SHA-256 files are blocked).
    - **AI extraction limit:** Keep pilot PDFs **under `15 MiB` and `40 pages`** (with up to `80,000` extracted text characters). PDFs between `15 MiB` and `50 MiB` will upload and publish, but **AI extraction will fail** on them.
    - **Scanned / image-only PDFs:** Scanned PDFs automatically fall back to Gemini multimodal vision (`pdf_multimodal_fallback`), even if the PDF contains a clickable `"collegepapers.site"` watermark/URL text layer (URLs and repeated watermarks are stripped before deciding).
@@ -44,10 +48,10 @@ Preview what the AI will extract **without touching the database or uploading an
 
 ## 2. Step-by-Step Setup Order in `/admin`
 
-Follow this exact order so every dropdown in the next step is populated:
+Follow this exact order so every dropdown in the next step is populated. *(Because the top nav bar only shows `Dashboard`, `Edit`, and `AI Management`, open `/admin/institutions` and `/admin/curriculum` via the links inside `Edit` `/admin/edit`, or navigate directly by URL.)*
 
 ### Step A — Create the University (and College, if affiliated)
-1. Go to **`Institutions`** (`/admin/institutions`).
+1. Go to **`Edit`** (`/admin/edit`) and click the link to **`/admin/institutions`** (Institutions Manager).
 2. Click **`+ Add Institution`** to open **Guided Create Institution**.
 3. Fill in the university details (for example: `Permanent Code Slug *` in lowercase like `prsu`, Name, Type = `university`, State, Country).
 4. *(Skip if autonomous college)* If you are onboarding an affiliated college under that university:
@@ -55,7 +59,7 @@ Follow this exact order so every dropdown in the next step is populated:
    - Click **`+ Add Relationship`** to link parent university → child college (`affiliated_to`, with `valid_from`).
 
 ### Step B — Create Program, Scheme, Semesters & Subjects
-1. Go to **`Curriculum`** (`/admin/curriculum`), tab **`Programs & Schemes`**.
+1. From **`Edit`** (`/admin/edit`), click the link to **`/admin/curriculum`** (Curriculum Console), tab **`Programs & Schemes`**.
 2. Click **`+ Add Program`** (e.g. `bca`, `BCA`).
 3. Click **`+ Add Scheme`** under that university + program (e.g. `nep-2023`, batch start year).
 4. On that scheme row, click **`Semesters & Subjects`** to open the inspector:
@@ -63,6 +67,7 @@ Follow this exact order so every dropdown in the next step is populated:
    - Click **`+ Add Scheme Subject`** to add each shared subject (`subject_code`, `subject_name`).
 
 ### Step C — Create Course Offering & Adopt the Scheme
+*(You can do this either in `/admin/curriculum` below, or directly inside **`Edit`** `/admin/edit` at the institution level via Adopt Existing Program & Scheme.)*
 1. Switch to the **`Offerings, Adoptions & Local Subjects`** tab in `/admin/curriculum`.
 2. Click **`+ Add Course Offering`** for the teaching institution + program.
 3. Click **`Adoptions & Local`** on that offering:
@@ -74,7 +79,7 @@ Follow this exact order so every dropdown in the next step is populated:
 
 ## 3. Upload Pilot Papers (`Upload Single Paper`)
 
-Start with **3 to 5 canary papers** using **`Papers`** (`/admin/papers`) → **`Upload Single Paper`** (or via `/admin/edit` → **`+ Upload Single Paper`**), verify they process cleanly, and then upload the remaining pilot papers through the same single-paper guided wizard:
+Start with **3 to 5 canary papers** using **`Dashboard`** → **`Papers Console`** (`/admin/papers`) → **`Upload Single Paper`** (or via **`Edit`** `/admin/edit` → drill into Subject → **`+ Upload Single Paper`**), verify they process cleanly, and then upload the remaining pilot papers through the same single-paper guided wizard:
 
 1. **Step 1 (`1: Institution & Subject`):** Pick Institution → Program → Scheme → Semester → Subject.
 2. **Step 2 (`2: Exam, Session & Eligibility`):**
@@ -91,10 +96,10 @@ Start with **3 to 5 canary papers** using **`Papers`** (`/admin/papers`) → **`
 
 After uploading and waiting for the queue to drain:
 
-1. **AI Queue (`/admin/ai`):** Confirm pending/processing drops to `0` and check for any `dead_letter` failures.
-2. **Per-Paper Intelligence (`/admin/papers/[id]/intelligence`):** Open a processed paper (via `Manage Papers` → **`View AI Intelligence`**) and confirm questions, sub-questions (`Q.1(a)/(b)`), marks, and summary look accurate.
-3. **Analytics (`/admin/analytics`):** Check `Comparison Groups & Analytics` once 2+ papers exist for the same subject.
-4. **System Health (`/admin/health`):** Confirm `pg_cron` ticks are healthy and no jobs are stuck.
+1. **AI Queue (`AI Management` → `Pipeline & Jobs`, `/admin/ai`):** Confirm pending/processing drops to `0` and check for any `dead_letter` failures.
+2. **Per-Paper Intelligence (`/admin/papers/[id]/intelligence`):** Open a processed paper (via `Papers Console` → `Manage Papers` → **`View AI Intelligence`**, or directly from the subject list in `/admin/edit`) and confirm questions, sub-questions (`Q.1(a)/(b)`), marks, and summary look accurate.
+3. **Analytics (`AI Management` → `Comparison Groups & Analytics`, `/admin/analytics`):** Check comparison group analytics once 2+ papers exist for the same subject.
+4. **System Health (`Dashboard` → `System Health`, `/admin/health`):** Confirm `pg_cron` ticks are healthy and no jobs are stuck.
 5. **Public Student Portal (`/`):** Open `/` in an incognito window, navigate University → College (if applicable) → Offering → Semester → Subject, and verify the papers appear, preview, and download.
 
 ---

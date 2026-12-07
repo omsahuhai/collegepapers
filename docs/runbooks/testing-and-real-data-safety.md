@@ -1,0 +1,97 @@
+# Testing & Real-Data Staging Safety Runbook
+
+> **Purpose:** Canonical operator guide for running unit, integration, and synthetic-volume tests safely against `collegepapers-dev` (`inwwoxirmmmhtjpdeflm`) now that dev holds real pilot staging data.
+> **Verified Against:** `.agents/Standard Preamble.md`, `.agents/Standard Report.md`, `package.json`, `scripts/assert-dev-env.mjs`, `scripts/check-dev-cleanliness.mjs`, `scripts/lib/real-data-guards.mjs`, `scripts/lib/safe-test-cleanup.mjs`, `scripts/seed-synthetic-volume.mjs`, and `scripts/test-*.mjs`.
+
+---
+
+## 1. Staging Rules & Mandatory Preflight
+
+Dev Supabase (`inwwoxirmmmhtjpdeflm`) holds real pilot data (`PRSU`, `SAGEMMC`, `BCA`, published paper `38a5eb70-64ce-4095-b1d8-86018d24e210`, Storage object). Treat dev as a **staging database**:
+
+1. **Always verify target environment first:**
+   ```bash
+   npm run check:env
+   ```
+   Confirms `NEXT_PUBLIC_SUPABASE_URL` resolves to `inwwoxirmmmhtjpdeflm` and aborts on `osdqszlyyhetdnlargrn` (production) or any unknown ref (`scripts/assert-dev-env.mjs`).
+2. **Never run global zero-row assertions or blanket deletes:** Never delete `WHERE true`, truncate tables, reset the DB, or clean up non-`TEST_` records.
+3. **Never run integration/worker tests while real AI jobs are in flight:** `assertSafeToRunTests(client)` (`scripts/lib/real-data-guards.mjs#L415-L472`) inspects `paper_processing_jobs` where `status IN ('pending', 'processing')` and **aborts** if any non-`TEST_` job is active, preventing test workers from accidentally consuming or interfering with real pilot jobs.
+4. **Rule #13 — `public.audit_logs` is permanently append-only:**
+   - Triggers `trg_audit_logs_no_update_delete` and `trg_audit_logs_no_truncate` reject all `UPDATE`, `DELETE`, and `TRUNCATE` statements.
+   - `TEST_`-generated rows in `audit_logs` are permanent proof of the append-only audit trail and **must never** be deleted (never disable triggers or alter `session_replication_role`).
+
+---
+
+## 2. Synthetic Data Prefix & Guard Architecture
+
+### Naming Conventions (`scripts/lib/safe-test-cleanup.mjs#L3-L31`)
+Every test fixture must satisfy one of the strict ownership patterns enforced by `isTestNamedRecord()`, `isTestEmail()`, and `isTestStoragePath()`:
+- **Entity names / filenames (`TEST_NAME_REGEX`):** `/^(TEST_|test[_-])/` (e.g. `TEST_Uni_...`, `TEST_paper.pdf`)
+- **Slug codes (`TEST_CODE_REGEX`):** `/^test[-_]/i` (e.g. `test-uni-...`, `test-prog-...`)
+- **Auth emails (`TEST_EMAIL_REGEX`):** `/^(test[_-]|probe_auth_)/i` (default prefixes swept: `test_admin_`, `test_user_`, `probe_auth_`)
+- **Storage paths (`TEST_STORAGE_REGEX`):** `/^(incoming\/test[-_]|question-papers\/test[-_]|test[-_]papers\/)/i` (plus `incoming/` paths owned by verified `TEST_` papers or explicit unfinalized test uploads)
+
+### Runtime Snapshot & Cleanup Helpers
+1. **`scripts/lib/real-data-guards.mjs`:**
+   - `assertSafeToRunTests(client)`: Verifies dev ref `inwwoxirmmmhtjpdeflm` and ensures 0 real (`non-TEST_`) `paper_processing_jobs` are `pending` or `processing`.
+   - `captureRealDataSnapshot(client)` & `assertRealDataUnchanged(client, beforeSnapshot, label)`: Snapshots SHA-256 content hashes (ignoring volatile timestamp columns like `updated_at`, `created_at`, `lease_expires_at`, `last_computed_at`, `computed_at`, `started_at`, `finished_at`, `processed_at`) across **19 tables** (`SNAPSHOT_TABLES`) + **Storage `papers` bucket**, partitioned by `partitionRealVsTestDataset()` so only non-`TEST_` rows are compared. Any mutation to real data throws `[REAL-DATA INTEGRITY FAILURE]`.
+   - Note: `SNAPSHOT_TABLES` covers the 19 core catalogue, paper, AI, and comparison tables; Phase 9 analytics/consent/settings tables and `admin_roles`/`profiles`/`bookmarks` are not in `SNAPSHOT_TABLES` (`check-dev-cleanliness.mjs` checks `examination_categories = 2`, `audit_logs` trigger integrity, and `TEST_` auth users separately).
+2. **`scripts/lib/safe-test-cleanup.mjs`:**
+   - `cleanupVerifiedTestFixtures(client, options)` resolves candidate `TEST_` records, passes them through `assertSafeDeleteManifest()` (which throws `[SAFE CLEANUP ABORTED]` on any non-`TEST_` target or `osdqszlyyhetdnlargrn` URL), and deletes in strict reverse FK order while leaving `audit_logs` untouched.
+
+---
+
+## 3. Running Tests & Operational Scripts
+
+### A. Fast Offline Unit Tests (No DB / No Network)
+```bash
+node --test scripts/assert-dev-env.test.mjs \
+  scripts/test-ai-assistant.test.mjs \
+  scripts/test-ai-extractor.test.mjs \
+  scripts/test-ai-historian.test.mjs \
+  scripts/test-task-8-2-guards.test.mjs \
+  scripts/test-task-8-3-guards.test.mjs \
+  scripts/test-task-8-3b-guards.test.mjs \
+  scripts/test-task-8-4-guards.test.mjs \
+  scripts/test-task-8-5-guards.test.mjs \
+  scripts/test-task-8-6-guards.test.mjs \
+  scripts/test-task-8-7-guards.test.mjs \
+  scripts/test-task-9-1-guards.test.mjs \
+  scripts/test-task-9-2-guards.test.mjs \
+  scripts/test-task-10-3-session-cache.test.mjs
+```
+*(Or `npm run test:env` for `assert-dev-env.test.mjs` alone.)*
+
+### B. DB / Next.js Integration Suites (`scripts/test-task-*.mjs`)
+- **Prerequisites:** Valid dev `.env` / `.env.local` targeting `inwwoxirmmmhtjpdeflm`, `npm run build` up to date if the script spawns `next start`, and no active real AI jobs.
+- **Required `--conditions=react-server` flag for `server-only` scripts:**
+  Scripts that directly import Next.js server modules marked `import 'server-only'` (such as `lib/admin/audit.js` in `scripts/test-task-8-1.mjs`, `scripts/test-task-8-2.mjs`, `scripts/test-task-8-6.mjs`) **must** be invoked with:
+  ```bash
+  node --conditions=react-server scripts/test-task-8-2.mjs
+  ```
+  (`scripts/test-task-10-2.mjs` registers its own `server-only` stub via `node:module` `registerHooks` and uses `node --env-file=.env scripts/test-task-10-2.mjs`.)
+- **Post-test cleanliness check:**
+  ```bash
+  npm run check:clean
+  ```
+  Verifies zero leftover `TEST_` fixtures in `SNAPSHOT_TABLES`, `papers` bucket, and `auth.users`, confirms `examination_categories = 2`, and actively probes `audit_logs` `DELETE` refusal (`audit_trigger_intact=true`).
+
+### C. Volume Seeding & Catalogue Backup / Dry-Run Utilities
+- **Synthetic scale dataset (`Task 10.1`):**
+  ```bash
+  npm run seed:volume -- --seed       # Seeds TEST_VOL_* dataset (25 institutions, ~1200+ papers, etc.)
+  npm run seed:volume -- --status     # Inspects TEST_VOL_* counts
+  npm run seed:volume -- --teardown   # Removes TEST_VOL_* dataset safely + verifies real-data snapshot
+  ```
+- **Catalogue backup (`Task 8.7`):** `npm run export:catalogue -- --with-files` writes to gitignored `backups/`.
+- **Offline AI extraction dry-run (`Task 8.7b`):** `npm run extract:dryrun -- local-samples/<file>.pdf [--no-gemini]` writes to gitignored `backups/dryrun/`.
+
+---
+
+## 4. Known Broken / Retired Test Scripts
+
+1. **`scripts/test-task-4-1.mjs` — BROKEN (Do Not Run):**
+   - **Bug 1 (`ERR_MODULE_NOT_FOUND` for `next/headers`):** Line 5 imports `../lib/papers-storage.js`, which imports `server-only` and `lib/admin/session.js` → `next/headers` (introduced when `/api/upload/*` gained cookie auth in Task `8.3`), failing under Node execution.
+   - **Bug 2 (`ReferenceError: __realDataSnapshot is not defined`):** Lines 29–30 declare `const __realDataSnapshot` inside the `while` loop block of `waitForServer()`, while the `finally` block in `run()` (line 549) calls `assertRealDataUnchanged(supabase, __realDataSnapshot, ...)` out of scope.
+   - **Replacement coverage:** Upload/finalize/sweep/download flows are tested by `scripts/test-task-4-1b.mjs`, `scripts/test-task-8-3.mjs`, and `scripts/test-task-8-4.mjs`. Retirement/cleanup of `test-task-4-1.mjs` is tracked in `docs/FUTURE_WORK.md`.
+2. **Pre-Task-8.7 cleanup pattern (Retired in Task `8.3b`):** All active `scripts/test-task-*.mjs` and `scripts/verify-task-5-2b.mjs` were updated in `8.3b` and `8.7` to use `cleanupVerifiedTestFixtures` and `assertSafeToRunTests`/`captureRealDataSnapshot`/`assertRealDataUnchanged`.
