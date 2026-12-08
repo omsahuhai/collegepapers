@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import styles from '@/styles/admin/admin.module.css';
+import { buildSafeDeleteRequest } from '../../../../lib/admin/institution-guards.js';
 
 /**
  * Shared typed-name confirmation modal/banner for permanent hard deletes across
@@ -30,25 +31,7 @@ export default function SafeDeleteModal({
     setErrorMsg('');
     setBlockers([]);
     try {
-      const method = (target.method || 'DELETE').toUpperCase();
-      let url = target.endpoint;
-      const fetchOptions = { method };
-
-      if (method === 'DELETE') {
-        const params = new URLSearchParams({
-          [target.payloadKey || 'id']: String(target.id),
-          confirm_name: typedName.trim(),
-        });
-        url = `${target.endpoint}${target.endpoint.includes('?') ? '&' : '?'}${params.toString()}`;
-      } else {
-        const payload = {
-          [target.payloadKey || 'id']: target.id,
-          confirm_name: typedName.trim(),
-          ...(target.extraPayload || {}),
-        };
-        fetchOptions.headers = { 'Content-Type': 'application/json' };
-        fetchOptions.body = JSON.stringify(payload);
-      }
+      const { url, fetchOptions } = buildSafeDeleteRequest(target, typedName);
 
       const res = await fetch(url, fetchOptions);
       const json = await res.json().catch(() => ({}));

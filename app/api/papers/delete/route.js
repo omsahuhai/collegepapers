@@ -6,6 +6,7 @@ import { UUID_REGEX } from '../../../../lib/admin-auth.js';
 import {
   canRoleManageInstitutionPaper,
   evaluatePaperDeletionSafety,
+  parsePaperDeleteRequest,
 } from '../../../../lib/admin/paper-guards.js';
 
 export const dynamic = 'force-dynamic';
@@ -66,14 +67,12 @@ async function handleDeletePaper(request) {
     if (auth.error) return auth.error;
     const { userId, roles: userRoles } = auth;
 
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
+    const parsed = await parsePaperDeleteRequest(request);
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.error }, { status: parsed.status || 400 });
     }
 
-    const { paper_id, confirm, confirm_name } = body;
+    const { paper_id, confirm, confirm_name } = parsed;
     if (!paper_id || !UUID_REGEX.test(paper_id)) {
       return NextResponse.json(
         { error: "Field 'paper_id' is required and must be a valid UUID." },
