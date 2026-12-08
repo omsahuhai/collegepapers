@@ -561,7 +561,14 @@ async function run() {
     if (p2PrivHtml.includes(p2.id) || p2PrivHtml.includes(`id=${p2.id}`)) {
       throw new Error('CRITICAL BUG: Regular-only paper appeared in Private category view!');
     }
-    if (!p2PrivHtml.includes('No question papers match the selected filters') && !p2PrivHtml.includes('No question papers uploaded for this subject yet.')) {
+    if (!p2PrivHtml.includes('Filter Question Papers')) {
+      throw new Error('Private category view hid the Filter Question Papers selection panel!');
+    }
+    if (
+      !p2PrivHtml.includes('No Private papers in the archive') &&
+      !p2PrivHtml.includes('No question papers match the selected filters') &&
+      !p2PrivHtml.includes('No question papers uploaded for this subject yet.')
+    ) {
       throw new Error('Private category did not display no-match / empty-state message!');
     }
     console.log('    ✓ Category Switch Verified: Regular-only Paper 2 disappeared when category was switched to Private.');

@@ -88,7 +88,7 @@ test('finalization stores sanitized bytes and their hash, then signs a clean fil
   const download = await GET({ url: `https://example.test/api/download?id=${id}&institution=${id}&category=regular` });
   assert.equal(download.status, 302); assert.equal(state.signed.seconds, 60);
   assert.equal(state.signed.path, canonical);
-  assert.equal(state.signed.options.download, 'TEST_1_TEST_Subject_2026.pdf');
+  assert.equal(state.signed.options.download, 'TEST_Subject_2026.pdf');
 });
 
 test('duplicates and invalid input cannot be promoted', async () => {

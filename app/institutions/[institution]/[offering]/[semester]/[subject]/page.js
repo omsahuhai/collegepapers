@@ -88,6 +88,7 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
       allPapers={papersWithNav}
       examTypes={examTypes}
       years={years}
+      activeCategory={category}
     />
   );
 }

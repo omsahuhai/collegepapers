@@ -3,17 +3,40 @@
 import React, { useState, useTransition, useEffect, useRef } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import styles from '../styles/components/filterbar.module.css';
+import {
+  normalizeStudentCategory,
+  resolveFilterBarSelection,
+} from '../lib/paper-archive-state';
 
-export default function PapersFilterBar({ examTypes, years }) {
+export default function PapersFilterBar({ examTypes = [], years = [] }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
+  const urlCategory = normalizeStudentCategory(searchParams.get('category'));
   const [selectedType, setSelectedType] = useState(searchParams.get('type') || '');
   const [selectedYear, setSelectedYear] = useState(searchParams.get('year') || '');
-  const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || 'regular');
+  const [selectedCategory, setSelectedCategory] = useState(urlCategory);
   const [isPending, startTransition] = useTransition();
   const clickedSeePapers = useRef(false);
+
+  useEffect(() => {
+    setSelectedCategory(urlCategory);
+  }, [urlCategory]);
+
+  const {
+    effectiveType,
+    effectiveYear,
+    hasExamTypes,
+    hasYears,
+    isSubmitDisabled,
+  } = resolveFilterBarSelection({
+    examTypes,
+    years,
+    selectedType,
+    selectedYear,
+    selectedCategory,
+  });
 
   useEffect(() => {
     if (!isPending && clickedSeePapers.current) {
@@ -29,28 +52,29 @@ export default function PapersFilterBar({ examTypes, years }) {
   }, [isPending, searchParams]);
 
   const handleCategoryChange = (e) => {
-    const newCategory = e.target.value;
+    const newCategory = normalizeStudentCategory(e.target.value);
     setSelectedCategory(newCategory);
+    setSelectedType('');
+    setSelectedYear('');
     const params = new URLSearchParams(searchParams);
     params.set('category', newCategory);
-    if (selectedType) params.set('type', selectedType);
-    if (selectedYear) params.set('year', selectedYear);
+    params.delete('type');
+    params.delete('year');
     startTransition(() => {
       router.push(`${pathname}?${params.toString()}`);
     });
   };
 
   const handleSeePapers = () => {
-    if (!selectedType || !selectedYear) return;
+    if (!effectiveType || !effectiveYear) return;
 
     const params = new URLSearchParams(searchParams);
-    params.set('type', selectedType);
-    params.set('year', selectedYear);
+    params.set('type', effectiveType);
+    params.set('year', effectiveYear);
     params.set('category', selectedCategory);
 
     clickedSeePapers.current = true;
-    const currentCategory = (searchParams.get('category') || 'regular').toLowerCase();
-    if (selectedCategory.toLowerCase() === currentCategory && typeof window !== 'undefined') {
+    if (selectedCategory.toLowerCase() === urlCategory && typeof window !== 'undefined') {
       // PaperArchive already has allPapers loaded for this category and filters type/year via useSearchParams().
       window.history.pushState(null, '', `${pathname}?${params.toString()}`);
       return;
@@ -61,7 +85,7 @@ export default function PapersFilterBar({ examTypes, years }) {
     });
   };
 
-  const isButtonDisabled = !selectedType || !selectedYear;
+  const isButtonDisabled = isSubmitDisabled;
 
   return (
     <div className={styles.container}>
@@ -107,11 +131,14 @@ export default function PapersFilterBar({ examTypes, years }) {
               Exam Type
             </label>
             <select 
-              value={selectedType} 
+              value={effectiveType}
               onChange={(e) => setSelectedType(e.target.value)}
+              disabled={!hasExamTypes}
               className={styles.select}
             >
-              <option value="" disabled>Select Exam Type</option>
+              <option value="" disabled>
+                {hasExamTypes ? 'Select Exam Type' : 'No Exam Types Available'}
+              </option>
               {examTypes.map(t => (
                 <option key={t} value={t}>
                   {t}
@@ -125,11 +152,14 @@ export default function PapersFilterBar({ examTypes, years }) {
               PYQ Year
             </label>
             <select 
-              value={selectedYear} 
+              value={effectiveYear}
               onChange={(e) => setSelectedYear(e.target.value)}
+              disabled={!hasYears}
               className={styles.select}
             >
-              <option value="" disabled>Select PYQ Year</option>
+              <option value="" disabled>
+                {hasYears ? 'Select PYQ Year' : 'No PYQ Years Available'}
+              </option>
               {years.map(y => (
                 <option key={y} value={y}>
                   {y}

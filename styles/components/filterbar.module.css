@@ -126,6 +126,11 @@
   box-shadow: 0 0 0 3px rgba(38, 139, 210, 0.18);
 }
 
+.select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .select option {
   background: var(--surface-elevated);
   color: var(--text-primary);

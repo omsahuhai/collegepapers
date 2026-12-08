@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '../../../lib/supabase.js';
+import { buildPaperDownloadFilename } from '../../../lib/paper-download-filename.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -60,6 +61,11 @@ export async function GET(request) {
         scheme_subject_id,
         offering_local_subject_id,
         is_published,
+        examination_category:examination_categories(category_code, display_name),
+        assessment_type:assessment_types(code, name),
+        academic_program:academic_programs(code, name),
+        semester:semesters(semester_number),
+        conducting_institution:institutions!papers_conducting_institution_id_fkey(code),
         scheme_subject:scheme_subjects(subject_name, subject_code),
         offering_local_subject:offering_local_subjects(subject_name, subject_code)
       `)
@@ -74,14 +80,8 @@ export async function GET(request) {
       return NextResponse.json({ error: 'Invalid paper storage configuration.' }, { status: 500 });
     }
 
-    // 3. Resolve subject display name and clean download filename
-    const subjectName = paper.scheme_subject?.subject_name || paper.offering_local_subject?.subject_name;
-    const subjectCode = paper.scheme_subject?.subject_code || paper.offering_local_subject?.subject_code;
-    const nameParts = [subjectCode, subjectName, paper.examination_session || paper.examination_year]
-      .filter(Boolean)
-      .map((part) => String(part).replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, ''))
-      .filter(Boolean);
-    const downloadFilename = `${nameParts.join('_') || 'question-paper'}.pdf`;
+    // 3. Build clean attachment filename: <ExamOrAssessment>_<Subject>_<Year>_<InstitutionCode>.pdf
+    const downloadFilename = buildPaperDownloadFilename(paper);
 
     // 4. Generate short-lived signed URL (60-second expiry)
     const { data: signed, error: signedError } = await supabase.storage
