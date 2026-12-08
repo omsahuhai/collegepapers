@@ -214,6 +214,13 @@
   - *Why deferred:* Task `11.2a` is limited to offline verification, with real pilot data present in dev.
   - *Source:* `docs/runbooks/testing-and-real-data-safety.md` §4.
 
+- **Task `11.3` control review follow-ups**
+  - *Admin session expiry:* The signed cookie and the server cache use independent expiries. A valid cookie can seed a fresh cache entry, so authorization can outlast the documented 15-second window. The acceptable revocation window is open, and live timing was not measured. (`lib/admin/session.js`, `lib/admin/session-cache.js`)
+  - *Assistant evidence visibility:* Peer excerpts are filtered by student eligibility, but the precomputed group summary uses the whole comparison group. A mixed-visibility group could contribute evidence outside the student's scope. No such disclosure was observed. (`lib/ai/assistant.js`, `lib/ai/historian.js`)
+  - *Assistant quota settlement:* The answer and refund paths do not check whether the reconciliation RPC succeeded. A failed settlement can leave the reservation open. Live settlement and concurrent requests were not verified. (`lib/ai/assistant.js`)
+  - *Verification still open:* Hosted cache freshness and PDF resource limits, actual provider spend and output behavior, and concurrent quota accounting remain unverified. Task `11.4` added PDF metadata cleanup. Upload and AI extraction still apply different size limits.
+  - *Source:* Task `11.3` read-only review of `d853bd980dbbc867ce7d251b7727d1409471067b`. Three targeted offline checks passed. The review did not make application or hosted changes.
+
 - **Worker throughput & parallel `pg_cron` concurrency (Phase 9/10)**
   - *What it is:* `ai_paper_worker_tick` currently claims 1 job per 5-minute cron tick (`*/5 * * * *`), and `complete_group_analysis_job` clears `needs_recompute = false` unconditionally assuming sequential execution.
   - *Why deferred:* Sufficient for `< 50` pilot papers; scaling beyond pilot requires optimistic concurrency checks and multi-job batching/parallel workers.
