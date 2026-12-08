@@ -32,3 +32,6 @@ backups/
 backups/dryrun/
 local-samples/
 Online Hackathon Themes & Guidelines.docx
+
+# Four-agent development workflow
+!docs/dev-team/*.md
