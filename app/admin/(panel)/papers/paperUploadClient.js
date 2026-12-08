@@ -218,7 +218,7 @@ export function uploadFileToSignedUrl(signedUrl, file, onProgress) {
 /**
  * Single canonical upload + finalize + optional publish pipeline shared by BOTH
  * Single Paper Upload and Bulk Paper Upload.
- * Cleans up any unfinalized draft paper row if storage PUT or finalize fails.
+ * Cleans up a draft when storage PUT fails before finalization begins.
  */
 export async function uploadSinglePaperPipeline({
   file,
@@ -285,6 +285,7 @@ export async function uploadSinglePaperPipeline({
   }
 
   const paperId = intentData.paper_id;
+  let finalizeDispatched = false;
   let finalized = false;
 
   try {
@@ -292,6 +293,7 @@ export async function uploadSinglePaperPipeline({
     await uploadFileToSignedUrl(intentData.signed_url, file, onUploadProgress);
 
     onStageChange?.('finalizing');
+    finalizeDispatched = true;
     const finalizeRes = await fetch('/api/upload/finalize', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -328,13 +330,17 @@ export async function uploadSinglePaperPipeline({
       published: Boolean(publishNow),
     };
   } catch (err) {
-    // Clean up unfinalized incoming draft row so failed uploads do not leave orphaned incoming drafts
-    if (!finalized) {
+    // A finalization request may have committed even if its response was lost.
+    if (!finalizeDispatched) {
       await fetch('/api/papers/delete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ paper_id: paperId, confirm: true }),
       }).catch(() => {});
+    }
+    if (finalizeDispatched && !finalized) {
+      const message = err instanceof Error ? err.message : 'Finalization could not be confirmed.';
+      throw new Error(`${message} Check the existing paper in Manage Papers before retrying (paper ID: ${paperId}).`);
     }
     throw err;
   }

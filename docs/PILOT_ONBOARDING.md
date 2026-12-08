@@ -15,6 +15,7 @@ This guide walks you through adding your **first real university, course, subjec
 4. **Check System Health (`Dashboard` → `System Health`, `/admin/health`):** Verify `ai_paper_worker_tick` is active and there are no stuck jobs.
 5. **Know your PDF limits before uploading:**
    - **Upload limit:** `50 MiB` max per PDF (`%PDF-` header required, duplicate SHA-256 files are blocked).
+   - **PDF cleanup:** Finalization removes document properties and standard XMP metadata from new uploads. Use an unencrypted PDF and inspect the finished paper. Previously finalized papers are unchanged.
    - **AI extraction limit:** Keep pilot PDFs **under `15 MiB` and `40 pages`** (with up to `80,000` extracted text characters). PDFs between `15 MiB` and `50 MiB` will upload and publish, but **AI extraction will fail** on them.
    - **Scanned / image-only PDFs:** Scanned PDFs automatically fall back to Gemini multimodal vision (`pdf_multimodal_fallback`), even if the PDF contains a clickable `"collegepapers.site"` watermark/URL text layer (URLs and repeated watermarks are stripped before deciding).
 

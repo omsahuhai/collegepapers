@@ -10,6 +10,7 @@ import {
   PAPERS_STORAGE_BUCKET,
 } from '../../../../lib/papers-storage.js';
 import { requireApiAdminSession } from '../../../../lib/admin/session.js';
+import { sanitizePdf } from '../../../../lib/sanitize-pdf.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -81,6 +82,10 @@ export async function POST(request) {
       );
     }
 
+    if (fileBlob.size > MAX_FILE_SIZE_BYTES) {
+      return NextResponse.json({ error: 'File exceeds the maximum allowed size of 50MB.' }, { status: 400 });
+    }
+
     const fileBuffer = Buffer.from(await fileBlob.arrayBuffer());
 
     // 4. Validate file size (enforce 50MB limit again server-side)
@@ -106,19 +111,34 @@ export async function POST(request) {
       );
     }
 
-    // 6. Compute real SHA-256 checksum
-    const checksumSha256 = computeSha256(fileBuffer);
+    // Keep the original hash for duplicates uploaded before PDF cleanup was introduced.
+    const originalChecksum = computeSha256(fileBuffer);
+    let cleanedBuffer;
+    try {
+      cleanedBuffer = await sanitizePdf(fileBuffer);
+    } catch {
+      return NextResponse.json(
+        { error: 'The PDF could not be cleaned and verified. Check that it is valid and unencrypted.' },
+        { status: 400 }
+      );
+    }
+    if (cleanedBuffer.length > MAX_FILE_SIZE_BYTES) {
+      return NextResponse.json({ error: 'The cleaned PDF exceeds the maximum allowed size of 50MB.' }, { status: 400 });
+    }
+    const checksumSha256 = computeSha256(cleanedBuffer);
 
-    // 7. Check for duplicate checksum in papers table
+    // Clean output is deterministic, so repeat uploads are deduplicated too.
     const { data: duplicatePaper, error: dupCheckErr } = await supabase
       .from('papers')
       .select('id, storage_path')
-      .eq('checksum_sha256', checksumSha256)
+      .in('checksum_sha256', [originalChecksum, checksumSha256])
       .neq('id', paper.id)
       .limit(1);
 
-    if (!dupCheckErr && duplicatePaper && duplicatePaper.length > 0) {
-      await supabase.storage.from(paper.storage_bucket).remove([paper.storage_path]);
+    if (dupCheckErr) {
+      return NextResponse.json({ error: 'Unable to check for duplicate papers.' }, { status: 503 });
+    }
+    if (duplicatePaper && duplicatePaper.length > 0) {
       return NextResponse.json(
         {
           error: `Duplicate paper rejected: identical content already exists in paper ${duplicatePaper[0].id} at '${duplicatePaper[0].storage_path}'.`,
@@ -208,7 +228,7 @@ export async function POST(request) {
     });
 
     // 10. Check if canonical storage path is already occupied
-    const { data: existingPathPaper } = await supabase
+    const { data: existingPathPaper, error: existingPathError } = await supabase
       .from('papers')
       .select('id')
       .eq('storage_bucket', paper.storage_bucket)
@@ -216,47 +236,72 @@ export async function POST(request) {
       .neq('id', paper.id)
       .limit(1);
 
+    if (existingPathError) {
+      return NextResponse.json({ error: 'Unable to check the paper storage path.' }, { status: 503 });
+    }
     if (existingPathPaper && existingPathPaper.length > 0) {
-      await supabase.storage.from(paper.storage_bucket).remove([paper.storage_path]);
       return NextResponse.json(
         { error: `A paper is already stored at canonical path '${canonicalPath}' (ID: ${existingPathPaper[0].id}).` },
         { status: 409 }
       );
     }
 
-    // 11. Move physical storage object to canonical path
-    const { error: moveErr } = await supabase.storage
+    // Create the cleaned object without replacing any existing object. Keep the
+    // incoming original until the database has confirmed the new reference.
+    const { error: uploadErr } = await supabase.storage
       .from(paper.storage_bucket)
-      .move(paper.storage_path, canonicalPath);
+      .upload(canonicalPath, cleanedBuffer, { contentType: 'application/pdf', upsert: false });
 
-    if (moveErr) {
-      return NextResponse.json(
-        { error: `Storage move failed: ${moveErr.message}` },
-        { status: 500 }
-      );
+    if (uploadErr) {
+      const isConflict = uploadErr.status === 409 || uploadErr.statusCode === '409' || uploadErr.statusCode === 'Duplicate';
+      if (!isConflict) {
+        return NextResponse.json({ error: 'Unable to store the cleaned PDF.' }, { status: 500 });
+      }
+
+      // A previous attempt may have stored these exact bytes before its database
+      // response failed. Reuse only identical bytes, without overwriting the object.
+      const { data: existingBlob, error: existingError } = await supabase.storage
+        .from(paper.storage_bucket)
+        .download(canonicalPath);
+      if (existingError || !existingBlob || existingBlob.size !== cleanedBuffer.length) {
+        return NextResponse.json({ error: 'The paper storage path is already occupied.' }, { status: 409 });
+      }
+      const existingChecksum = computeSha256(Buffer.from(await existingBlob.arrayBuffer()));
+      if (existingChecksum !== checksumSha256) {
+        return NextResponse.json({ error: 'The paper storage path is already occupied.' }, { status: 409 });
+      }
     }
 
-    // 12. Update papers row with finalized metadata (leave is_published = false)
+    // The original draft path acts as a compare-and-set guard for concurrent requests.
     const { data: finalizedPaper, error: updateErr } = await supabase
       .from('papers')
       .update({
         storage_path: canonicalPath,
         checksum_sha256: checksumSha256,
-        file_size_bytes: fileBuffer.length,
+        file_size_bytes: cleanedBuffer.length,
         mime_type: 'application/pdf',
         updated_at: new Date().toISOString(),
       })
       .eq('id', paper.id)
+      .eq('storage_path', paper.storage_path)
+      .eq('is_published', false)
       .select()
       .single();
 
-    if (updateErr) {
-      // Revert file move
-      await supabase.storage.from(paper.storage_bucket).move(canonicalPath, paper.storage_path);
+    if (updateErr || !finalizedPaper) {
+      // A failed response can be ambiguous. Keep the clean object for reconciliation
+      // rather than risk deleting a file that a successful update already referenced.
       return NextResponse.json(
-        { error: `Database update failed: ${updateErr.message}` },
+        { error: 'Unable to confirm finalization. Retry the upload or check the draft status.' },
         { status: 500 }
       );
+    }
+
+    // A failed deletion leaves an unreferenced incoming object for the orphan sweep.
+    try {
+      await supabase.storage.from(paper.storage_bucket).remove([paper.storage_path]);
+    } catch {
+      // Finalization already succeeded; the orphan sweep can remove this object later.
     }
 
     // 13. Write append-only audit log
@@ -272,7 +317,7 @@ export async function POST(request) {
       afterData: {
         storage_path: canonicalPath,
         checksum_sha256: checksumSha256,
-        file_size_bytes: fileBuffer.length,
+        file_size_bytes: cleanedBuffer.length,
         is_published: false,
       },
     });

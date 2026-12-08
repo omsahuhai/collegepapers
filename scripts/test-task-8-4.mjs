@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
+import { PDFDocument } from 'pdf-lib';
 import { assertDevEnv } from './assert-dev-env.mjs';
 import { cleanupVerifiedTestFixtures } from './lib/safe-test-cleanup.mjs';
 import { assertSafeToRunTests, captureRealDataSnapshot, assertRealDataUnchanged } from './lib/real-data-guards.mjs';
@@ -51,10 +52,10 @@ const PORT = 3026;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function makeValidPdf(label) {
-  return Buffer.from(
-    `%PDF-1.4\n% ${label}\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>\nendobj\nxref\n0 4\n0000000000 65535 f \n0000000010 00000 n \n0000000060 00000 n \n0000000117 00000 n \ntrailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n190\n%%EOF`
-  );
+async function makeValidPdf(label) {
+  const pdf = await PDFDocument.create();
+  pdf.addPage().drawText(`TEST_ ${label}`);
+  return Buffer.from(await pdf.save());
 }
 
 async function waitForServer(url, timeoutMs = 30000) {
@@ -579,7 +580,7 @@ async function run() {
         original_filename: `TEST_84_single_scheme_${nonce}.pdf`,
         student_categories: ['regular'],
       },
-      pdfBuffer: makeValidPdf(`single-scheme-${nonce}`),
+      pdfBuffer: await makeValidPdf(`single-scheme-${nonce}`),
       publishNow: true,
       createdPaperIds,
       createdStoragePaths,
@@ -604,7 +605,7 @@ async function run() {
         original_filename: `TEST_84_single_local_${nonce}.pdf`,
         student_categories: ['regular'],
       },
-      pdfBuffer: makeValidPdf(`single-local-${nonce}`),
+      pdfBuffer: await makeValidPdf(`single-local-${nonce}`),
       publishNow: false,
       createdPaperIds,
       createdStoragePaths,

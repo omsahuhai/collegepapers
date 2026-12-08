@@ -50,7 +50,6 @@ export async function GET(request) {
         id,
         storage_bucket,
         storage_path,
-        original_filename,
         mime_type,
         file_size_bytes,
         examination_session,
@@ -78,11 +77,11 @@ export async function GET(request) {
     // 3. Resolve subject display name and clean download filename
     const subjectName = paper.scheme_subject?.subject_name || paper.offering_local_subject?.subject_name;
     const subjectCode = paper.scheme_subject?.subject_code || paper.offering_local_subject?.subject_code;
-    const fallbackFilename = subjectCode
-      ? `${subjectCode}_${(subjectName || 'paper').replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`
-      : 'question-paper.pdf';
-
-    const downloadFilename = paper.original_filename || fallbackFilename;
+    const nameParts = [subjectCode, subjectName, paper.examination_session || paper.examination_year]
+      .filter(Boolean)
+      .map((part) => String(part).replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, ''))
+      .filter(Boolean);
+    const downloadFilename = `${nameParts.join('_') || 'question-paper'}.pdf`;
 
     // 4. Generate short-lived signed URL (60-second expiry)
     const { data: signed, error: signedError } = await supabase.storage

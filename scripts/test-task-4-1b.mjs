@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createClient } from '@supabase/supabase-js';
+import { sanitizePdf } from '../lib/sanitize-pdf.js';
 import { assertDevEnv } from './assert-dev-env.mjs';
 import { cleanupVerifiedTestFixtures } from './lib/safe-test-cleanup.mjs';
 import { assertSafeToRunTests, captureRealDataSnapshot, assertRealDataUnchanged } from './lib/real-data-guards.mjs';
@@ -363,7 +364,7 @@ async function run() {
     const validPdfBuffer = Buffer.from(
       '%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>\nendobj\nxref\n0 4\n0000000000 65535 f \n0000000010 00000 n \n0000000060 00000 n \n0000000117 00000 n \ntrailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n190\n%%EOF'
     );
-    const expectedSha256 = crypto.createHash('sha256').update(validPdfBuffer).digest('hex');
+    const expectedCleanPdf = await sanitizePdf(validPdfBuffer);
 
     await supabase.storage
       .from('papers')
@@ -625,8 +626,8 @@ async function run() {
 
     const fileRes = await fetch(dlLocation);
     const fileBuf = Buffer.from(await fileRes.arrayBuffer());
-    if (Buffer.compare(fileBuf, validPdfBuffer) !== 0) {
-      throw new Error('Downloaded file does not match uploaded synthetic PDF!');
+    if (Buffer.compare(fileBuf, expectedCleanPdf) !== 0) {
+      throw new Error('Downloaded file does not match the cleaned synthetic PDF!');
     }
     console.log('  ✓ Verified: Eligible download returns 302 redirect and signed URL downloads verified payload.');
 
