@@ -51,8 +51,6 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function waitForServer(url, timeoutMs = 25000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
-    await assertSafeToRunTests(supabase);
-    const __realDataSnapshot = await captureRealDataSnapshot(supabase);
     try {
       const res = await fetch(url);
       if (res.status < 500) return true;
@@ -65,6 +63,9 @@ async function waitForServer(url, timeoutMs = 25000) {
 }
 
 async function run() {
+  await assertSafeToRunTests(supabase);
+  const __realDataSnapshot = await captureRealDataSnapshot(supabase);
+
   console.log('====================================================');
   console.log('TASK 4.1b SECURITY VERIFICATION & AUDIT TEST SUITE');
   console.log('Target: Local Next.js server + Dev Supabase (inwwoxirmmmhtjpdeflm)');
@@ -634,21 +635,23 @@ async function run() {
     console.log('====================================================\n');
   } finally {
     console.log('\n[CLEANUP] Running verified TEST_-only fixture cleanup (audit_logs & founder admin_roles preserved)...');
-    await cleanupVerifiedTestFixtures(supabase, {
-      institutionIds: createdInstitutionIds,
-      programIds: createdProgramIds,
-      schemeIds: createdSchemeIds,
-      paperIds: createdPaperIds,
-      userIds: createdUserIds,
-      storagePaths: createdStoragePaths,
-      discoverByTestPrefixes: false,
-      includeEmailPrefixes: [],
-    });
-    server.kill('SIGTERM');
-    console.log('[CLEANUP] Completed & Next.js server stopped.');
-  
+    try {
+      await cleanupVerifiedTestFixtures(supabase, {
+        institutionIds: createdInstitutionIds,
+        programIds: createdProgramIds,
+        schemeIds: createdSchemeIds,
+        paperIds: createdPaperIds,
+        userIds: createdUserIds,
+        storagePaths: createdStoragePaths,
+        discoverByTestPrefixes: false,
+        includeEmailPrefixes: [],
+      });
+    } finally {
+      server.kill('SIGTERM');
+      console.log('[CLEANUP] Next.js server stopped.');
       await assertRealDataUnchanged(supabase, __realDataSnapshot, 'test-task-4-1b.mjs');
     }
+  }
 }
 
 run().catch((err) => {

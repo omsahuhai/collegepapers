@@ -46,7 +46,7 @@ Every test fixture must satisfy one of the strict ownership patterns enforced by
 ### 0. One-Command Full Safe Suite (`npm run test:all`)
 Runs the full verified baseline against `collegepapers-dev` (`inwwoxirmmmhtjpdeflm`) and stops loudly on the first failure (`&&` chain; requires `npm run build` up to date):
 1. **Preflight guards:** `npm run check:env` (asserts dev ref `inwwoxirmmmhtjpdeflm`) → `npm run check:clean` (asserts 0 leftover `TEST_` rows/users/objects and `audit_logs` trigger intact).
-2. **Offline unit tests:** `npm run test:unit` (`node --test scripts/*.test.mjs`, all 14 unit test files).
+2. **Offline unit tests:** `npm run test:unit` (`node --test scripts/*.test.mjs`).
 3. **Safe DB / Next.js E2E scripts (14 suites, in order):**
    - `node scripts/test-task-5-1.mjs`
    - `node scripts/test-task-5-1b.mjs`
@@ -66,7 +66,7 @@ Runs the full verified baseline against `collegepapers-dev` (`inwwoxirmmmhtjpdef
 
 ### A. Fast Offline Unit Tests (No DB / No Network)
 ```bash
-npm run test:unit   # runs node --test scripts/*.test.mjs (14 files)
+npm run test:unit   # runs node --test scripts/*.test.mjs
 ```
 *(Or `npm run test:env` for `assert-dev-env.test.mjs` alone.)*
 
@@ -99,7 +99,7 @@ npm run test:unit   # runs node --test scripts/*.test.mjs (14 files)
 ## 4. Known Broken / Retired / Excluded Test Scripts
 
 1. **Scripts excluded from `npm run test:all` (audited in Task `11.1`, 2026-12-07):**
-   - **`test-task-4-1b.mjs`, `test-task-4-2.mjs`, `test-task-4-2b.mjs`, `test-task-5-2.mjs`, `verify-task-5-2b.mjs`, `test-task-6-1.mjs`, `test-task-6-1b.mjs`:** Declare `const __realDataSnapshot` inside `waitForServer()`, causing `ReferenceError: __realDataSnapshot is not defined` in `finally` (`6-1` and `6-1b` also depend on `/tmp/pw-env/bin/python3` Playwright).
+   - **`test-task-4-1b.mjs`, `test-task-4-2.mjs`, `test-task-4-2b.mjs`, `test-task-5-2.mjs`, `verify-task-5-2b.mjs`, `test-task-6-1.mjs`, `test-task-6-1b.mjs`:** Task `11.2a` moved the safety guard and snapshot out of `waitForServer()` into the suite scope before server start and cleanup, making the snapshot available to the final comparison. These scripts remain excluded pending staging integration verification. `6-1` and `6-1b` also depend on `/tmp/pw-env/bin/python3` Playwright.
    - **`test-task-6-2.mjs`, `test-task-6-3.mjs`:** `serviceClient` init-order bug fixed in Task `11.1` (all API/SSR/teardown steps pass), but excluded from `test:all` because their Playwright step expects `/tmp/pw-env/bin/python3`.
    - **`test-task-8-6.mjs`:** Excluded from `test:all` — fails `expected 401, got 200` assertion (flagged in Task `11.1` audit for follow-up).
    - *(Note: legacy `scripts/test-task-4-1.mjs` is no longer present in `scripts/`; its upload/finalize/sweep coverage lives in `4-1b`, `8-3`, and `8-4`.)*

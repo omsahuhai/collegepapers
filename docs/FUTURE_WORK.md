@@ -205,10 +205,14 @@
 
 - **Resolved in Task 8.6 — Admin dashboard, audit log viewer, system health & my account:** Replaced `/admin` placeholder so every `ADMIN_NAV_ITEMS` route is live with zero "Coming Soon" pages (`Dashboard`, `Institutions`, `Curriculum`, `Papers`, `AI Pipeline`, `Analytics`, `Audit Logs`, `System Health`, `Admins & Roles`, `My Account`), added persistent `AdminShell` environment badge (`DEVELOPMENT` vs `PRODUCTION`/`UNKNOWN`), read-only redacted `/admin/audit` with keyset pagination + `super_admin`-only capped CSV export (`AUDIT_LOGS_EXPORTED`), `public.admin_worker_health()` (`service_role`-only RPC) powering `super_admin`-only `/admin/health`, and `/admin/account` with voluntary password change + multi-device sign-out (`ADMIN_OTHER_SESSIONS_REVOKED`).
 
-- **Legacy upload harness `scripts/test-task-4-1.mjs` housecleaning (2 confirmed bugs)**
-  - *What it is:* Running `scripts/test-task-4-1.mjs` fails for two reasons: (1) line 5 imports `../lib/papers-storage.js` → `lib/admin/session.js` → `next/headers` (`ERR_MODULE_NOT_FOUND` under plain Node, introduced when `/api/upload/*` was cookie-bridged in Task `8.3`); and (2) lines 29–30 declare `const __realDataSnapshot` inside the `while` loop block of `waitForServer()`, causing `finally` at line 549 to reference an out-of-scope variable (`ReferenceError`). Its `/api/upload/*` verification coverage now lives in `scripts/test-task-4-1b.mjs`, `scripts/test-task-8-3.mjs`, and `scripts/test-task-8-4.mjs`.
-  - *Why deferred:* Retire or rewrite `scripts/test-task-4-1.mjs` in a future test-housekeeping cleanup once approved.
-  - *Source:* `scripts/test-task-4-1.mjs#L5,L29-L30,L549`, Task `8.5` verification run, Task `D.1` audit.
+- **Legacy upload harness `scripts/test-task-4-1.mjs` historical record**
+  - *What it was:* The retired harness had a plain-Node `next/headers` import failure and an out-of-scope real-data snapshot. Its upload verification coverage lives in `scripts/test-task-4-1b.mjs`, `scripts/test-task-8-3.mjs`, and `scripts/test-task-8-4.mjs`.
+  - *Source:* Task `8.5` verification run, Task `D.1` audit, and `docs/runbooks/testing-and-real-data-safety.md` §4.
+
+- **Staging verification of seven legacy test scripts**
+  - *What it is:* Task `11.2a` repairs the snapshot scope and preflight ordering in seven excluded legacy scripts. Verify their integration behavior and teardown on dev staging before considering them for `npm run test:all`. The two Task `6.1` scripts also require their Playwright environment.
+  - *Why deferred:* Task `11.2a` is limited to offline verification, with real pilot data present in dev.
+  - *Source:* `docs/runbooks/testing-and-real-data-safety.md` §4.
 
 - **Worker throughput & parallel `pg_cron` concurrency (Phase 9/10)**
   - *What it is:* `ai_paper_worker_tick` currently claims 1 job per 5-minute cron tick (`*/5 * * * *`), and `complete_group_analysis_job` clears `needs_recompute = false` unconditionally assuming sequential execution.

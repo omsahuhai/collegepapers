@@ -35,8 +35,6 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function waitForServer(url, timeoutMs = 30000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
-    await assertSafeToRunTests(serviceClient);
-    const __realDataSnapshot = await captureRealDataSnapshot(serviceClient);
     try {
       const res = await fetch(url);
       if (res.status < 500) return true;
@@ -59,6 +57,9 @@ const syntheticPdf = Buffer.concat([
 const syntheticSha256 = crypto.createHash('sha256').update(syntheticPdf).digest('hex');
 
 async function run() {
+  await assertSafeToRunTests(serviceClient);
+  const __realDataSnapshot = await captureRealDataSnapshot(serviceClient);
+
   console.log('====================================================');
   console.log('TASK 4.2 PUBLISH / UNPUBLISH / VISIBILITY TEST SUITE');
   console.log('Target: Local Next.js server + Dev Supabase (inwwoxirmmmhtjpdeflm)');
@@ -896,9 +897,9 @@ async function run() {
       server.kill('SIGTERM');
       console.log('  - Next.js server terminated.');
     }
-  
-      await assertRealDataUnchanged(serviceClient, __realDataSnapshot, 'test-task-4-2.mjs');
-    }
+
+    await assertRealDataUnchanged(serviceClient, __realDataSnapshot, 'test-task-4-2.mjs');
+  }
 }
 
 run().catch((err) => {

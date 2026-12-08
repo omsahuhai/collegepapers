@@ -32,8 +32,6 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function waitForServer(url, timeoutMs = 30000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
-    await assertSafeToRunTests(serviceClient);
-    const __realDataSnapshot = await captureRealDataSnapshot(serviceClient);
     try {
       const res = await fetch(url);
       if (res.status < 500) return true;
@@ -46,6 +44,9 @@ async function waitForServer(url, timeoutMs = 30000) {
 }
 
 async function run() {
+  await assertSafeToRunTests(serviceClient);
+  const __realDataSnapshot = await captureRealDataSnapshot(serviceClient);
+
   console.log('====================================================');
   console.log('TASK 5.2b RAW ROLE-SCOPING DENIAL EVIDENCE SUITE');
   console.log('Target: Local Next.js server + Dev Supabase (inwwoxirmmmhtjpdeflm)');
@@ -248,9 +249,9 @@ async function run() {
       server.kill('SIGTERM');
       console.log('  - Next.js server terminated.');
     }
-  
-      await assertRealDataUnchanged(serviceClient, __realDataSnapshot, 'verify-task-5-2b.mjs');
-    }
+
+    await assertRealDataUnchanged(serviceClient, __realDataSnapshot, 'verify-task-5-2b.mjs');
+  }
 }
 
 run().catch((err) => {

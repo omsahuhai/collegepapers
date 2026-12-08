@@ -68,6 +68,7 @@ A running, append-only log of tasks completed across the project.
 | 10.3 | Phase 10 | Fix per-request auth overhead + perceived-speed fixes + main-branch comparison | L2 | pass | 2026-12-06 |
 | D.1 | Docs | Full documentation audit & evidence-based rewrite | L1 | pass | 2026-12-07 |
 | 11.1 | Phase 11 | Test suite consolidation & trustworthy baseline | L2 | pass | 2026-12-07 |
+| 11.2a | Phase 11 | Repair seven legacy test snapshot scopes, verified by 88 offline tests (including 7 focused tests), with staging verification deferred | L2 | pass | 2026-12-08 |
 
 ---
 
