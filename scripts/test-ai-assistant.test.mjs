@@ -68,6 +68,7 @@ function createMockSupabase({
   linkedAccountId = null,
   reserveResult = { reserved: true, status: 'reserved', ledger_id: LEDGER_ID, limit_tokens: 300, remaining_tokens: 180 },
   remainingResult = { limit_tokens: 300, tokens_used: 95, remaining_tokens: 205 },
+  mixedPeers = false,
 } = {}) {
   const rpcCalls = [];
 
@@ -104,7 +105,7 @@ function createMockSupabase({
           };
         }
         if (table === 'paper_comparison_groups') {
-          return { data: null, error: null };
+          return { data: mixedPeers ? { id: 'group' } : null, error: null };
         }
         return { data: null, error: null };
       },
@@ -115,7 +116,11 @@ function createMockSupabase({
         return { data: null, error: null };
       },
       then(resolve) {
-        if (table === 'paper_questions') {
+        if (table === 'papers' && mixedPeers) {
+          resolve({ data: [{ id: 'visible', examination_year: 2024, paper_intelligence: { id: 'vi', status: 'completed' } }, { id: 'hidden', examination_year: 2023, paper_intelligence: { id: 'hi', status: 'completed' } }], error: null });
+        } else if (table === 'comparable_paper_questions' && mixedPeers) {
+          resolve({ data: [{ paper_intelligence_id: 'vi', question_text: 'PUBLIC peer' }, { paper_intelligence_id: 'hi', question_text: 'SECRET peer' }], error: null });
+        } else if (table === 'paper_questions') {
           resolve({
             data: [{ question_number: '1', question_text: 'Explain Waterfall model of SDLC.', marks: 8, unit_reference: 'Unit 1', topic_tags: ['SDLC'] }],
             error: null,
@@ -134,6 +139,7 @@ function createMockSupabase({
     async rpc(name, params) {
       rpcCalls.push({ name, params });
       if (name === 'is_paper_visible_to_institution') return { data: eligible, error: null };
+      if (name === 'filter_visible_papers_for_institution') return { data: [{ paper_id: 'visible' }], error: null };
       if (name === 'get_or_create_visitor_identity') return { data: IDENT_ID, error: null };
       if (name === 'reserve_ai_quota') return { data: reserveResult, error: null };
       if (name === 'reconcile_ai_usage') return { data: { reconciled: true }, error: null };
@@ -252,4 +258,60 @@ test('answerAssistantQuestion uses 900 limit for authenticated identity and reco
   assert.equal(reconcileCall.params.p_status, 'completed');
   assert.equal(reconcileCall.params.p_input_tokens, 60);
   assert.equal(reconcileCall.params.p_output_tokens, 25);
+});
+
+test('assistant withholds answer if completion settlement fails', async () => {
+  const sb = createMockSupabase();
+  const rpc = sb.rpc.bind(sb);
+  sb.rpc = async (name, params) => name === 'reconcile_ai_usage'
+    ? { data: null, error: { message: 'unavailable' } }
+    : rpc(name, params);
+  const res = await answerAssistantQuestion({
+    paperId: PAPER_ID, institutionId: INST_ID, category: 'regular', question: 'Explain Waterfall SDLC',
+    visitorCookieId: IDENT_ID, supabaseClient: sb, modelName: 'test-model', apiKey: 'dummy',
+    geminiClient: { models: { async generateContent() { return { text: 'TEST answer', usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5 } }; } } },
+  });
+  assert.equal(res.status, 503);
+  assert.match(res.body.error, /settlement could not be confirmed/);
+  assert.equal(res.body.answer, undefined);
+});
+
+test('assistant never loads precomputed group analytics into provider evidence', async () => {
+  const sb = createMockSupabase();
+  const from = sb.from.bind(sb);
+  const tables = [];
+  sb.from = (table) => { tables.push(table); return from(table); };
+  let content;
+  const res = await answerAssistantQuestion({
+    paperId: PAPER_ID, institutionId: INST_ID, category: 'regular', question: 'Explain Waterfall SDLC',
+    visitorCookieId: IDENT_ID, supabaseClient: sb, modelName: 'test-model', apiKey: 'dummy',
+    geminiClient: { models: { async generateContent(args) { content = JSON.stringify(args); return { text: 'TEST answer', usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5 } }; } } },
+  });
+  assert.equal(res.status, 200);
+  assert.equal(tables.includes('group_analytics'), false);
+  assert.ok(content.includes('Waterfall'));
+  assert.equal(res.body.has_group_analytics, undefined);
+});
+
+test('assistant excludes ineligible peer evidence even when returned by query', async () => {
+  const sb = createMockSupabase({ mixedPeers: true });
+  let content;
+  const res = await answerAssistantQuestion({ paperId: PAPER_ID, institutionId: INST_ID, category: 'regular', question: 'Explain Waterfall SDLC', visitorCookieId: IDENT_ID, supabaseClient: sb, modelName: 'test-model', apiKey: 'dummy', geminiClient: { models: { async generateContent(args) { content = JSON.stringify(args); return { text: 'TEST answer' }; } } } });
+  assert.equal(res.status, 200);
+  assert.ok(content.includes('PUBLIC peer'));
+  assert.equal(content.includes('SECRET peer'), false);
+});
+
+test('successful provider response with invalid usage does not refund quota', async () => {
+  const sb = createMockSupabase();
+  const res = await answerAssistantQuestion({ paperId: PAPER_ID, institutionId: INST_ID, category: 'regular', question: 'Explain Waterfall SDLC', visitorCookieId: IDENT_ID, supabaseClient: sb, modelName: 'test-model', apiKey: 'dummy', geminiClient: { models: { async generateContent() { return { text: 'TEST answer', usageMetadata: { promptTokenCount: 'invalid', candidatesTokenCount: 5 } }; } } } });
+  assert.equal(res.status, 503);
+  assert.equal(sb.rpcCalls.some((c) => c.name === 'reconcile_ai_usage' && c.params.p_status === 'failed'), false);
+});
+
+test('missing provider configuration settles reservation as failed', async () => {
+  const sb = createMockSupabase();
+  const res = await answerAssistantQuestion({ paperId: PAPER_ID, institutionId: INST_ID, category: 'regular', question: 'Explain Waterfall SDLC', visitorCookieId: IDENT_ID, supabaseClient: sb, modelName: '', apiKey: '' });
+  assert.equal(res.status, 503);
+  assert.equal(sb.rpcCalls.find((c) => c.name === 'reconcile_ai_usage').params.p_status, 'failed');
 });

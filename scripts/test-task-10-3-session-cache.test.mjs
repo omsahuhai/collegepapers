@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import {
   clearAllInMemoryAdminSessions,
   getInMemoryAdminSession,
@@ -58,6 +59,8 @@ test('signVerifiedAdminSessionCookie and verifySignedAdminSessionCookie enforce 
     assert.equal(await verifySignedAdminSessionCookie(tampered, token, { nowMs: nowMs + 1000 }), null);
 
     // Reject at/after 15s expiration
+    assert.equal((await verifySignedAdminSessionCookie(signed, token, { nowMs: nowMs + 14_000 }))?.status, 'authorized');
+    assert.equal(await verifySignedAdminSessionCookie(signed, token, { nowMs: nowMs + 15_000 }), null);
     assert.equal(await verifySignedAdminSessionCookie(signed, token, { nowMs: nowMs + 16_000 }), null);
   } finally {
     if (prevSecret === undefined) delete process.env.SUPABASE_JWT_SECRET;
@@ -78,6 +81,22 @@ test('in-memory admin session cache respects TTL and evicts on userId or accessT
   setInMemoryAdminSession(token, sess, { nowMs, ttlSeconds: 15 });
   invalidateInMemoryAdminSessions({ userId: 'u-123' });
   assert.equal(getInMemoryAdminSession(token, nowMs + 1000), null);
+});
+
+test('a late signed-cookie hit does not refresh the in-memory cache', async () => {
+  const source = fs.readFileSync(new URL('../lib/admin/session.js', import.meta.url), 'utf8');
+  const start = source.indexOf('async function resolveVerifiedAdminFromToken(');
+  const end = source.indexOf('\nexport function primeAdminSessionCache', start);
+  assert.ok(start >= 0 && end > start);
+  let seeds = 0;
+  const context = vm.createContext({
+    verifySignedAdminSessionCookie: async () => ({ status: 'authorized', userId: 'test' }),
+    setInMemoryAdminSession: () => { seeds += 1; },
+  });
+  const resolve = vm.runInContext(`${source.slice(start, end)}\nresolveVerifiedAdminFromToken`, context);
+  const session = await resolve('test-token', { sessionCacheCookie: 'signed-cookie' });
+  assert.equal(session.status, 'authorized');
+  assert.equal(seeds, 0);
 });
 
 test('visitor-constants decouples analytics ingest from @google/genai bundle', () => {

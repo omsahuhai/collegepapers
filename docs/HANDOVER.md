@@ -254,6 +254,8 @@ Summary of key open categories:
 
 **Phase 11 and Phase 12 planning:** The founder's working checklist from the earlier planning chat remains relevant. Phase 11 has open security fixes, a session-revocation decision, staging verification of the seven repaired tests, a unified institution and eligibility scenario suite, failure audit-log coverage, and a production environment checklist. Phase 12 covers Preview end-to-end verification, a production cutover and rollback runbook with restore rehearsal, and the production database choice. The founder approves each task individually. Production cutover execution is L5 and human-only. The proposed Phase 11 task numbers 11.4–11.7 were subsequently reused for different completed fixes in `PROGRESS.md`; preserve those entries and identify the planned work by description until the founder agrees on numbering. See `FUTURE_WORK.md` for the recorded status and limits.
 
+**Original Task 11.4 remediation:** The forward migration restricts direct browser-role writes to server-managed catalogue tables and audit reads and adds a transactional analytics consent check. Analytics ingestion requires an existing active consent. Cookie cache hits no longer extend the in-memory trust window. Student AI responses omit group aggregates and clusters until source visibility can be verified; peer question evidence remains visibility-filtered. Quota settlement failures return an unconfirmed status. Prompt instructions do not guarantee semantic compliance, the provider budget uses estimates, and the visitor quota is scoped to the visitor identity. Live behavior and migration application require separate verification.
+
 ---
 
 ## 8. Known Sharp Edges

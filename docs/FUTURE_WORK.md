@@ -215,9 +215,10 @@
   - *Source:* `docs/runbooks/testing-and-real-data-safety.md` §4.
 
 - **Task `11.3` control review follow-ups**
-  - *Admin session expiry:* The signed cookie and the server cache use independent expiries. A valid cookie can seed a fresh cache entry, so authorization can outlast the documented 15-second window. The acceptable revocation window is open, and live timing was not measured. (`lib/admin/session.js`, `lib/admin/session-cache.js`)
-  - *Assistant evidence visibility:* Peer excerpts are filtered by student eligibility, but the precomputed group summary uses the whole comparison group. A mixed-visibility group could contribute evidence outside the student's scope. No such disclosure was observed. (`lib/ai/assistant.js`, `lib/ai/historian.js`)
-  - *Assistant quota settlement:* The answer and refund paths do not check whether the reconciliation RPC succeeded. A failed settlement can leave the reservation open. Live settlement and concurrent requests were not verified. (`lib/ai/assistant.js`)
+  - *Original Task 11.4 remediation:* The source changes address the identified cache composition and quota settlement paths and omit unscoped group analytics from student AI responses. The migration and live behavior require independent verification. Revocation policy and observed timing, provenance-aware group analytics, actual provider cost and output, and concurrent quota behavior remain open.
+  - *Admin session expiry:* Cookie hits no longer seed a fresh in-memory entry. The acceptable revocation window and live timing remain open. (`lib/admin/session.js`, `lib/admin/session-cache.js`)
+  - *Assistant evidence visibility:* Unscoped group summaries and clusters are withheld from student endpoints pending provenance-aware reconstruction. Peer excerpts remain subject to eligibility filtering. (`lib/ai/assistant.js`, `lib/ai/historian.js`)
+  - *Assistant quota settlement:* Completion and refund paths check the reconciliation result. Recovery of an unconfirmed settlement and live concurrent behavior remain open. (`lib/ai/assistant.js`)
   - *Verification still open:* Hosted cache freshness and PDF resource limits, actual provider spend and output behavior, and concurrent quota accounting remain unverified. Task `11.4` added PDF metadata cleanup. Upload and AI extraction still apply different size limits.
   - *Source:* Task `11.3` read-only review of `d853bd980dbbc867ce7d251b7727d1409471067b`. Three targeted offline checks passed. The review did not make application or hosted changes.
 

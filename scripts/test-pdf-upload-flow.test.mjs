@@ -64,7 +64,7 @@ function mock(input) {
       }; return q;
     },
     storage: {
-      async download(path) { events.push(`download:${path}`); const bytes = files.get(path); return bytes ? { data: new Blob([bytes]), error: null } : { data: null, error: {} }; },
+      download(path) { return { asStream: async () => { events.push(`download:${path}`); const bytes = files.get(path); return bytes ? { data: new Blob([bytes]).stream(), error: null } : { data: null, error: {} }; } }; },
       async upload(path, bytes, options) { events.push('upload'); result.uploadOptions = options; if (files.has(path)) return { error: { status: 409, statusCode: 'Duplicate' } }; files.set(path, Buffer.from(bytes)); return { error: null }; },
       async remove(paths) { events.push('remove'); for (const path of paths) files.delete(path); return { error: null }; },
       async createSignedUrl(path, seconds, options) { result.signed = { path, seconds, options }; return { data: { signedUrl: 'https://example.test/signed' }, error: null }; },

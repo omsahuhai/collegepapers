@@ -11,6 +11,7 @@ import {
 } from '../../../../lib/papers-storage.js';
 import { requireApiAdminSession } from '../../../../lib/admin/session.js';
 import { sanitizePdf } from '../../../../lib/sanitize-pdf.js';
+import { downloadBounded } from '../../../../lib/bounded-storage-download.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -71,22 +72,15 @@ export async function POST(request) {
     }
 
     // 3. Download the uploaded object from storage
-    const { data: fileBlob, error: dlErr } = await supabase.storage
-      .from(paper.storage_bucket || PAPERS_STORAGE_BUCKET)
-      .download(paper.storage_path);
-
-    if (dlErr || !fileBlob) {
+    let fileBuffer;
+    try {
+      fileBuffer = await downloadBounded(supabase.storage.from(paper.storage_bucket || PAPERS_STORAGE_BUCKET), paper.storage_path, MAX_FILE_SIZE_BYTES);
+    } catch (err) {
       return NextResponse.json(
-        { error: `Uploaded object not found at temporary path '${paper.storage_path}'. Client upload must complete before finalization.` },
+        { error: err.code === 'FILE_TOO_LARGE' ? 'File exceeds the maximum allowed size of 50MB.' : 'Uploaded object could not be read.' },
         { status: 400 }
       );
     }
-
-    if (fileBlob.size > MAX_FILE_SIZE_BYTES) {
-      return NextResponse.json({ error: 'File exceeds the maximum allowed size of 50MB.' }, { status: 400 });
-    }
-
-    const fileBuffer = Buffer.from(await fileBlob.arrayBuffer());
 
     // 4. Validate file size (enforce 50MB limit again server-side)
     if (fileBuffer.length === 0) {
@@ -260,13 +254,13 @@ export async function POST(request) {
 
       // A previous attempt may have stored these exact bytes before its database
       // response failed. Reuse only identical bytes, without overwriting the object.
-      const { data: existingBlob, error: existingError } = await supabase.storage
-        .from(paper.storage_bucket)
-        .download(canonicalPath);
-      if (existingError || !existingBlob || existingBlob.size !== cleanedBuffer.length) {
+      let existingBuffer;
+      try {
+        existingBuffer = await downloadBounded(supabase.storage.from(paper.storage_bucket), canonicalPath, MAX_FILE_SIZE_BYTES);
+      } catch {
         return NextResponse.json({ error: 'The paper storage path is already occupied.' }, { status: 409 });
       }
-      const existingChecksum = computeSha256(Buffer.from(await existingBlob.arrayBuffer()));
+      const existingChecksum = computeSha256(existingBuffer);
       if (existingChecksum !== checksumSha256) {
         return NextResponse.json({ error: 'The paper storage path is already occupied.' }, { status: 409 });
       }

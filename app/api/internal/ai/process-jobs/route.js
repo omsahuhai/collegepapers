@@ -2,7 +2,8 @@ import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase.js';
 import { PAPERS_STORAGE_BUCKET } from '@/lib/papers-storage.js';
-import { analyzePaper, truncateErrorMessage } from '@/lib/ai/extractor.js';
+import { analyzePaper, truncateErrorMessage, MAX_AI_PDF_BYTES } from '@/lib/ai/extractor.js';
+import { downloadBounded } from '@/lib/bounded-storage-download.js';
 import { runGroupAnalysis } from '@/lib/ai/historian.js';
 
 export const dynamic = 'force-dynamic';
@@ -170,21 +171,19 @@ export async function POST(request) {
         return NextResponse.json({ ok: false, claimed: true, job_id: job.job_id, retriable: true }, { status: 500 });
       }
 
-      const { data: fileBlob, error: downloadError } = await supabase.storage
-        .from(job.storage_bucket || PAPERS_STORAGE_BUCKET)
-        .download(job.storage_path);
-
-      if (downloadError || !fileBlob) {
+      let pdfBuffer;
+      try {
+        pdfBuffer = await downloadBounded(supabase.storage.from(job.storage_bucket || PAPERS_STORAGE_BUCKET), job.storage_path, MAX_AI_PDF_BYTES);
+      } catch (error) {
+        const tooLarge = error.code === 'FILE_TOO_LARGE';
         await supabase.rpc('fail_paper_processing_job', {
           p_job_id: job.job_id,
           p_worker_run_id: workerRunId,
-          p_error_message: truncateErrorMessage(`Storage download failed: ${downloadError?.message || 'empty blob'}`),
-          p_is_permanent: false,
+          p_error_message: tooLarge ? 'PDF exceeds the AI size limit.' : 'Storage download failed.',
+          p_is_permanent: tooLarge,
         });
-        return NextResponse.json({ ok: false, claimed: true, job_id: job.job_id, retriable: true }, { status: 500 });
+        return NextResponse.json({ ok: false, claimed: true, job_id: job.job_id, retriable: !tooLarge }, { status: tooLarge ? 400 : 500 });
       }
-
-      const pdfBuffer = Buffer.from(await fileBlob.arrayBuffer());
       const subject = paperMeta.scheme_subject || paperMeta.offering_local_subject;
       const expectedTotalMarks =
         typeof paperMeta.metadata?.total_marks === 'number' ? paperMeta.metadata.total_marks : null;

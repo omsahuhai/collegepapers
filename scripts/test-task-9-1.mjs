@@ -135,9 +135,25 @@ async function run() {
     const oversizelabel = `L_${'a'.repeat(220)}`;
     const oversizeQuery = `${'q'.repeat(280)} student.demo@college.edu +91 98765-43210 ${'z'.repeat(60)}`;
 
+    const anonymousRes = await fetch(`${baseUrl}/api/analytics/events`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ events: [{ event_type: 'page_view', page_path: '/' }] }),
+    });
+    assert.equal(anonymousRes.status, 403);
+    const { data: apiVisitorId, error: visitorErr } = await serviceClient.rpc('get_or_create_visitor_identity', {
+      p_ip_hash: `test_91_api_${nonce}`,
+    });
+    assert.ifError(visitorErr);
+    createdVisitorIds.push(apiVisitorId);
+    const { error: apiConsentErr } = await serviceClient.from('visitor_consents').insert({
+      visitor_identity_id: apiVisitorId, analytics_granted_at: new Date().toISOString(),
+    });
+    assert.ifError(apiConsentErr);
+    const visitorCookiePair = `cp_visitor_id=${apiVisitorId}`;
+
     const batchRes = await fetch(`${baseUrl}/api/analytics/events`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Cookie: visitorCookiePair },
       body: JSON.stringify({
         events: [
           {
@@ -162,12 +178,6 @@ async function run() {
     const batchJson = await batchRes.json();
     assert.equal(batchJson.ok, true);
     assert.equal(batchJson.accepted, 3);
-
-    const setCookies = batchRes.headers.getSetCookie ? batchRes.headers.getSetCookie() : [];
-    const visitorCookiePair = setCookies.find((c) => c.startsWith('cp_visitor_id='))?.split(';')[0];
-    assert.ok(visitorCookiePair, 'Batch API must issue cp_visitor_id cookie reusing visitor_identities');
-    const apiVisitorId = visitorCookiePair.split('=')[1];
-    createdVisitorIds.push(apiVisitorId);
 
     const { data: apiStoredEvents } = await serviceClient
       .from('analytics_events')
@@ -530,6 +540,10 @@ async function run() {
       vIds.push(vId);
       createdVisitorIds.push(vId);
     }
+    const { error: rollupConsentErr } = await serviceClient.from('visitor_consents').insert(
+      vIds.map((id) => ({ visitor_identity_id: id, analytics_granted_at: new Date().toISOString() }))
+    );
+    assert.ifError(rollupConsentErr);
 
     const testDay = oldWeekDates[0];
     const eventTs = `${testDay}T06:30:00Z`; // 12:00 IST cleanly inside testDay

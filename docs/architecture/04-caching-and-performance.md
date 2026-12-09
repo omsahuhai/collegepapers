@@ -1,5 +1,7 @@
 # Caching, Region Colocation & Performance Architecture
 
+Original Task 11.4 removes in-memory cache reseeding on signed-cookie hits, so a cookie hit cannot start another 15-second cache lifetime. The end-to-end revocation window remains to be verified.
+
 > **Purpose:** Canonical route-by-route reference for Vercel function colocation, Next.js ISR vs `force-dynamic` boundaries, `React.cache` data-layer narrowing, SQL batching RPCs, and the 15-second admin session cache with its security/revocation trade-offs.
 > **Origin:** Phase 10 (`Tasks 10.1`, `10.2`, `10.3`, plus `5222d8d`), verified against `vercel.json`, `middleware.js`, `app/layout.js`, `app/**/page.js`, `lib/data/catalogue.js`, `lib/data/papers.js`, `lib/supabase-public.js`, `lib/admin/session-cache.js`, `lib/admin/edge-auth.js`, `lib/admin/session.js`, `lib/admin/audit.js`, `lib/admin/curriculum-service.js`, `lib/admin/papers-service.js`, `lib/ai/assistant.js`, `lib/ai/extractor.js`, and migration `20261206122433_batch_visibility_and_curriculum_count_rpcs.sql`.
 
@@ -88,12 +90,12 @@ Now:
    - Explicitly invalidated on logout (`/api/admin/auth/logout`), password change (`/api/admin/auth/change-password`), and role revocation/demotion (`lib/admin/roles-service.js` calls `invalidateAdminSessionCache({ userId })`), and cookie cache is cleared on logout / password change / unauthorized middleware rejection.
 
 ### Explicit Security & Revocation Trade-Off
-- **Trust Window (`<= 15 seconds`):** Role revocations, role updates, or external session deletions write to PostgreSQL (`admin_roles` / `auth.sessions`) **immediately**, so any fresh verification (or cache-less Bearer request on another serverless instance) denies access at once. However, an already-signed `cp_admin_session_cache` cookie in an active browser (or a warm Node instance's in-memory entry for Bearer calls) remains trusted until `exp` expires — **up to 15 seconds** — before Supabase Auth + `admin_roles` are re-queried.
+- **Trust Window:** The cache TTL is 15 seconds, capped by token expiry. Original Task 11.4 prevents a cookie hit from reseeding a Node cache entry. Actual end-to-end revocation timing, including the behavior of fresh Supabase Auth verification, remains unverified.
 - **No unsigned JWT trust:** Client JWT claims are never trusted without prior server verification (`verifySignedAdminSessionCookie` requires a valid server HMAC signature and matches the SHA-256 digest of `cp_admin_access_token`).
 
 ---
 
 ## 5. Client Telemetry Packages (`app/layout.js`)
 
-- `RootLayout` renders both `@vercel/analytics/next` (`<Analytics />`, present since `e3074a7`) and `@vercel/speed-insights/next` (`<SpeedInsights />`, added in `5222d8d`).
+- Task 11.1 removed the Vercel Analytics and Speed Insights components pending consent review.
 - Note: Client-side event wiring to the first-party Phase 9 `POST /api/analytics/events` endpoint and DPDP consent gating (`visitor_consents`) are not yet wired (see `docs/FUTURE_WORK.md` §5).

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import crypto from 'node:crypto';
 import { supabase } from '../../../../lib/supabase.js';
-import { verifyAdminRole, writeAuditLog, PAPERS_STORAGE_BUCKET } from '../../../../lib/papers-storage.js';
+import { verifyAdminRole, writeAuditLog, PAPERS_STORAGE_BUCKET, MAX_FILE_SIZE_BYTES } from '../../../../lib/papers-storage.js';
 import { requireApiAdminSession } from '../../../../lib/admin/session.js';
 import { mapDatabaseError } from '../../../../lib/admin-auth.js';
 import {
@@ -63,6 +63,10 @@ export async function POST(request) {
         { error: "Field 'original_filename' is required and must end with '.pdf'." },
         { status: 400 }
       );
+    }
+
+    if (body.file_size_bytes !== undefined && (!Number.isSafeInteger(body.file_size_bytes) || body.file_size_bytes <= 0 || body.file_size_bytes > MAX_FILE_SIZE_BYTES)) {
+      return NextResponse.json({ error: 'Invalid PDF file size.' }, { status: 400 });
     }
 
     // XOR constraint on subjects

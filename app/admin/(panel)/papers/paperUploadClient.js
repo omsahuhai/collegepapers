@@ -275,6 +275,7 @@ export async function uploadSinglePaperPipeline({
       examination_session: sessionCheck.session,
       title: typeof title === 'string' && title.trim() ? title.trim() : null,
       original_filename: file.name,
+      file_size_bytes: file.size,
       student_categories: studentCategories,
     }),
   });

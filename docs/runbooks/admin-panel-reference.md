@@ -1,5 +1,7 @@
 # Admin Panel, RBAC & Audit Reference
 
+Original Task 11.4 adds a forward migration to restrict browser-role writes to server-managed catalogue and paper tables and direct audit-log reads. Role-checked service routes remain responsible for these operations. Apply and verify the migration before relying on those restrictions in a deployed environment.
+
 > **Purpose:** Canonical operator and developer reference for the CollegePapers Admin Panel (`/admin`), covering the 3-section navigation layout, role permissions matrix (`super_admin`, `institution_admin`, `paper_editor`), delete vs deactivate vs soft-revoke semantics, and `audit_logs` conventions.
 > **Verified Against:** `lib/admin/constants.js`, `lib/admin/session.js`, `lib/admin/edge-auth.js`, `lib/admin/session-cache.js`, `lib/admin/institution-guards.js`, `lib/admin/role-guards.js`, `lib/admin/paper-guards.js`, `lib/admin/catalogue-delete.js`, `lib/admin/audit.js`, `lib/admin/audit-service.js`, `lib/admin/system-guards.js`, `lib/admin/ai-analytics-service.js`, `app/admin/**`, and `app/api/**`.
 

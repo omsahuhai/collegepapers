@@ -8,38 +8,6 @@ export const runtime = 'nodejs';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const NO_STORE_HEADERS = { 'Cache-Control': 'private, no-store, max-age=0' };
 
-function applyNullableEq(query, column, value) {
-  return value === null || value === undefined ? query.is(column, null) : query.eq(column, value);
-}
-
-async function loadPaperGroupAnalytics(paper) {
-  if (!paper) return null;
-
-  let groupQuery = supabase
-    .from('paper_comparison_groups')
-    .select('id, needs_recompute, last_computed_at')
-    .eq('conducting_institution_id', paper.conducting_institution_id)
-    .eq('examination_category_id', paper.examination_category_id)
-    .eq('academic_program_id', paper.academic_program_id)
-    .eq('academic_scheme_id', paper.academic_scheme_id)
-    .eq('semester_id', paper.semester_id);
-
-  groupQuery = applyNullableEq(groupQuery, 'scheme_subject_id', paper.scheme_subject_id);
-  groupQuery = applyNullableEq(groupQuery, 'offering_local_subject_id', paper.offering_local_subject_id);
-  groupQuery = applyNullableEq(groupQuery, 'assessment_type_id', paper.assessment_type_id);
-
-  const { data: groupRow } = await groupQuery.maybeSingle();
-  if (!groupRow) return null;
-
-  const { data: analytics } = await supabase
-    .from('group_analytics')
-    .select('schema_version, topic_frequency, marks_distribution, year_trends, pattern_changes, computed_at')
-    .eq('comparison_group_id', groupRow.id)
-    .maybeSingle();
-
-  return analytics || null;
-}
-
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const paperId = searchParams.get('paper_id');
@@ -115,7 +83,8 @@ export async function GET(request) {
       .order('display_order', { ascending: true });
     if (questionsError) throw questionsError;
 
-    const groupAnalytics = await loadPaperGroupAnalytics(paper);
+    // Stored aggregates have no complete visibility provenance.
+    const groupAnalytics = null;
 
     return NextResponse.json(
       {
