@@ -76,6 +76,9 @@ A running, append-only log of tasks completed across the project.
 | 11.7 | Phase 11 | Format student download PDF filenames as `<Subject>_Sem-<Semester>_<ExamOrAssessment>_<Course>_<Year>.pdf` via `buildPaperDownloadFilename()` | L2 | pass | 2026-12-08 |
 | Original 11.4 | Phase 11 | Remediate 11.2 and 11.3 security findings; migration and live verification pending | L2 | partial | 2026-12-09 |
 | Institution-Logo | Feature | Add institute logo upload (50 KiB limit, zero compression, optional 1:1 square crop) with institution-logos bucket, one-step edit/remove, guards, and docs | L3/L2 | pass | 2026-12-09 |
+| Student-AI-Placeholder | UI | Replace incomplete student AI modal/fetch with `"AI"` button and `"AI is coming soon!! Specially built for your college syllabus and papers"` modal | L2 | pass | 2026-12-09 |
+| Admin-PDF-DragDrop | Feature | Add drag-and-drop `.pdf` selection (with replace/clear controls and existing 50 MiB/PDF guards) to `SinglePaperUploadWizard.jsx` | L2 | pass | 2026-12-09 |
+| AI-Pipeline-Pause | Ops/Docs | Inspect Gemini `503` high-demand / 0-output-token dead letters, pause live AI calls & publish-time enqueueing via `isAiPaused()` without deleting code, and log in `FUTURE_WORK.md` | L2 | pass | 2026-12-09 |
 
 ---
 

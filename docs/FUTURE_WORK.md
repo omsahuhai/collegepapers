@@ -85,6 +85,16 @@
   - *Why deferred:* Publish-time automatic enqueueing (`7.3`) and failed/dead-letter retry (`8.5`) cover immediate operational needs; bulk backfill/re-extraction awaits post-pilot prompt tuning (`8.7b`).
   - *Source:* `docs/architecture/03-ai-pipeline-design.md#L82-L83,L272`, `app/api/admin/ai/jobs/retry/route.js` (Task `7.0` / `7.3` / `8.5`).
 
+- **Gemini `503` high-demand errors (`0` output tokens, `> 0` input tokens) & temporary AI pipeline pause (2026-12-09)**
+  - *What happened:* Both published PDFs (`cyber_security_and_cyber_law-cia_1-2026-sem_3-regular-sagemmc.pdf` recorded `8 Dec 2026 at 8:08 PM` and `data structure sem-2 bca 2026.pdf` recorded `9 Dec 2026 at 9:56 PM`) exhausted `3/3` attempts and entered `dead_letter` with `Gemini API error: {"error":{"code":503,"message":"This model is currently experiencing high demand. Spikes in demand are...`. On `aistudio.google.com`, requests showed `5xx` errors with input tokens counted and `0` output tokens returned.
+  - *Codebase findings:*
+    - `GEMINI_AI_MODEL` (`gemini-3.5-flash-lite`) is configured as a single model with no fallback model chain in `lib/ai/extractor.js` (`analyzePaper`) or `lib/ai/assistant.js`.
+    - `paper_processing_jobs.max_attempts` defaults to `3` (`supabase/migrations/20261130182157_ai_job_queue_schema_and_rpcs.sql`) with short backoff (`fail_paper_processing_job`), so a multi-minute upstream `503` spike burns input tokens across 3 attempts with `0` output tokens and dead-letters the job.
+    - `analyzePaper()` in `lib/ai/extractor.js` passes `responseMimeType: 'application/json'` with no fallback model retry or `503` circuit-breaker delay.
+  - *Current pause state (no AI code deleted):* Live Gemini calls and publish-time auto-enqueueing are paused via `isAiPaused()` in `lib/ai/pause-state.js` (active whenever `AI_PROCESSING_ENABLED !== 'true'`). This gates `POST /api/papers/publish` (skips `enqueue_paper_processing_job`), `POST /api/internal/ai/process-jobs` (skips claiming/running `paper_extraction`), `lib/ai/extractor.js` (`analyzePaper`), `POST /api/ai/assistant`, `lib/ai/assistant.js`, and manual `paper_extraction` retries in `lib/admin/ai-analytics-service.js`. Student-facing paper rows display `"AI is coming soon!! Specially built for your college syllabus and papers"` via `components/ExamIntelligenceModal.jsx`.
+  - *To resume later:* Evaluate a stable Gemini model and/or fallback model list, add a `5xx`/high-demand circuit breaker or longer backoff before burning `max_attempts`, verify with `npm run extract:dryrun` and AI Studio telemetry, set `AI_PROCESSING_ENABLED=true`, and retry the dead-lettered jobs from `/admin/ai`.
+  - *Source:* Admin Dashboard `Needs Attention` screenshot (`2026-12-09`), `lib/ai/pause-state.js`, `lib/ai/extractor.js`, `lib/ai/assistant.js`, `app/api/internal/ai/process-jobs/route.js`, `app/api/papers/publish/route.js`, `app/api/ai/assistant/route.js`, `lib/admin/ai-analytics-service.js`.
+
 ---
 
 ## 4. Quota & Auth

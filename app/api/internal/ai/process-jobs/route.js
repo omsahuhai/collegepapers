@@ -5,6 +5,7 @@ import { PAPERS_STORAGE_BUCKET } from '@/lib/papers-storage.js';
 import { analyzePaper, truncateErrorMessage, MAX_AI_PDF_BYTES } from '@/lib/ai/extractor.js';
 import { downloadBounded } from '@/lib/bounded-storage-download.js';
 import { runGroupAnalysis } from '@/lib/ai/historian.js';
+import { AI_PAUSED_MESSAGE, isAiPaused } from '@/lib/ai/pause-state.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -83,10 +84,14 @@ export async function POST(request) {
   const hasModelConfig = Boolean(process.env.GEMINI_AI_MODEL?.trim());
   const hasApiKey = Boolean(process.env.GEMINI_API_KEY?.trim());
   const geminiConfigured = hasModelConfig && hasApiKey;
+  const aiPaused = isAiPaused();
   const workerRunId = crypto.randomUUID();
 
   try {
-    const { error: claimError, job } = await claimNextRunnableJob(workerRunId, geminiConfigured);
+    const { error: claimError, job } = await claimNextRunnableJob(
+      workerRunId,
+      geminiConfigured && !aiPaused
+    );
 
     if (claimError) {
       return NextResponse.json(
@@ -108,6 +113,15 @@ export async function POST(request) {
           },
           { status: 503 }
         );
+      }
+
+      if (aiPaused) {
+        return NextResponse.json({
+          ok: true,
+          claimed: false,
+          paused: true,
+          message: AI_PAUSED_MESSAGE,
+        });
       }
 
       return NextResponse.json({ ok: true, claimed: false, message: 'No runnable jobs.' });
@@ -146,6 +160,20 @@ export async function POST(request) {
           analytics_id: completionData?.analytics_id ?? null,
         });
       }
+      if (aiPaused) {
+        await supabase.rpc('release_paper_processing_job_no_penalty', {
+          p_job_id: job.job_id,
+          p_worker_run_id: workerRunId,
+          p_reason: AI_PAUSED_MESSAGE,
+        });
+        return NextResponse.json({
+          ok: true,
+          claimed: false,
+          paused: true,
+          message: AI_PAUSED_MESSAGE,
+        });
+      }
+
       const { data: paperMeta, error: metaError } = await supabase
         .from('papers')
         .select(`

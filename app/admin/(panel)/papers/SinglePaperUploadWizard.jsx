@@ -517,13 +517,17 @@ export default function SinglePaperUploadWizard({
               <span>
                 Phase 7 AI Extraction:{' '}
                 <strong>
-                  {result.aiJob?.enqueued
-                    ? `Queued automatically (job ${result.aiJob.job_id || 'pending'})`
-                    : result.aiJob?.status === 'already_completed'
-                      ? 'Already extracted for this PDF checksum'
-                      : result.aiJob?.status || 'Auto-enqueue triggered'}
+                  {result.aiJob?.paused
+                    ? 'Paused (paper published without calling Gemini)'
+                    : result.aiJob?.enqueued
+                      ? `Queued automatically (job ${result.aiJob.job_id || 'pending'})`
+                      : result.aiJob?.status === 'already_completed'
+                        ? 'Already extracted for this PDF checksum'
+                        : result.aiJob?.status || 'Auto-enqueue triggered'}
                 </strong>
-                . The background worker processes queued papers automatically on its schedule.
+                {result.aiJob?.paused
+                  ? '.'
+                  : '. The background worker processes queued papers automatically on its schedule.'}
               </span>
             ) : (
               <span>

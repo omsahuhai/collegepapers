@@ -4,6 +4,7 @@ import {
   VISITOR_COOKIE_NAME,
   answerAssistantQuestion,
 } from '@/lib/ai/assistant.js';
+import { isAiPaused } from '@/lib/ai/pause-state.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -13,6 +14,17 @@ const NO_STORE_HEADERS = { 'Cache-Control': 'private, no-store, max-age=0' };
 
 export async function POST(request) {
   try {
+    if (isAiPaused()) {
+      return NextResponse.json(
+        {
+          ok: false,
+          paused: true,
+          error: 'AI is coming soon!! Specially built for your college syllabus and papers.',
+        },
+        { status: 503, headers: NO_STORE_HEADERS }
+      );
+    }
+
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') {
       return NextResponse.json(

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabase } from '../../../../lib/supabase.js';
 import { writeAuditLog } from '../../../../lib/papers-storage.js';
 import { requireApiAdminSession } from '../../../../lib/admin/session.js';
+import { isAiPaused } from '../../../../lib/ai/pause-state.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -123,19 +124,25 @@ export async function POST(request) {
       afterData: { is_published: true, published_at: now },
     });
 
-    // 7. Idempotently enqueue background AI extraction (applies to all examination categories)
-    const { data: aiJob, error: enqueueErr } = await supabase.rpc('enqueue_paper_processing_job', {
-      p_paper_id: paperId,
-      p_force: false,
-    });
-    if (enqueueErr) {
-      console.error('Failed to enqueue AI processing job on publish:', enqueueErr.message);
+    // 7. Idempotently enqueue background AI extraction unless AI processing is paused
+    let aiJobPayload;
+    if (isAiPaused()) {
+      aiJobPayload = { enqueued: false, paused: true, status: 'paused' };
+    } else {
+      const { data: aiJob, error: enqueueErr } = await supabase.rpc('enqueue_paper_processing_job', {
+        p_paper_id: paperId,
+        p_force: false,
+      });
+      if (enqueueErr) {
+        console.error('Failed to enqueue AI processing job on publish:', enqueueErr.message);
+      }
+      aiJobPayload = aiJob ?? { enqueued: false, error: enqueueErr?.message || 'enqueue_failed' };
     }
 
     return NextResponse.json({
       success: true,
       paper: publishedPaper,
-      ai_job: aiJob ?? { enqueued: false, error: enqueueErr?.message || 'enqueue_failed' },
+      ai_job: aiJobPayload,
     });
   } catch (err) {
     console.error('Publish route exception:', err);

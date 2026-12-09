@@ -49,6 +49,7 @@ export default function AiPipelineDashboard({ initialData }) {
     role,
     readOnly,
     canRetry,
+    aiPaused,
     isGlobal,
     institutions,
     queueCounts,
@@ -193,6 +194,17 @@ export default function AiPipelineDashboard({ initialData }) {
         </div>
       </section>
 
+      {aiPaused ? (
+        <div className={styles.infoBanner} role="status">
+          <div className={styles.infoBannerTitle}>AI Processing Paused</div>
+          <p className={styles.infoBannerText}>
+            Live Gemini extraction and Assistant calls are currently paused (see{' '}
+            <code>docs/FUTURE_WORK.md</code>). Papers can be uploaded and published normally without
+            sending input to Gemini; existing AI code and logs remain preserved.
+          </p>
+        </div>
+      ) : null}
+
       {banner ? (
         <div
           className={banner.type === 'error' ? styles.alertError : styles.alertSuccess}
@@ -332,7 +344,7 @@ export default function AiPipelineDashboard({ initialData }) {
                     </td>
                     {canRetry ? (
                       <td>
-                        {job.can_retry ? (
+                        {job.can_retry && !(aiPaused && job.job_type === 'paper_extraction') ? (
                           <button
                             type="button"
                             className={styles.smallBtnPrimary}
@@ -343,11 +355,13 @@ export default function AiPipelineDashboard({ initialData }) {
                           </button>
                         ) : (
                           <span className={styles.metaSubtext}>
-                            {job.has_active_replacement
-                              ? 'Active retry queued'
-                              : job.paper_is_published === false
-                                ? 'Paper unpublished'
-                                : 'Unavailable'}
+                            {aiPaused && job.job_type === 'paper_extraction'
+                              ? 'Paused'
+                              : job.has_active_replacement
+                                ? 'Active retry queued'
+                                : job.paper_is_published === false
+                                  ? 'Paper unpublished'
+                                  : 'Unavailable'}
                           </span>
                         )}
                       </td>

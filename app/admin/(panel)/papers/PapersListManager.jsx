@@ -219,11 +219,13 @@ export default function PapersListManager({
           }`,
         });
       } else {
-        const aiStatus = json.ai_job?.enqueued
-          ? 'AI extraction job queued automatically.'
-          : json.ai_job?.status === 'already_completed'
-            ? 'AI intelligence already exists for this checksum.'
-            : 'Publish complete.';
+        const aiStatus = json.ai_job?.paused
+          ? 'AI extraction is currently paused.'
+          : json.ai_job?.enqueued
+            ? 'AI extraction job queued automatically.'
+            : json.ai_job?.status === 'already_completed'
+              ? 'AI intelligence already exists for this checksum.'
+              : 'Publish complete.';
         setBanner({
           type: 'success',
           text: `Published '${paper.original_filename}'. ${aiStatus}`,

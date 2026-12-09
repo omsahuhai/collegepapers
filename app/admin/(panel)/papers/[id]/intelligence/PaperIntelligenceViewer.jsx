@@ -172,7 +172,7 @@ export default function PaperIntelligenceViewer({ initialData }) {
   const [retryingJobId, setRetryingJobId] = useState(null);
   const [banner, setBanner] = useState(null);
 
-  const { paper, intelligence, questionTree, jobs, comparisonGroup, readOnly, canRetry } = data;
+  const { paper, intelligence, questionTree, jobs, comparisonGroup, readOnly, canRetry, aiPaused } = data;
   const subject = paper.scheme_subject || paper.offering_local_subject;
   const latestJob = jobs?.[0] || null;
 
@@ -253,6 +253,16 @@ export default function PaperIntelligenceViewer({ initialData }) {
           ) : null}
         </div>
       </div>
+
+      {aiPaused ? (
+        <div className={styles.infoBanner} role="status">
+          <div className={styles.infoBannerTitle}>AI Processing Paused</div>
+          <p className={styles.infoBannerText}>
+            Live Gemini extraction is currently paused (see <code>docs/FUTURE_WORK.md</code>). Existing
+            job telemetry is preserved, and new retries/extractions are held until AI is resumed.
+          </p>
+        </div>
+      ) : null}
 
       {banner ? (
         <div
