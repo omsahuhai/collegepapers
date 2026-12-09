@@ -4,7 +4,12 @@ import {
   resolveSupabaseUrl,
   validateSupabaseRef,
 } from '../assert-dev-env.mjs';
-import { isTestNamedRecord, isTestStoragePath } from './safe-test-cleanup.mjs';
+import {
+  isTestLogoObjectPath,
+  isTestNamedRecord,
+  isTestStoragePath,
+} from './safe-test-cleanup.mjs';
+import { extractManagedLogoObjectPath } from '../../lib/admin/institution-logo-guards.js';
 
 const TEST_NAME_REGEX = /^(TEST_|test[_-])/;
 
@@ -80,10 +85,20 @@ export function computeTableDigest(rows, keyFn = (r) => r.id) {
 /**
  * Pure classifier separating synthetic TEST_ fixtures from real data across all 19 tables + storage.
  */
-export function partitionRealVsTestDataset(rawTables = {}, storageObjects = []) {
+export function partitionRealVsTestDataset(
+  rawTables = {},
+  storageObjects = [],
+  logoStorageObjects = [],
+  supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
+) {
   const testInstIds = new Set();
+  const testInstLogoPaths = new Set();
   for (const row of rawTables.institutions || []) {
-    if (isTestNamedRecord(row)) testInstIds.add(row.id);
+    if (isTestNamedRecord(row)) {
+      testInstIds.add(row.id);
+      const managedLogoPath = extractManagedLogoObjectPath(row.logo_url, supabaseUrl);
+      if (managedLogoPath) testInstLogoPaths.add(managedLogoPath);
+    }
   }
 
   const testProgIds = new Set();
@@ -235,7 +250,25 @@ export function partitionRealVsTestDataset(rawTables = {}, storageObjects = []) 
     }
   }
 
-  return { realTables, testTables, realStorage, testStorage };
+  const realLogoStorage = [];
+  const testLogoStorage = [];
+  for (const obj of logoStorageObjects || []) {
+    const objPath = obj.path || obj.name;
+    if (isTestLogoObjectPath(objPath) || testInstLogoPaths.has(objPath)) {
+      testLogoStorage.push(obj);
+    } else {
+      realLogoStorage.push(obj);
+    }
+  }
+
+  return {
+    realTables,
+    testTables,
+    realStorage,
+    testStorage,
+    realLogoStorage,
+    testLogoStorage,
+  };
 }
 
 export function evaluateSafeToRunTests({
@@ -295,8 +328,18 @@ export function evaluateSafeToRunTests({
   return { ok: true, ref, blockingJobs: [] };
 }
 
-export function buildRealDataSnapshotFromData(rawTables = {}, storageObjects = []) {
-  const { realTables, realStorage } = partitionRealVsTestDataset(rawTables, storageObjects);
+export function buildRealDataSnapshotFromData(
+  rawTables = {},
+  storageObjects = [],
+  logoStorageObjects = [],
+  supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
+) {
+  const { realTables, realStorage, realLogoStorage } = partitionRealVsTestDataset(
+    rawTables,
+    storageObjects,
+    logoStorageObjects,
+    supabaseUrl
+  );
   const tables = {};
   for (const { name, key } of SNAPSHOT_TABLES) {
     tables[name] = computeTableDigest(realTables[name] || [], key);
@@ -309,10 +352,19 @@ export function buildRealDataSnapshotFromData(rawTables = {}, storageObjects = [
     })),
     (o) => o.path
   );
+  const logoStorage = computeTableDigest(
+    realLogoStorage.map((o) => ({
+      path: o.path || o.name,
+      size: o.size ?? o.metadata?.size ?? null,
+      mimetype: o.mimetype ?? o.metadata?.mimetype ?? null,
+    })),
+    (o) => o.path
+  );
   return {
     capturedAt: new Date().toISOString(),
     tables,
     storage,
+    logoStorage,
   };
 }
 
@@ -354,6 +406,9 @@ export function diffRealDataSnapshots(beforeSnapshot, afterSnapshot) {
     checkEntry(name, beforeSnapshot?.tables?.[name], afterSnapshot?.tables?.[name]);
   }
   checkEntry('storage:papers', beforeSnapshot?.storage, afterSnapshot?.storage);
+  if (beforeSnapshot?.logoStorage || afterSnapshot?.logoStorage) {
+    checkEntry('storage:institution-logos', beforeSnapshot?.logoStorage, afterSnapshot?.logoStorage);
+  }
   return diffs;
 }
 
@@ -476,8 +531,12 @@ export async function captureRealDataSnapshot(client) {
   for (const { name } of SNAPSHOT_TABLES) {
     rawTables[name] = await fetchAllRows(client, name);
   }
-  const storageObjects = await listAllBucketObjects(client, 'papers');
-  return buildRealDataSnapshotFromData(rawTables, storageObjects);
+  const [storageObjects, logoStorageObjects] = await Promise.all([
+    listAllBucketObjects(client, 'papers'),
+    listAllBucketObjects(client, 'institution-logos'),
+  ]);
+  const supabaseUrl = resolveSupabaseUrl(process.env, process.cwd());
+  return buildRealDataSnapshotFromData(rawTables, storageObjects, logoStorageObjects, supabaseUrl);
 }
 
 export async function assertRealDataUnchanged(client, beforeSnapshot, contextLabel = 'test run') {

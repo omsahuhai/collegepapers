@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { extractManagedLogoObjectPath } from '../../lib/admin/institution-logo-guards.js';
 
 const TEST_NAME_REGEX = /^(TEST_|test[_-])/;
 const TEST_CODE_REGEX = /^test[-_]/i;
@@ -30,6 +31,10 @@ export function isTestStoragePath(storagePath) {
   return typeof storagePath === 'string' && TEST_STORAGE_REGEX.test(storagePath.trim());
 }
 
+export function isTestLogoObjectPath(objectPath) {
+  return typeof objectPath === 'string' && TEST_CODE_REGEX.test(objectPath.trim());
+}
+
 /**
  * Hard safety guard executed BEFORE any database or storage delete.
  * Throws loudly if any target record in a delete plan does not prove TEST_ ownership.
@@ -44,6 +49,8 @@ export function assertSafeDeleteManifest({
   papers = [],
   storagePaths = [],
   allowedIncomingPaths = [],
+  logoStoragePaths = [],
+  allowedLogoPaths = [],
 } = {}) {
   if (supabaseUrl && supabaseUrl.includes('osdqszlyyhetdnlargrn')) {
     throw new Error('[SAFE CLEANUP ABORTED] Refusing cleanup against production Supabase ref.');
@@ -130,6 +137,16 @@ export function assertSafeDeleteManifest({
     }
   }
 
+  const allowedLogoSet = new Set(allowedLogoPaths);
+  for (const lp of logoStoragePaths) {
+    const allowed = isTestLogoObjectPath(lp) || allowedLogoSet.has(lp);
+    if (!allowed) {
+      throw new Error(
+        `[SAFE CLEANUP ABORTED] Refusing to remove non-TEST_ institution logo path: ${lp}`
+      );
+    }
+  }
+
   return true;
 }
 
@@ -146,6 +163,7 @@ export async function cleanupVerifiedTestFixtures(
     paperIds = [],
     userIds = [],
     storagePaths = [],
+    logoPaths = [],
     discoverByTestPrefixes = true,
     includeEmailPrefixes = ['test_admin_', 'test_user_', 'probe_auth_'],
   } = {}
@@ -161,7 +179,7 @@ export async function cleanupVerifiedTestFixtures(
   }
   const { data: instRows = [] } = await client
     .from('institutions')
-    .select('id, name, code')
+    .select('id, name, code, logo_url')
     .or(
       discoverByTestPrefixes
         ? instOrClauses.join(',')
@@ -271,6 +289,13 @@ export async function cleanupVerifiedTestFixtures(
     ])
   );
 
+  const verifiedInstLogoPaths = (instRows || [])
+    .map((inst) => extractManagedLogoObjectPath(inst.logo_url, supabaseUrl))
+    .filter(Boolean);
+  const uniqueLogoPaths = Array.from(
+    new Set([...logoPaths.filter(Boolean), ...verifiedInstLogoPaths])
+  );
+
   // HARD SAFETY GUARD BEFORE EXECUTING ANY DELETE!
   assertSafeDeleteManifest({
     supabaseUrl,
@@ -282,11 +307,16 @@ export async function cleanupVerifiedTestFixtures(
     papers: paperRows || [],
     storagePaths: uniqueStoragePaths,
     allowedIncomingPaths,
+    logoStoragePaths: uniqueLogoPaths,
+    allowedLogoPaths: verifiedInstLogoPaths,
   });
 
   // 6. Execute scoped deletes in strict reverse FK order (audit_logs untouched per Rule #13)
   if (uniqueStoragePaths.length > 0) {
     await client.storage.from(storageBucketOrDefault(client)).remove(uniqueStoragePaths).catch(() => {});
+  }
+  if (uniqueLogoPaths.length > 0) {
+    await client.storage.from('institution-logos').remove(uniqueLogoPaths).catch(() => {});
   }
 
   if (verifiedPaperIds.length > 0) {

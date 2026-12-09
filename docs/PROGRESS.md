@@ -75,6 +75,7 @@ A running, append-only log of tasks completed across the project.
 | 11.6 | Phase 11 | Keep `PapersFilterBar` mounted when switching to an empty student category (e.g. `Private`) and notify the student to try another option | L2 | pass | 2026-12-08 |
 | 11.7 | Phase 11 | Format student download PDF filenames as `<Subject>_Sem-<Semester>_<ExamOrAssessment>_<Course>_<Year>.pdf` via `buildPaperDownloadFilename()` | L2 | pass | 2026-12-08 |
 | Original 11.4 | Phase 11 | Remediate 11.2 and 11.3 security findings; migration and live verification pending | L2 | partial | 2026-12-09 |
+| Institution-Logo | Feature | Add institute logo upload (50 KiB limit, zero compression, optional 1:1 square crop) with institution-logos bucket, one-step edit/remove, guards, and docs | L3/L2 | pass | 2026-12-09 |
 
 ---
 

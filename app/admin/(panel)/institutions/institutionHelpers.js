@@ -152,12 +152,50 @@ const DIFF_FIELDS = [
   { key: 'country_code', label: 'Country Code' },
   { key: 'website_url', label: 'Website URL' },
   { key: 'address', label: 'Address' },
-  { key: 'logo_url', label: 'Logo URL' },
+  { key: 'logo_url', label: 'Logo' },
   { key: 'is_active', label: 'Active Status' },
 ];
 
-export function buildInstitutionDiffRows(existing, draft) {
+export function buildInstitutionDiffRows(
+  existing,
+  draft,
+  { pendingLogoFile = null, removeLogo = false } = {}
+) {
   return DIFF_FIELDS.map(({ key, label }) => {
+    if (key === 'logo_url') {
+      const hadLogo = Boolean(existing?.logo_url);
+      if (pendingLogoFile) {
+        return {
+          key,
+          label,
+          beforeDisplay: hadLogo ? 'Current saved logo' : 'No logo',
+          afterDisplay: `Upload ${pendingLogoFile.name} (${Number(
+            pendingLogoFile.size || 0
+          ).toLocaleString()} bytes)`,
+          changed: true,
+        };
+      }
+      if (removeLogo && hadLogo) {
+        return {
+          key,
+          label,
+          beforeDisplay: 'Current saved logo',
+          afterDisplay: 'Remove logo',
+          changed: true,
+        };
+      }
+      const rawBeforeLogo = normalizeNullable(existing?.logo_url);
+      const rawAfterLogo = normalizeNullable(draft?.logo_url);
+      const logoChanged = rawBeforeLogo !== rawAfterLogo;
+      return {
+        key,
+        label,
+        beforeDisplay: hadLogo ? 'Current saved logo' : '—',
+        afterDisplay: rawAfterLogo ? (logoChanged ? rawAfterLogo : 'Current saved logo') : '—',
+        changed: logoChanged,
+      };
+    }
+
     const rawBefore = existing?.[key];
     const rawAfter =
       key === 'country_code'

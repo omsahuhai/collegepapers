@@ -7,6 +7,8 @@ import {
   evaluateInstitutionEditRisk,
   INSTITUTION_TYPES,
 } from '../../../../lib/admin/institution-guards.js';
+import { validateInstitutionLogoUrlInput } from '../../../../lib/admin/institution-logo-guards.js';
+import { removeManagedInstitutionLogoByUrl } from '../../../../lib/admin/institution-logo-storage.js';
 import {
   getInstitutionDependencies,
   listInstitutionsForSession,
@@ -131,12 +133,20 @@ export async function POST(request) {
       );
     }
 
+    const logoUrlCheck = validateInstitutionLogoUrlInput(
+      logo_url,
+      process.env.NEXT_PUBLIC_SUPABASE_URL || ''
+    );
+    if (!logoUrlCheck.ok) {
+      return NextResponse.json({ error: logoUrlCheck.error }, { status: 400 });
+    }
+
     const insertPayload = {
       code: code.trim().toLowerCase(),
       name: name.trim(),
       institution_type,
       short_name: short_name ? String(short_name).trim() || null : null,
-      logo_url: logo_url ? String(logo_url).trim() || null : null,
+      logo_url: logoUrlCheck.value,
       website_url: website_url ? String(website_url).trim() || null : null,
       address: address ? String(address).trim() || null : null,
       district: district ? String(district).trim() || null : null,
@@ -253,7 +263,14 @@ export async function PATCH(request) {
       updatePayload.institution_type = updates.institution_type;
     }
     if (updates.logo_url !== undefined) {
-      updatePayload.logo_url = updates.logo_url ? String(updates.logo_url).trim() || null : null;
+      const logoUrlCheck = validateInstitutionLogoUrlInput(
+        updates.logo_url,
+        process.env.NEXT_PUBLIC_SUPABASE_URL || ''
+      );
+      if (!logoUrlCheck.ok) {
+        return NextResponse.json({ error: logoUrlCheck.error }, { status: 400 });
+      }
+      updatePayload.logo_url = logoUrlCheck.value;
     }
     if (updates.website_url !== undefined) {
       updatePayload.website_url = updates.website_url ? String(updates.website_url).trim() || null : null;
@@ -300,6 +317,10 @@ export async function PATCH(request) {
     if (error) {
       const mapped = mapDatabaseError(error);
       return NextResponse.json({ error: mapped.error }, { status: mapped.status });
+    }
+
+    if (existing.logo_url && existing.logo_url !== data.logo_url) {
+      await removeManagedInstitutionLogoByUrl(existing.logo_url);
     }
 
     await writeAdminAuditLog({

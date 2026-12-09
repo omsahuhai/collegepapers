@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import styles from '../../../../styles/admin/admin.module.css';
+import LogoCropUploader from './LogoCropUploader.jsx';
 import {
   buildInstitutionDiffRows,
   createEmptyInstitutionDraft,
@@ -41,6 +42,8 @@ function Stepper({ steps, activeStep }) {
 export function CreateInstitutionWizard({ onClose, onCreated }) {
   const [step, setStep] = useState(1);
   const [draft, setDraft] = useState(() => createEmptyInstitutionDraft());
+  const [pendingLogoFile, setPendingLogoFile] = useState(null);
+  const [createdInstitution, setCreatedInstitution] = useState(null);
   const [stepError, setStepError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -66,37 +69,73 @@ export function CreateInstitutionWizard({ onClose, onCreated }) {
     setStep(3);
   }
 
+  async function uploadStagedLogo(institutionId, file) {
+    const formData = new FormData();
+    formData.append('institution_id', institutionId);
+    formData.append('file', file);
+    const logoRes = await fetch('/api/admin/institutions/logo', {
+      method: 'POST',
+      body: formData,
+    });
+    const logoJson = await logoRes.json().catch(() => ({}));
+    return { ok: logoRes.ok, json: logoJson };
+  }
+
   async function handleSubmit() {
     setStepError('');
     setSubmitting(true);
     try {
-      const payload = {
-        code: draft.code.trim().toLowerCase(),
-        name: draft.name.trim(),
-        short_name: normalizeNullable(draft.short_name),
-        institution_type: draft.institution_type,
-        district: normalizeNullable(draft.district),
-        state: draft.state.trim(),
-        country_code: draft.country_code.trim().toUpperCase(),
-        website_url: normalizeNullable(draft.website_url),
-        address: normalizeNullable(draft.address),
-        logo_url: normalizeNullable(draft.logo_url),
-        is_active: Boolean(draft.is_active),
-      };
+      let targetInst = createdInstitution;
+      if (!targetInst) {
+        const payload = {
+          code: draft.code.trim().toLowerCase(),
+          name: draft.name.trim(),
+          short_name: normalizeNullable(draft.short_name),
+          institution_type: draft.institution_type,
+          district: normalizeNullable(draft.district),
+          state: draft.state.trim(),
+          country_code: draft.country_code.trim().toUpperCase(),
+          website_url: normalizeNullable(draft.website_url),
+          address: normalizeNullable(draft.address),
+          logo_url: null,
+          is_active: Boolean(draft.is_active),
+        };
 
-      const res = await fetch('/api/admin/institutions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setStepError(json.error || 'Failed to create institution.');
+        const res = await fetch('/api/admin/institutions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setStepError(json.error || 'Failed to create institution.');
+          return;
+        }
+        targetInst = json.data;
+        setCreatedInstitution(targetInst);
+      }
+
+      if (pendingLogoFile) {
+        const { ok, json: logoJson } = await uploadStagedLogo(targetInst.id, pendingLogoFile);
+        if (!ok) {
+          setStepError(
+            `Institution "${targetInst.name}" was created, but logo upload failed: ${
+              logoJson.error || 'Upload error'
+            }. Retry the logo upload or finish without a logo.`
+          );
+          return;
+        }
+        await onCreated(logoJson.data || targetInst);
         return;
       }
-      await onCreated(json.data);
+
+      await onCreated(targetInst);
     } catch {
-      setStepError('Network error while creating institution.');
+      setStepError(
+        createdInstitution
+          ? `Institution "${createdInstitution.name}" was created, but a network error occurred while uploading the logo. Retry or finish without a logo.`
+          : 'Network error while creating institution.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -287,17 +326,15 @@ export function CreateInstitutionWizard({ onClose, onCreated }) {
               />
             </div>
 
-            <div className={styles.fieldGroup}>
-              <label className={styles.label} htmlFor="create-inst-logo">
-                Logo URL (optional)
-              </label>
-              <input
-                id="create-inst-logo"
-                type="url"
-                className={styles.input}
-                placeholder="https://..."
-                value={draft.logo_url}
-                onChange={(e) => setDraft((prev) => ({ ...prev, logo_url: e.target.value }))}
+            <div className={styles.fieldGroup} style={{ gridColumn: '1 / -1' }}>
+              <LogoCropUploader
+                currentLogoUrl={null}
+                institutionName={draft.name || draft.code || 'Institution'}
+                stagedFile={pendingLogoFile}
+                removeMarked={false}
+                onSelectFile={setPendingLogoFile}
+                disabled={submitting}
+                idPrefix="create-inst-logo"
               />
             </div>
           </div>
@@ -355,6 +392,14 @@ export function CreateInstitutionWizard({ onClose, onCreated }) {
               <span className={styles.profileLabel}>Active Status</span>
               <span className={styles.profileValue}>{draft.is_active ? 'Active' : 'Inactive'}</span>
             </div>
+            <div className={styles.profileItem}>
+              <span className={styles.profileLabel}>Staged Logo</span>
+              <span className={styles.profileValue}>
+                {pendingLogoFile
+                  ? `${pendingLogoFile.name} (${pendingLogoFile.size.toLocaleString()} bytes)`
+                  : 'None'}
+              </span>
+            </div>
           </div>
 
           <div className={styles.wizardFooter}>
@@ -362,18 +407,36 @@ export function CreateInstitutionWizard({ onClose, onCreated }) {
               type="button"
               className={styles.secondaryBtn}
               onClick={() => setStep(2)}
-              disabled={submitting}
+              disabled={submitting || Boolean(createdInstitution)}
             >
               ← Back to Location
             </button>
-            <button
-              type="button"
-              className={styles.primaryBtn}
-              onClick={handleSubmit}
-              disabled={submitting}
-            >
-              {submitting ? 'Creating Institution...' : 'Create Institution'}
-            </button>
+            <div className={styles.actionRow}>
+              {createdInstitution ? (
+                <button
+                  type="button"
+                  className={styles.secondaryBtn}
+                  onClick={() => onCreated(createdInstitution)}
+                  disabled={submitting}
+                >
+                  Finish Without Logo
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className={styles.primaryBtn}
+                onClick={handleSubmit}
+                disabled={submitting}
+              >
+                {submitting
+                  ? createdInstitution
+                    ? 'Retrying Logo Upload...'
+                    : 'Creating Institution...'
+                  : createdInstitution
+                    ? 'Retry Logo Upload'
+                    : 'Create Institution'}
+              </button>
+            </div>
           </div>
         </div>
       ) : null}
@@ -390,13 +453,19 @@ export function EditInstitutionWizard({
 }) {
   const [step, setStep] = useState(1);
   const [draft, setDraft] = useState(initialDraft);
+  const [pendingLogoFile, setPendingLogoFile] = useState(null);
+  const [removeLogo, setRemoveLogo] = useState(false);
   const [confirmRiskyChange, setConfirmRiskyChange] = useState(false);
   const [stepError, setStepError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const diffRows = useMemo(
-    () => buildInstitutionDiffRows(institution, draft),
-    [institution, draft]
+    () =>
+      buildInstitutionDiffRows(institution, draft, {
+        pendingLogoFile,
+        removeLogo,
+      }),
+    [institution, draft, pendingLogoFile, removeLogo]
   );
   const changedRows = useMemo(() => diffRows.filter((row) => row.changed), [diffRows]);
 
@@ -465,32 +534,65 @@ export function EditInstitutionWizard({
     setStepError('');
     setSubmitting(true);
     try {
-      const payload = {
-        id: institution.id,
-        name: draft.name.trim(),
-        short_name: normalizeNullable(draft.short_name),
-        institution_type: draft.institution_type,
-        district: normalizeNullable(draft.district),
-        state: draft.state.trim(),
-        country_code: draft.country_code.trim().toUpperCase(),
-        website_url: normalizeNullable(draft.website_url),
-        address: normalizeNullable(draft.address),
-        logo_url: normalizeNullable(draft.logo_url),
-        is_active: Boolean(draft.is_active),
-        confirm_risky_change: Boolean(confirmRiskyChange),
-      };
+      const hasMetadataChanges = changedRows.some((row) => row.key !== 'logo_url');
+      let latestInstitution = institution;
 
-      const res = await fetch('/api/admin/institutions', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setStepError(json.error || 'Failed to update institution.');
-        return;
+      if (hasMetadataChanges) {
+        const payload = {
+          id: institution.id,
+          name: draft.name.trim(),
+          short_name: normalizeNullable(draft.short_name),
+          institution_type: draft.institution_type,
+          district: normalizeNullable(draft.district),
+          state: draft.state.trim(),
+          country_code: draft.country_code.trim().toUpperCase(),
+          website_url: normalizeNullable(draft.website_url),
+          address: normalizeNullable(draft.address),
+          is_active: Boolean(draft.is_active),
+          confirm_risky_change: Boolean(confirmRiskyChange),
+        };
+
+        const res = await fetch('/api/admin/institutions', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setStepError(json.error || 'Failed to update institution.');
+          return;
+        }
+        latestInstitution = json.data;
       }
-      await onUpdated(json.data);
+
+      if (pendingLogoFile) {
+        const formData = new FormData();
+        formData.append('institution_id', institution.id);
+        formData.append('file', pendingLogoFile);
+        const logoRes = await fetch('/api/admin/institutions/logo', {
+          method: 'POST',
+          body: formData,
+        });
+        const logoJson = await logoRes.json().catch(() => ({}));
+        if (!logoRes.ok) {
+          setStepError(logoJson.error || 'Failed uploading institution logo.');
+          return;
+        }
+        latestInstitution = logoJson.data || latestInstitution;
+      } else if (removeLogo && institution.logo_url) {
+        const delRes = await fetch(
+          `/api/admin/institutions/logo?institution_id=${encodeURIComponent(institution.id)}`,
+          { method: 'DELETE' }
+        );
+        const delJson = await delRes.json().catch(() => ({}));
+        if (!delRes.ok) {
+          setStepError(delJson.error || 'Failed removing institution logo.');
+          return;
+        }
+        latestInstitution = delJson.data || latestInstitution;
+      }
+
+      await onUpdated(latestInstitution);
     } catch {
       setStepError('Network error while updating institution.');
     } finally {
@@ -659,16 +761,22 @@ export function EditInstitutionWizard({
               />
             </div>
 
-            <div className={styles.fieldGroup}>
-              <label className={styles.label} htmlFor="edit-inst-logo">
-                Logo URL
-              </label>
-              <input
-                id="edit-inst-logo"
-                type="url"
-                className={styles.input}
-                value={draft.logo_url}
-                onChange={(e) => setDraft((prev) => ({ ...prev, logo_url: e.target.value }))}
+            <div className={styles.fieldGroup} style={{ gridColumn: '1 / -1' }}>
+              <LogoCropUploader
+                currentLogoUrl={institution.logo_url}
+                institutionName={draft.name || institution.name}
+                stagedFile={pendingLogoFile}
+                removeMarked={removeLogo}
+                onSelectFile={(file) => {
+                  setPendingLogoFile(file);
+                  if (file) setRemoveLogo(false);
+                }}
+                onMarkRemove={(nextRemove) => {
+                  setRemoveLogo(nextRemove);
+                  if (nextRemove) setPendingLogoFile(null);
+                }}
+                disabled={submitting}
+                idPrefix="edit-inst-logo"
               />
             </div>
           </div>

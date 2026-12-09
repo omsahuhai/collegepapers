@@ -31,3 +31,20 @@ The intent endpoint rejects invalid declared file sizes when supplied. Finalizat
    - Never enable public bucket access or browser-side `service_role` operations.
 
 PDF cleanup removes document properties and standard XMP metadata. It preserves page contents, text layers and links. It does not redact text, annotations or attachments. Previously finalized files remain unchanged until separately replaced and verified.
+
+---
+
+## `institution-logos` Bucket (Public Reads, Server-Only Writes)
+
+The `institution-logos` bucket (`supabase/migrations/20261209150625_institution_logos_bucket.sql`) stores institution logo images referenced by `public.institutions.logo_url`:
+
+- **Visibility & Bucket Policy:** `public = true` so student pages (`app/page.js`, `components/SelectionCard.jsx`) load logos directly via `/storage/v1/object/public/institution-logos/...`, with **zero** `anon` or `authenticated` `storage.objects` write (`INSERT`/`UPDATE`/`DELETE`) policies. All writes and deletions are server-only via `SUPABASE_SECRET_KEY`.
+- **Strict Format & Size Limits (`lib/admin/institution-logo-guards.js`):**
+  - `MAX_INSTITUTION_LOGO_BYTES = 51200` (`50 KiB = 50 * 1024` bytes), enforced client-side, server-side, and at the Storage bucket (`file_size_limit = 51200`). Zero-byte files and files `> 51,200` bytes are rejected.
+  - `ALLOWED_INSTITUTION_LOGO_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp']`, verified server-side via binary magic bytes (`detectInstitutionLogoFormat`, `validateInstitutionLogoBuffer`). SVG, HTML/JS polyglots, PDF, GIF, and mismatched declared MIME types are rejected (`400`).
+  - **Zero Compression / No Unintended Modification:** Uncropped uploads send exact raw `File` bytes untouched. Optional `1:1` square crop (`LogoCropUploader.jsx`) crops geometrically on `<canvas>` at native pixel resolution (`1.0` quality, no downscaling) and rejects outputs `> 51,200` bytes without auto-compressing.
+- **Canonical Object Key:** `<institution-code>/<uuid>.<ext>` (derived server-side from immutable `institutions.code`, `crypto.randomUUID()`, and magic-byte-verified extension).
+- **Upload, Replace, Remove & Delete Cleanup Lifecycle (`lib/admin/institution-logo-storage.js`, `app/api/admin/institutions/logo/route.js`, `lib/admin/catalogue-delete.js`):**
+  1. **Upload / Replace (`POST /api/admin/institutions/logo`):** Uploads the new unique object first, updates `institutions.logo_url`, rolls back (deletes) the newly uploaded object if the DB update fails, and best-effort deletes the prior managed object (only if `extractManagedLogoObjectPath` matches `${NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/institution-logos/...`) after DB success.
+  2. **Remove (`DELETE /api/admin/institutions/logo?institution_id=<uuid>`):** Clears `institutions.logo_url = null` first, then best-effort deletes the prior managed object.
+  3. **Institution Delete (`DELETE /api/admin/institutions`):** Best-effort removes any managed logo object after deleting the `institutions` DB row.

@@ -30,14 +30,15 @@ Every test fixture must satisfy one of the strict ownership patterns enforced by
 - **Slug codes (`TEST_CODE_REGEX`):** `/^test[-_]/i` (e.g. `test-uni-...`, `test-prog-...`)
 - **Auth emails (`TEST_EMAIL_REGEX`):** `/^(test[_-]|probe_auth_)/i` (default prefixes swept: `test_admin_`, `test_user_`, `probe_auth_`)
 - **Storage paths (`TEST_STORAGE_REGEX`):** `/^(incoming\/test[-_]|question-papers\/test[-_]|test[-_]papers\/)/i` (plus `incoming/` paths owned by verified `TEST_` papers or explicit unfinalized test uploads)
+- **Institution logo paths (`isTestLogoObjectPath`):** `/^test[-_]/i` (matching `<institution.code>/<uuid>.<ext>` in `institution-logos` or `logo_url` owned by verified `TEST_` institutions)
 
 ### Runtime Snapshot & Cleanup Helpers
 1. **`scripts/lib/real-data-guards.mjs`:**
    - `assertSafeToRunTests(client)`: Verifies dev ref `inwwoxirmmmhtjpdeflm` and ensures 0 real (`non-TEST_`) `paper_processing_jobs` are `pending` or `processing`.
-   - `captureRealDataSnapshot(client)` & `assertRealDataUnchanged(client, beforeSnapshot, label)`: Snapshots SHA-256 content hashes (ignoring volatile timestamp columns like `updated_at`, `created_at`, `lease_expires_at`, `last_computed_at`, `computed_at`, `started_at`, `finished_at`, `processed_at`) across **19 tables** (`SNAPSHOT_TABLES`) + **Storage `papers` bucket**, partitioned by `partitionRealVsTestDataset()` so only non-`TEST_` rows are compared. Any mutation to real data throws `[REAL-DATA INTEGRITY FAILURE]`.
-   - Note: `SNAPSHOT_TABLES` covers the 19 core catalogue, paper, AI, and comparison tables; Phase 9 analytics/consent/settings tables and `admin_roles`/`profiles`/`bookmarks` are not in `SNAPSHOT_TABLES` (`check-dev-cleanliness.mjs` checks `examination_categories = 2`, `audit_logs` trigger integrity, and `TEST_` auth users separately).
+   - `captureRealDataSnapshot(client)` & `assertRealDataUnchanged(client, beforeSnapshot, label)`: Snapshots SHA-256 content hashes (ignoring volatile timestamp columns like `updated_at`, `created_at`, `lease_expires_at`, `last_computed_at`, `computed_at`, `started_at`, `finished_at`, `processed_at`) across **19 tables** (`SNAPSHOT_TABLES`) + **Storage `papers` and `institution-logos` buckets**, partitioned by `partitionRealVsTestDataset()` so only non-`TEST_` rows and objects are compared. Any mutation to real data throws `[REAL-DATA INTEGRITY FAILURE]`.
+   - Note: `SNAPSHOT_TABLES` covers the 19 core catalogue, paper, AI, and comparison tables; Phase 9 analytics/consent/settings tables and `admin_roles`/`profiles`/`bookmarks` are not in `SNAPSHOT_TABLES` (`check-dev-cleanliness.mjs` checks `examination_categories = 2`, `audit_logs` trigger integrity, `institution-logos`, and `TEST_` auth users separately).
 2. **`scripts/lib/safe-test-cleanup.mjs`:**
-   - `cleanupVerifiedTestFixtures(client, options)` resolves candidate `TEST_` records, passes them through `assertSafeDeleteManifest()` (which throws `[SAFE CLEANUP ABORTED]` on any non-`TEST_` target or `osdqszlyyhetdnlargrn` URL), and deletes in strict reverse FK order while leaving `audit_logs` untouched.
+   - `cleanupVerifiedTestFixtures(client, options)` resolves candidate `TEST_` records, passes them through `assertSafeDeleteManifest()` (which throws `[SAFE CLEANUP ABORTED]` on any non-`TEST_` target, real `institution-logos` path, or `osdqszlyyhetdnlargrn` URL), and deletes in strict reverse FK order (removing verified `TEST_` `papers` and `institution-logos` objects while leaving `audit_logs` untouched).
 
 ---
 
@@ -82,7 +83,11 @@ npm run test:unit   # runs node --test scripts/*.test.mjs
   ```bash
   npm run check:clean
   ```
-  Verifies zero leftover `TEST_` fixtures in `SNAPSHOT_TABLES`, `papers` bucket, and `auth.users`, confirms `examination_categories = 2`, and actively probes `audit_logs` `DELETE` refusal (`audit_trigger_intact=true`).
+  Verifies zero leftover `TEST_` fixtures in `SNAPSHOT_TABLES`, `papers` bucket, `institution-logos` bucket, and `auth.users`, confirms `examination_categories = 2`, and actively probes `audit_logs` `DELETE` refusal (`audit_trigger_intact=true`).
+
+- **Institution Logo Feature Suites:**
+  - Unit tests (`scripts/test-institution-logo.test.mjs`, included in `npm run test:unit`): magic-byte format validation, `0`/`51200`/`51201` byte limits, `extractManagedLogoObjectPath`, `validateInstitutionLogoUrlInput`, `computeSquareCropSourceRect`, `buildInstitutionDiffRows`, rollback cleanup, and `institution-logos` guard checks.
+  - Integration suite (`node --env-file=.env scripts/test-institution-logo.mjs`, after `npm run build`): live `POST`/`DELETE /api/admin/institutions/logo` (`401`, `403` RBAC/CSRF, `400` rejections, `51,200`-byte SHA-256 byte-identity, old-logo deletion, institution-delete cleanup, `audit_logs` verification, anon write block).
 
 ### C. Volume Seeding & Catalogue Backup / Dry-Run Utilities
 - **Synthetic scale dataset (`Task 10.1`):**

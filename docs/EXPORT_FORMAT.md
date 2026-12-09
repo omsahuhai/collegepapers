@@ -12,7 +12,7 @@ Authoritative specification for [`scripts/export-catalogue.mjs`](file:///Users/o
 # Export JSON tables + manifest + storage object list (fast, default)
 npm run export:catalogue
 
-# Export JSON tables + manifest + download all PDFs from the `papers` Storage bucket
+# Export JSON tables + manifest + download all PDFs (`papers`) and logos (`institution-logos`)
 npm run export:catalogue -- --with-files
 ```
 
@@ -31,7 +31,8 @@ backups/export-2026-12-04T.../
 │   ├── ... (all 19 tables)
 │   └── group_analytics.json
 └── files/                     # Only present when --with-files is passed
-    └── question-papers/...
+    ├── question-papers/...    # Objects from `papers` bucket
+    └── institution-logos/...  # Objects from `institution-logos` bucket
 ```
 
 ---
@@ -86,3 +87,6 @@ These tables are **never** exported (secrets, auth, logs, ephemeral rate limits,
 - `storage_object_count`: Count of objects in the `papers` Storage bucket
 - `storage_files_included`: `boolean` (`true` if `--with-files` was used)
 - `storage_objects`: Array of `{ path, size, mimetype, paper_id, checksum_sha256 }`
+- `logo_storage_bucket`: `"institution-logos"`
+- `logo_storage_object_count`: Count of objects in the `institution-logos` Storage bucket
+- `logo_storage_objects`: Array of `{ path, size, mimetype, institution_id, institution_code }`

@@ -70,11 +70,18 @@ async function main() {
   for (const { name } of SNAPSHOT_TABLES) {
     rawTables[name] = await fetchAll(client, name);
   }
-  const storageObjects = await listAllBucketObjects(client, 'papers');
-  const { realTables, testTables, realStorage, testStorage } = partitionRealVsTestDataset(
-    rawTables,
-    storageObjects
-  );
+  const [storageObjects, logoStorageObjects] = await Promise.all([
+    listAllBucketObjects(client, 'papers'),
+    listAllBucketObjects(client, 'institution-logos'),
+  ]);
+  const {
+    realTables,
+    testTables,
+    realStorage,
+    testStorage,
+    realLogoStorage,
+    testLogoStorage,
+  } = partitionRealVsTestDataset(rawTables, storageObjects, logoStorageObjects, url);
 
   // Check synthetic auth users
   const { data: authList, error: authErr } = await client.auth.admin.listUsers({
@@ -114,13 +121,17 @@ async function main() {
     }
   }
   if (testStorage.length > 0) leftoverSummary.push(`storage(papers): ${testStorage.length}`);
+  if (testLogoStorage.length > 0) {
+    leftoverSummary.push(`storage(institution-logos): ${testLogoStorage.length}`);
+  }
   if (testAuthUsers.length > 0) leftoverSummary.push(`auth.users(test): ${testAuthUsers.length}`);
 
   console.log('\n[check-dev-cleanliness] Real (non-TEST_) data summary:');
   console.log(
     `  institutions=${realTables.institutions.length}, programs=${realTables.academic_programs.length}, ` +
       `schemes=${realTables.academic_schemes.length}, papers=${realTables.papers.length}, ` +
-      `jobs=${realTables.paper_processing_jobs.length}, storage=${realStorage.length}`
+      `jobs=${realTables.paper_processing_jobs.length}, storage=${realStorage.length}, ` +
+      `logos=${realLogoStorage.length}`
   );
   console.log(
     `  examination_categories=${examCatCount}, audit_logs=${auditCount}, ` +

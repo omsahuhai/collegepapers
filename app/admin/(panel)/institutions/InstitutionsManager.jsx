@@ -11,6 +11,7 @@ import {
   todayIsoDate,
 } from './institutionHelpers.js';
 import SafeDeleteModal from '../curriculum/SafeDeleteModal.jsx';
+import LogoCropUploader from './LogoCropUploader.jsx';
 import {
   CreateInstitutionWizard,
   EditInstitutionWizard,
@@ -30,6 +31,166 @@ function TypeBadge({ type }) {
     badgeClass: 'typeBadgeUniversity',
   };
   return <span className={`${styles.typeBadge} ${styles[meta.badgeClass]}`}>{meta.label}</span>;
+}
+
+function getInstitutionInitials(name) {
+  const words = String(name || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length === 0) return '?';
+  return words
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 3)
+    .toUpperCase();
+}
+
+function InstitutionLogoThumb({ institution, size = 36 }) {
+  const dimensionStyle = { width: `${size}px`, height: `${size}px` };
+  if (institution?.logo_url) {
+    return (
+      /* eslint-disable-next-line @next/next/no-img-element */
+      <img
+        src={institution.logo_url}
+        alt={`${institution.name || 'Institution'} logo`}
+        className={styles.instLogoThumb}
+        style={dimensionStyle}
+        loading="lazy"
+      />
+    );
+  }
+  return (
+    <span
+      className={styles.instLogoFallback}
+      style={dimensionStyle}
+      aria-hidden="true"
+    >
+      {getInstitutionInitials(institution?.short_name || institution?.name || institution?.code)}
+    </span>
+  );
+}
+
+function LogoUploadModal({ institution, onClose, onSaved }) {
+  const [stagedFile, setStagedFile] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  async function handleUploadSave() {
+    if (!stagedFile) return;
+    setErrorMsg('');
+    setBusy(true);
+    try {
+      const formData = new FormData();
+      formData.append('institution_id', institution.id);
+      formData.append('file', stagedFile);
+
+      const res = await fetch('/api/admin/institutions/logo', {
+        method: 'POST',
+        body: formData,
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrorMsg(json.error || 'Failed uploading institution logo.');
+        return;
+      }
+      await onSaved(`Updated logo for "${institution.name}".`);
+    } catch {
+      setErrorMsg('Network error while uploading institution logo.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRemoveLogo() {
+    if (!institution.logo_url) return;
+    setErrorMsg('');
+    setBusy(true);
+    try {
+      const res = await fetch(
+        `/api/admin/institutions/logo?institution_id=${encodeURIComponent(institution.id)}`,
+        { method: 'DELETE' }
+      );
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrorMsg(json.error || 'Failed removing institution logo.');
+        return;
+      }
+      await onSaved(`Removed logo for "${institution.name}".`);
+    } catch {
+      setErrorMsg('Network error while removing institution logo.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section
+      className={styles.wizardCard}
+      role="dialog"
+      aria-label={`Manage logo for ${institution.name}`}
+    >
+      <div className={styles.panelCardHeader}>
+        <div>
+          <h2 className={styles.panelCardTitle}>
+            {institution.logo_url ? 'Change Institution Logo' : 'Add Institution Logo'}:{' '}
+            {institution.name}
+          </h2>
+          <p className={styles.panelCardSubtitle}>
+            Upload a PNG, JPEG, or WebP image (max 51,200 bytes / 50 KiB, zero compression) with
+            optional 1:1 square crop.
+          </p>
+        </div>
+        <button type="button" className={styles.smallBtn} onClick={onClose} disabled={busy}>
+          Cancel
+        </button>
+      </div>
+
+      {errorMsg ? (
+        <div className={styles.alertError} role="alert">
+          {errorMsg}
+        </div>
+      ) : null}
+
+      <LogoCropUploader
+        currentLogoUrl={institution.logo_url}
+        institutionName={institution.name}
+        stagedFile={stagedFile}
+        removeMarked={false}
+        onSelectFile={setStagedFile}
+        disabled={busy}
+        idPrefix={`modal-logo-${institution.id}`}
+      />
+
+      <div className={styles.wizardFooter}>
+        <div>
+          {institution.logo_url ? (
+            <button
+              type="button"
+              className={`${styles.smallBtn} ${styles.smallBtnDanger}`}
+              onClick={handleRemoveLogo}
+              disabled={busy}
+            >
+              {busy ? 'Working...' : 'Remove Logo'}
+            </button>
+          ) : null}
+        </div>
+        <div className={styles.actionRow}>
+          <button type="button" className={styles.secondaryBtn} onClick={onClose} disabled={busy}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className={styles.primaryBtn}
+            onClick={handleUploadSave}
+            disabled={!stagedFile || busy}
+          >
+            {busy ? 'Uploading...' : 'Upload & Save Logo'}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 function ReadOnlyInstitutionView({
@@ -64,11 +225,14 @@ function ReadOnlyInstitutionView({
 
       <section className={styles.panelCard} aria-label="Assigned institution profile">
         <div className={styles.panelCardHeader}>
-          <div>
-            <h2 className={styles.panelCardTitle}>{institution.name}</h2>
-            <p className={styles.panelCardSubtitle}>
-              Code <code>{institution.code}</code> · {autonomy.label} ({autonomy.detail})
-            </p>
+          <div className={styles.instNameCell}>
+            <InstitutionLogoThumb institution={institution} size={48} />
+            <div>
+              <h2 className={styles.panelCardTitle}>{institution.name}</h2>
+              <p className={styles.panelCardSubtitle}>
+                Code <code>{institution.code}</code> · {autonomy.label} ({autonomy.detail})
+              </p>
+            </div>
           </div>
           <div className={styles.actionRow}>
             <TypeBadge type={institution.institution_type} />
@@ -206,6 +370,7 @@ export default function InstitutionsManager({
 
   const [showCreateWizard, setShowCreateWizard] = useState(false);
   const [editingInstitution, setEditingInstitution] = useState(null);
+  const [logoTargetInstitution, setLogoTargetInstitution] = useState(null);
   const [deleteInstitutionTarget, setDeleteInstitutionTarget] = useState(null);
   const [relationshipMode, setRelationshipMode] = useState(null); // null | { mode: 'create' } | { mode: 'edit', relationship }
 
@@ -403,6 +568,7 @@ export default function InstitutionsManager({
             className={styles.primaryBtn}
             onClick={() => {
               setEditingInstitution(null);
+              setLogoTargetInstitution(null);
               setRelationshipMode(null);
               setShowCreateWizard((prev) => !prev);
             }}
@@ -415,6 +581,7 @@ export default function InstitutionsManager({
             onClick={() => {
               setShowCreateWizard(false);
               setEditingInstitution(null);
+              setLogoTargetInstitution(null);
               setRelationshipMode({ mode: 'create' });
             }}
             disabled={allInstitutions.length < 2}
@@ -483,6 +650,20 @@ export default function InstitutionsManager({
           existingRelationship={relationshipMode.relationship || null}
           onClose={() => setRelationshipMode(null)}
           onSaved={handleRelationshipSaved}
+        />
+      ) : null}
+
+      {logoTargetInstitution ? (
+        <LogoUploadModal
+          key={logoTargetInstitution.id}
+          institution={logoTargetInstitution}
+          onClose={() => setLogoTargetInstitution(null)}
+          onSaved={async (msg) => {
+            setLogoTargetInstitution(null);
+            setSuccessMsg(msg);
+            setErrorMsg('');
+            await fetchDirectory({ refreshAll: true });
+          }}
         />
       ) : null}
 
@@ -570,10 +751,15 @@ export default function InstitutionsManager({
                   return (
                     <tr key={inst.id}>
                       <td>
-                        <strong>{inst.name}</strong>
-                        <div className={styles.metaSubtext}>
-                          <code>{inst.code}</code>
-                          {inst.short_name ? ` · ${inst.short_name}` : ''}
+                        <div className={styles.instNameCell}>
+                          <InstitutionLogoThumb institution={inst} />
+                          <div>
+                            <strong>{inst.name}</strong>
+                            <div className={styles.metaSubtext}>
+                              <code>{inst.code}</code>
+                              {inst.short_name ? ` · ${inst.short_name}` : ''}
+                            </div>
+                          </div>
                         </div>
                       </td>
                       <td>
@@ -614,11 +800,27 @@ export default function InstitutionsManager({
                       </td>
                       <td>
                         <div className={styles.actionRow}>
+                          {!readOnly ? (
+                            <button
+                              type="button"
+                              className={styles.smallBtn}
+                              onClick={() => {
+                                setShowCreateWizard(false);
+                                setEditingInstitution(null);
+                                setRelationshipMode(null);
+                                setDeleteInstitutionTarget(null);
+                                setLogoTargetInstitution(inst);
+                              }}
+                            >
+                              {inst.logo_url ? 'Change Logo' : 'Add Logo'}
+                            </button>
+                          ) : null}
                           <button
                             type="button"
                             className={styles.smallBtnPrimary}
                             onClick={() => {
                               setShowCreateWizard(false);
+                              setLogoTargetInstitution(null);
                               setRelationshipMode(null);
                               setEditingInstitution(inst);
                             }}
