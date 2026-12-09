@@ -99,6 +99,53 @@ test('a late signed-cookie hit does not refresh the in-memory cache', async () =
   assert.equal(seeds, 0);
 });
 
+test('fresh admin verification bypasses signed-cookie and in-memory sessions', async () => {
+  const source = fs.readFileSync(new URL('../lib/admin/session.js', import.meta.url), 'utf8');
+  const start = source.indexOf('async function resolveVerifiedAdminFromToken(');
+  const end = source.indexOf('\nexport function primeAdminSessionCache', start);
+  let cookieReads = 0;
+  let memoryReads = 0;
+  let authReads = 0;
+  let roleReads = 0;
+  const context = vm.createContext({
+    verifySignedAdminSessionCookie: async () => { cookieReads++; return { status: 'authorized' }; },
+    getInMemoryAdminSession: () => { memoryReads++; return { status: 'authorized' }; },
+    setInMemoryAdminSession: () => {},
+    isValidAdminRoleRecord: () => true,
+    pickPrimaryRoleRecord: (roles) => roles[0],
+    supabase: {
+      auth: { getUser: async () => { authReads++; return { data: { user: { id: 'TEST_user' } } }; } },
+      from: () => ({ select: () => ({ eq: () => ({ eq: async () => { roleReads++; return { data: [{ role: 'super_admin', institution_id: null, is_active: true }] }; } }) }) }),
+    },
+  });
+  const resolve = vm.runInContext(`${source.slice(start, end)}\nresolveVerifiedAdminFromToken`, context);
+  const session = await resolve('TEST_token', { sessionCacheCookie: 'TEST_signed', fresh: true });
+  assert.equal(session.role, 'super_admin');
+  assert.equal(cookieReads, 0);
+  assert.equal(memoryReads, 0);
+  assert.equal(authReads, 1);
+  assert.equal(roleReads, 1);
+});
+
+test('API admin role guard denies non-super-admins on fresh protected requests', async () => {
+  const source = fs.readFileSync(new URL('../lib/admin/session.js', import.meta.url), 'utf8');
+  const start = source.indexOf('export async function requireApiAdminSession(');
+  const end = source.indexOf('\n/**', start);
+  let passedOptions;
+  const context = vm.createContext({
+    extractApiAuthToken: () => ({ ok: true, token: 'TEST_token', authMethod: 'bearer' }),
+    resolveVerifiedAdminFromToken: async (_, options) => {
+      passedOptions = options;
+      return { status: 'authorized', role: 'institution_admin', userId: 'TEST_user' };
+    },
+    NextResponse: { json: (body, options) => ({ body, status: options.status }) },
+  });
+  const requireSession = vm.runInContext(`${source.slice(start, end).replace('export async function', 'async function')}\nrequireApiAdminSession`, context);
+  const session = await requireSession({}, { allowedRoles: ['super_admin'], fresh: true });
+  assert.equal(session.error.status, 403);
+  assert.equal(passedOptions.fresh, true);
+});
+
 test('visitor-constants decouples analytics ingest from @google/genai bundle', () => {
   assert.equal(VISITOR_COOKIE_NAME, 'cp_visitor_id');
   assert.equal(typeof computeSaltedIpHash('1.2.3.4', 'salt'), 'string');

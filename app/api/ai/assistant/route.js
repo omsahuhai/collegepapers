@@ -1,3 +1,4 @@
+import { requireFeatures } from '@/lib/feature-gate-response.js';
 import { NextResponse } from 'next/server';
 import { getClientIp } from '@/lib/validation.js';
 import {
@@ -13,6 +14,8 @@ export const runtime = 'nodejs';
 const NO_STORE_HEADERS = { 'Cache-Control': 'private, no-store, max-age=0' };
 
 export async function POST(request) {
+  const featureError = await requireFeatures(['previous_year_papers', 'ai_student_assistant']);
+  if (featureError) return featureError;
   try {
     if (isAiPaused()) {
       return NextResponse.json(

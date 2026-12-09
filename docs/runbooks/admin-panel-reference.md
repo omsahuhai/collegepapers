@@ -1,5 +1,26 @@
 # Admin Panel, RBAC & Audit Reference
 
+## Feature flags prepared in SEP-01
+
+The Dashboard links super administrators to `/admin/feature-flags`. The API
+`GET/PATCH /api/admin/feature-flags` verifies a fresh admin session and accepts
+only a named flag and a boolean on updates. The service-role-only
+`set_feature_flag` function checks and locks the active global role and commits
+the setting change and append-only audit record together.
+
+Flags are stored per database project in `app_settings`. The proposed seed
+enables Previous-year Papers, AI Paper Intelligence and Pass Strategy, and
+disables AI Student Assistant and Experimental Features. Missing, malformed or
+unreadable flags close the student routes. The AI processing pause is separate
+and continues to prevent provider calls when active. A previously signed
+download URL may remain usable until its existing 60-second expiry.
+For the student archive, a malformed or missing AI Paper Intelligence flag
+hides the AI entry while a valid enabled Previous-year Papers flag remains
+available. Missing or invalid Previous-year Papers settings close the archive.
+
+The migration has not been applied in this task. This section describes the
+local implementation and needs integration verification before release.
+
 Original Task 11.4 adds a forward migration to restrict browser-role writes to server-managed catalogue and paper tables and direct audit-log reads. Role-checked service routes remain responsible for these operations. Apply and verify the migration before relying on those restrictions in a deployed environment.
 
 > **Purpose:** Canonical operator and developer reference for the CollegePapers Admin Panel (`/admin`), covering the 3-section navigation layout, role permissions matrix (`super_admin`, `institution_admin`, `paper_editor`), delete vs deactivate vs soft-revoke semantics, and `audit_logs` conventions.

@@ -147,6 +147,11 @@
 
 ## 6. Infrastructure & Ops
 
+- **SEP-01 production/development release gate**
+  - The V1 Git tag is verified on GitHub and the local bundle has been restored intact. The current backlog is the founder-run V1 database/Auth, Storage byte and configuration backup; a tested recovery and delta rehearsal; supported dependency updates; resolution of V2 migration-ledger differences and the missing security migration; and an authenticated V2 performance, role and student-path verification. The [cutover runbook](runbooks/production-development-cutover.md) records the observed state and approvals.
+  - Verify current account entitlements and validate a topology with separate database projects and secret scopes. The legacy production project's access and capacity remain unverified. The Vercel project's observed protection excludes custom domains, so the authenticated generated Preview cannot prove protection for `dev.collegepapers.site`.
+  - The local feature-flag migration and admin controls await hosted verification. Launching a visible Pass Strategy or Assistant student flow is a separate UX change. The release defaults govern the existing server surfaces and preserve the student presentation.
+
 - **Decision D6 — Vercel Hobby plan commercial-use terms**
   - *What it is:* Decision D6 (Vercel Hobby plan commercial-use restrictions, referenced in external `backend-requirements.md`) was acknowledged by the founder with no final upgrade/hosting decision yet.
   - *Why deferred:* Development currently runs non-commercially on free-tier Previews; must be decided before the platform generates revenue.

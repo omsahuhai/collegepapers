@@ -36,8 +36,8 @@ function isLegacyEntry(p) {
 
 /**
  * One-time migration adapter. For each legacy entry, calls GET /api/papers/by-id
- * to resolve it to the new shape. If resolution fails, keeps the entry but marks
- * _unavailable: true so the drawer can show a graceful degraded state.
+ * to resolve it to the new shape. Temporary failures leave the legacy entry
+ * retryable. Only a confirmed unavailable paper is permanently marked.
  *
  * Always respects publication and visibility rules — never bypasses them.
  */
@@ -54,13 +54,11 @@ async function migrateLegacyEntries(entries) {
         const res = await fetch(`/api/papers/by-id?id=${encodeURIComponent(entry.id)}&student_category=regular`, {
           cache: 'no-store',
         });
-        if (!res.ok) {
+        const json = await res.json().catch(() => null);
+        if (res.status === 404 && json?.found === false && json?.code === 'PAPER_UNAVAILABLE') {
           return { ...entry, _v: 2, _unavailable: true };
         }
-        const json = await res.json();
-        if (!json.found || !json.paper) {
-          return { ...entry, _v: 2, _unavailable: true };
-        }
+        if (!res.ok || json?.found !== true || !json.paper || json.paper.id !== entry.id) return entry;
         // Successfully resolved — build full v2 shape
         return {
           _v: 2,
@@ -82,7 +80,7 @@ async function migrateLegacyEntries(entries) {
           _unavailable: false,
         };
       } catch {
-        return { ...entry, _v: 2, _unavailable: true };
+        return entry;
       }
     })
   );
@@ -102,17 +100,23 @@ export function useBookmarks() {
       }
       const parsed = JSON.parse(stored);
       const list = Array.isArray(parsed) ? parsed : [];
+      const displayList = (items) => items.map((entry) =>
+        isLegacyEntry(entry) ? { ...entry, _unavailable: true } : entry
+      );
+      setSavedPapers(displayList(list));
 
       // Check if any entries need migration
       const hasLegacy = list.some(isLegacyEntry);
       if (hasLegacy) {
         // Run migration; don't await in the initial sync path — do it async
         const migrated = await migrateLegacyEntries(list);
-        // Persist the migrated list back so future loads are instant
+        // An edit made while the request was pending must win over this result.
+        if (localStorage.getItem(STORAGE_KEY) !== stored) {
+          await loadSavedPapers();
+          return;
+        }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
-        setSavedPapers(migrated);
-      } else {
-        setSavedPapers(list);
+        setSavedPapers(displayList(migrated));
       }
     } catch (e) {
       console.error('Failed to load bookmarks:', e);
@@ -188,14 +192,16 @@ export function useBookmarks() {
 
   const removeBookmark = useCallback((id) => {
     try {
-      const updated = savedPapers.filter((p) => p.id !== id);
+      const stored = localStorage.getItem(STORAGE_KEY);
+      const parsed = stored ? JSON.parse(stored) : [];
+      const updated = (Array.isArray(parsed) ? parsed : []).filter((p) => p?.id !== id);
       setSavedPapers(updated);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
       window.dispatchEvent(new Event('bookmarkUpdated'));
     } catch (e) {
       console.error('Failed to remove bookmark:', e);
     }
-  }, [savedPapers]);
+  }, []);
 
   const clearAll = useCallback(() => {
     try {

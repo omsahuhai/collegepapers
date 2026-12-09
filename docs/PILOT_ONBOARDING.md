@@ -19,6 +19,8 @@ This guide walks you through adding your **first real university, course, subjec
    - **AI extraction limit:** Keep pilot PDFs **under `15 MiB` and `40 pages`** (with up to `80,000` extracted text characters). PDFs between `15 MiB` and `50 MiB` will upload and publish, but **AI extraction will fail** on them.
    - **Scanned / image-only PDFs:** Scanned PDFs automatically fall back to Gemini multimodal vision (`pdf_multimodal_fallback`), even if the PDF contains a clickable `"collegepapers.site"` watermark/URL text layer (URLs and repeated watermarks are stripped before deciding).
 
+Once the SEP-01 feature flags have been applied and deployed to the authorized Preview, check **Dashboard → Feature Flags → Previous-year Papers** before testing the student archive or downloads. The flags apply to one Supabase project. AI Paper Intelligence and Pass Strategy control read-only student endpoints, and live Gemini calls still require the independent processing enablement. See the [feature flag controls](runbooks/admin-panel-reference.md#feature-flags-prepared-in-sep-01).
+
 ---
 
 ## Step 0: Dry-Run Every PDF First (Before Uploading)

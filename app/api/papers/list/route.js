@@ -1,3 +1,4 @@
+import { requireFeatures } from '@/lib/feature-gate-response.js';
 import { NextResponse } from 'next/server';
 import { listVisiblePapersForStudent } from '../../../../lib/data/papers.js';
 
@@ -10,6 +11,8 @@ export const runtime = 'nodejs';
  * Student-facing, unauthenticated, read-only endpoint for question papers.
  */
 export async function GET(request) {
+  const featureError = await requireFeatures(['previous_year_papers']);
+  if (featureError) return featureError;
   try {
     const { searchParams } = new URL(request.url);
     const result = await listVisiblePapersForStudent({

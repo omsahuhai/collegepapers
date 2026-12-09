@@ -1,3 +1,4 @@
+import { requireFeatures } from '@/lib/feature-gate-response.js';
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 
@@ -137,6 +138,8 @@ function buildReadOnlyStrategy({ subject, intelligence, questions, analytics, cl
 }
 
 export async function POST(request) {
+  const featureError = await requireFeatures(['previous_year_papers', 'pass_strategy']);
+  if (featureError) return featureError;
   try {
     const body = await request.json();
     const paperId = body.paper_id;

@@ -1,5 +1,11 @@
 # Catalogue Export Format (`npm run export:catalogue`)
 
+**SEP-01:** Feature flags are stored in `app_settings`, which this catalogue
+export excludes. This export does not provide a full backup of Auth users,
+admin roles, profiles, bookmarks, audit history, application settings, or
+project configuration. A separate complete, verified backup is required for
+production migration and rollback.
+
 Authoritative specification for [`scripts/export-catalogue.mjs`](file:///Users/omsahu/Created/Code/AI/collegepapers/scripts/export-catalogue.mjs), used to back up pilot/staging catalogue data from `collegepapers-dev` (`inwwoxirmmmhtjpdeflm`) and to support Phase 12 production seeding/restore.
 
 > **Why this exists:** Supabase Free Tier does not provide downloadable automated backups in the Dashboard (Supabase recommends manual `supabase db dump`, which also excludes Storage objects). `npm run export:catalogue` exports all catalogue, paper, AI intelligence, and Storage metadata/files into a local `backups/` directory (gitignored).

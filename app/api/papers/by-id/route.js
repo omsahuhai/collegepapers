@@ -1,3 +1,4 @@
+import { requireFeatures } from '@/lib/feature-gate-response.js';
 import { NextResponse } from 'next/server';
 import { supabase } from '../../../../lib/supabase.js';
 
@@ -24,9 +25,11 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-
  *       curriculum_scheme, file_size_bytes, download_url } }
  *
  * Response (404 not found / unpublished / not visible):
- *   { found: false, reason: string }
+ *   { found: false, code: 'PAPER_UNAVAILABLE', reason: string }
  */
 export async function GET(request) {
+  const featureError = await requireFeatures(['previous_year_papers']);
+  if (featureError) return featureError;
   try {
     const { searchParams } = new URL(request.url);
     const paperId = searchParams.get('id');
@@ -65,18 +68,21 @@ export async function GET(request) {
       .eq('id', paperId)
       .maybeSingle();
 
-    if (paperErr || !paper) {
-      return NextResponse.json({ found: false, reason: 'Paper not found.' }, { status: 404 });
+    if (paperErr) {
+      return NextResponse.json({ error: 'Unable to resolve paper.' }, { status: 503 });
+    }
+    if (!paper) {
+      return NextResponse.json({ found: false, code: 'PAPER_UNAVAILABLE', reason: 'Paper not found.' }, { status: 404 });
     }
 
     // 2. Must be published
     if (!paper.is_published) {
-      return NextResponse.json({ found: false, reason: 'Paper is not published.' }, { status: 404 });
+      return NextResponse.json({ found: false, code: 'PAPER_UNAVAILABLE', reason: 'Paper is not published.' }, { status: 404 });
     }
 
     // 3. Institution must be active
     if (!paper.conducting_institution?.is_active) {
-      return NextResponse.json({ found: false, reason: 'Conducting institution is not active.' }, { status: 404 });
+      return NextResponse.json({ found: false, code: 'PAPER_UNAVAILABLE', reason: 'Conducting institution is not active.' }, { status: 404 });
     }
 
     const institutionId = paper.conducting_institution_id;
@@ -89,8 +95,11 @@ export async function GET(request) {
       p_student_category: studentCategory,
     });
 
-    if (visErr || !visible) {
-      return NextResponse.json({ found: false, reason: 'Paper not visible for this institution/category.' }, { status: 404 });
+    if (visErr) {
+      return NextResponse.json({ error: 'Unable to resolve paper.' }, { status: 503 });
+    }
+    if (!visible) {
+      return NextResponse.json({ found: false, code: 'PAPER_UNAVAILABLE', reason: 'Paper not visible for this institution/category.' }, { status: 404 });
     }
 
     // 5. Resolve subject and subject code
@@ -121,7 +130,7 @@ export async function GET(request) {
     let offeringCode = null;
 
     if (paper.offering_local_subject?.institution_course_offering_id) {
-      const { data: offering } = await supabase
+      const { data: offering, error: offeringErr } = await supabase
         .from('institution_course_offerings')
         .select('id, code')
         .eq('id', paper.offering_local_subject.institution_course_offering_id)
@@ -129,13 +138,14 @@ export async function GET(request) {
         .eq('is_active', true)
         .maybeSingle();
 
+      if (offeringErr) throw offeringErr;
       if (offering) {
         offeringId = offering.id;
         offeringCode = offering.code;
       }
     } else if (paper.academic_scheme_id) {
       // For scheme subjects: prefer an active offering at the conducting institution that adopted this scheme
-      const { data: adoption } = await supabase
+      const { data: adoption, error: adoptionErr } = await supabase
         .from('offering_scheme_adoptions')
         .select('institution_course_offering_id, offering:institution_course_offerings!inner(id, code, institution_id, is_active)')
         .eq('academic_scheme_id', paper.academic_scheme_id)
@@ -144,6 +154,7 @@ export async function GET(request) {
         .limit(1)
         .maybeSingle();
 
+      if (adoptionErr) throw adoptionErr;
       if (adoption?.offering) {
         offeringId = adoption.offering.id;
         offeringCode = adoption.offering.code;

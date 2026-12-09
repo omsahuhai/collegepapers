@@ -17,7 +17,7 @@
 | **Vercel Deployment Scope** | **Vercel Previews only** (`architecture/database-v2` previews; never deploy to Vercel Production). `vercel.json` pins deployment region to `bom1` (Mumbai) to colocate with dev Supabase `ap-south-1`. |
 | **Key Client & Server Boundary** | Public catalogue reads use `lib/supabase-public.js` (`anon`/publishable key under RLS). `lib/supabase.js` uses `SUPABASE_SECRET_KEY` / service role and must never reach client bundles. `.env` holds dev credentials and is gitignored (`.gitignore#L9-L10`). |
 | **Main NPM Commands** | `npm run check:env`, `npm run check:clean`, `npm run export:catalogue`, `npm run extract:dryrun`, `npm run seed:volume`, `npm run admin:create`, `npm run test:env`, `npm run lint`, `npm run build` |
-| **Root Client Telemetry** | `app/layout.js` renders `<Analytics />` (`@vercel/analytics/next`) and `<SpeedInsights />` (`@vercel/speed-insights/next`, commit `5222d8d`). First-party `POST /api/analytics/events` client wiring and DPDP consent UI are not yet wired. |
+| **Root Client Telemetry** | The current V2 `app/layout.js` omits Vercel Analytics and Speed Insights. First-party `POST /api/analytics/events` client wiring and DPDP consent UI remain deferred. |
 
 ---
 
@@ -78,6 +78,7 @@ Restored in Task `8.9` to match the live production site's exact multi-step layo
 5. **Subject Selector (`/institutions/[institution]/[offering]/[semester]`, `app/institutions/[institution]/[offering]/[semester]/page.js`):**
    - Calls `getInstitutionOfferingSemesterSubjects(code, offeringCode, semesterNumber)` (`React.cache`) to list active `scheme_subjects` from adopted schemes and institution-specific `offering_local_subjects` for that semester via `components/funnel/SubjectSelector.jsx`, each linking to `/institutions/[institution]/[offering]/[semester]/[subject]`.
 6. **Subject Paper Archive & Download (`/institutions/[institution]/[offering]/[semester]/[subject]`, `app/institutions/[institution]/[offering]/[semester]/[subject]/page.js`):**
+   - The local SEP-01 implementation requires the Previous-year Papers flag for access to the subject archive and student paper APIs. AI Paper Intelligence controls the visibility of the existing student AI button and its read-only analysis API.
    - Resolves context via `getInstitutionOfferingSemesterSubjects(...)`, `listVisiblePapersForStudent(...)` (using batched `filter_visible_papers_for_institution` RPC), and `resolveParentUniversityForInstitution(...)` in parallel (`Promise.all`). `GET /api/papers/list` shares `listVisiblePapersForStudent`.
    - Renders `PaperArchive.jsx`, `PapersFilterBar.jsx` (`Category: regular|private`, `Exam Type`, `PYQ Year` — always kept mounted even when a category has `0` papers, showing an empty-category notice via `lib/paper-archive-state.js`), `PaperRow.jsx` (with `"AI"` button), `QuickPreviewModal.jsx`, and `ExamIntelligenceModal.jsx` (currently showing the AI coming-soon notice).
    - Downloads hit `GET /api/download?id=...&institution=...&category=...`, which re-runs `is_paper_visible_to_institution` before issuing a 60-second signed Storage URL (`302` redirect). Student filenames are formatted via `buildPaperDownloadFilename()` (`lib/paper-download-filename.js`) as `<Subject>_Sem-<Semester>_<ExamOrAssessment>_<Course>_<Year>.pdf` (e.g. `Data_Structure_Sem-2_Semester_Exam_BCA_2026.pdf`, `Cyber_Security_and_Cyber_Law_Sem-1_CIA-1_BCA_2026.pdf`) rather than the upload filename.
@@ -103,6 +104,7 @@ New PDF uploads are rewritten during finalization to remove document properties 
    - `/admin/analytics` (`super_admin`, `institution_admin`, `paper_editor`) — comparison group analytics UI
    - `/admin/audit` (`super_admin`, `institution_admin`, `paper_editor`; CSV export `/api/admin/audit/export` `super_admin` only) — redacted keyset-paginated audit viewer (`redactAuditPayload`)
    - `/admin/roles` (`super_admin` only) — admin provisioning, role updates, soft revoke/reactivate, temporary password reset
+   - `/admin/feature-flags` (`super_admin` only, local SEP-01 implementation) — project-specific switches with server enforcement and audit history
    - `/admin/health` (`super_admin` only) — worker heartbeat, cron run history, net HTTP status, Vault secret presence (`public.admin_worker_health()`)
    - `/admin/account` (all active admin roles) — voluntary password change and `revoke_user_auth_sessions`
 4. **Safe Delete vs Deactivate & Processed-Paper Delete (`Task 8.10`):**
@@ -243,6 +245,10 @@ Authoritative task-by-task log lives in [`docs/PROGRESS.md`](file:///Users/omsah
 ---
 
 ## 7. Open Items & Pending Decisions
+
+**Production/development separation (SEP-01, 2026-12-09).** Follow the [cutover runbook](runbooks/production-development-cutover.md) for the current V1 tag, Vercel and DNS inventory, migration and restore gates, and development protection. The V1 Git tag was verified on GitHub and the bundle was restored successfully in an isolated checkout. Production database, Auth, PDF and config backups still require founder access. The checked-in V2 history includes a destructive migration for an empty prototype and must never be replayed over the populated V1 or pilot project. The live V2 pilot holds seven published papers. The security remediation migration is absent from its migration ledger and the corresponding analytics consent trigger is absent. Production release is on hold for dependency remediation, verified backups and restore, V2 data reconciliation, a proven zero-cost topology, and explicit founder approval. The selected preservation path is a founder-run production backup under the current access guard.
+
+**Feature flags prepared locally.** The proposed `20261209180000_feature_flags.sql` migration seeds per-project `app_settings` and preserves existing values. The added `/admin/feature-flags` controls require global `super_admin` authorization, and each changed value has an atomic audit record. Defaults enable Previous-year Papers, AI Paper Intelligence, and Pass Strategy, and disable AI Student Assistant and Experimental Features. The project keeps the shipped student AI placeholder, the existing Pass Strategy API, and the independent Gemini pause. Apply and verify the forward migration on an authorized target before deploying the guarded routes. See the [admin panel reference](runbooks/admin-panel-reference.md).
 
 Authoritative running register of all deferred/open items lives in [`docs/FUTURE_WORK.md`](file:///Users/omsahu/Created/Code/AI/collegepapers/docs/FUTURE_WORK.md). **Maintenance rule:** append newly deferred items to `docs/FUTURE_WORK.md` at the end of every task rather than leaving them in chat transcripts.
 

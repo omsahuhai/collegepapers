@@ -1,5 +1,13 @@
 # Phase 7 — AI Pipeline Audit & Design (`03-ai-pipeline-design.md`)
 
+**SEP-01 local change:** Student paper analysis, pass strategy and assistant
+endpoints check their individual server-side flags and the Previous-year Papers
+flag before reading paper data or invoking AI. The assistant also remains
+subject to the independent `AI_PROCESSING_ENABLED` pause. The student AI
+button retains its existing coming-soon presentation, and the Pass Strategy
+modal remains unmounted. This flag migration has not been applied or verified
+against a hosted project.
+
 > **Task:** `7.0` — AI Pipeline Audit & Design (Read-only L1 Audit)  
 > **Branch:** `architecture/database-v2`  
 > **Target Dev Project:** `inwwoxirmmmhtjpdeflm` (`collegepapers-dev`) — *production `osdqszlyyhetdnlargrn` untouched*  

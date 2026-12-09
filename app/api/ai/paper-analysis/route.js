@@ -1,3 +1,4 @@
+import { requireFeatures } from '@/lib/feature-gate-response.js';
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 
@@ -9,6 +10,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const NO_STORE_HEADERS = { 'Cache-Control': 'private, no-store, max-age=0' };
 
 export async function GET(request) {
+  const featureError = await requireFeatures(['previous_year_papers', 'ai_paper_intelligence']);
+  if (featureError) return featureError;
   const { searchParams } = new URL(request.url);
   const paperId = searchParams.get('paper_id');
   const institutionId = searchParams.get('institution');

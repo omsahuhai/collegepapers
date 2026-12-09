@@ -24,6 +24,9 @@ Public `anon`/`authenticated` Data API access is hardened via `20261127062753_ha
 - Admin mutations use `requireApiAdminSession()` + `private.has_role()` + immutable `audit_logs`.
 
 ## Deployment gate (Still Active for Production Cutover)
+
+See the [production and development cutover runbook](../runbooks/production-development-cutover.md) for the current release hold, V1 backup and restore requirements, V2 inventory and approval gates. The early prototype reset `20261127062558_drop_legacy_v2_baseline.sql` assumes an empty database and includes cascading drops. Do not apply it to populated V1 or V2 staging. Reconcile the five prototype migration IDs and the missing security remediation `20261209124504` in the observed V2 staging migration ledger before choosing a forward migration path.
+
 Never promote v2 migrations to the existing production project (`osdqszlyyhetdnlargrn`) until:
 - the full v2 app has been switched and tested against this schema,
 - the database invariants and access tests pass (`npm run check:clean` + integration/unit suites),

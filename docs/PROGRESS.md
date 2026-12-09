@@ -79,6 +79,7 @@ A running, append-only log of tasks completed across the project.
 | Student-AI-Placeholder | UI | Replace incomplete student AI modal/fetch with `"AI"` button and `"AI is coming soon!! Specially built for your college syllabus and papers"` modal | L2 | pass | 2026-12-09 |
 | Admin-PDF-DragDrop | Feature | Add drag-and-drop `.pdf` selection (with replace/clear controls and existing 50 MiB/PDF guards) to `SinglePaperUploadWizard.jsx` | L2 | pass | 2026-12-09 |
 | AI-Pipeline-Pause | Ops/Docs | Inspect Gemini `503` high-demand / 0-output-token dead letters, pause live AI calls & publish-time enqueueing via `isAiPaused()` without deleting code, and log in `FUTURE_WORK.md` | L2 | pass | 2026-12-09 |
+| SEP-01 | Phase 12 | Publish and restore-check V1 Git tag, audit existing hosting and V2 staging, and prepare server-side feature flags and the gated [cutover runbook](runbooks/production-development-cutover.md) | L2 | partial | 2026-12-09 |
 
 ---
 

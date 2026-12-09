@@ -23,6 +23,7 @@ export default function PaperArchive({
   examTypes = [], 
   years = [],
   activeCategory = 'regular',
+  aiEnabled = false,
 }) {
   const searchParams = useSearchParams();
   const filterType = searchParams?.get('type');
@@ -127,7 +128,7 @@ export default function PaperArchive({
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
             {filteredPapers && filteredPapers.length > 0 ? (
               filteredPapers.map((paper) => (
-                <PaperRow key={paper.id} paper={paper} />
+                <PaperRow key={paper.id} paper={paper} aiEnabled={aiEnabled} />
               ))
             ) : (
               <div style={{ textAlign: 'center', padding: '3rem 1.5rem', background: 'var(--surface-elevated)', borderRadius: '16px', border: '1.5px dashed var(--border-crisp)', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.03)' }}>

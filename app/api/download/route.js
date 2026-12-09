@@ -1,3 +1,4 @@
+import { requireFeatures } from '@/lib/feature-gate-response.js';
 import { NextResponse } from 'next/server';
 import { supabase } from '../../../lib/supabase.js';
 import { buildPaperDownloadFilename } from '../../../lib/paper-download-filename.js';
@@ -10,6 +11,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const CATEGORIES = new Set(['regular', 'private']);
 
 export async function GET(request) {
+  const featureError = await requireFeatures(['previous_year_papers']);
+  if (featureError) return featureError;
   const { searchParams } = new URL(request.url);
   const paperId = searchParams.get('id');
   const institutionId = searchParams.get('institution');

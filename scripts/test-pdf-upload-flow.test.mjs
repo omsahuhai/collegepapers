@@ -18,6 +18,7 @@ const stubs = {
   'next/server': `export class NextResponse extends Response { static json(data, options = {}) { return new Response(JSON.stringify(data), { status: options.status || 200, headers: { 'content-type': 'application/json' } }); } static redirect(url, options) { return new Response(null, { status: options.status, headers: { ...options.headers, location: url } }); } }`,
   'lib/supabase.js': `export const supabase = { from(name) { return globalThis.pdfTest.state.query(name); }, storage: { from() { return globalThis.pdfTest.state.storage; } }, rpc(...args) { return globalThis.pdfTest.state.rpc(...args); } };`,
   'lib/admin/session.js': `export async function requireApiAdminSession() { return { userId: 'TEST_admin' }; }`,
+  'lib/feature-gate-response.js': `export async function requireFeatures() { return null; }`,
   'lib/papers-storage.js': `export const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024; export const PAPERS_STORAGE_BUCKET = 'papers'; export const verifyPdfMagicBytes = (b) => b.subarray(0, 5).toString() === '%PDF-'; export const computeSha256 = globalThis.pdfTest.digest; export const verifyAdminRole = async () => ({ authorized: true }); export const buildCanonicalStoragePath = () => '${canonical}'; export async function writeAuditLog(entry) { globalThis.pdfTest.state.audit.push(entry); }`,
 };
 const loaderSource = `

@@ -124,6 +124,9 @@ export default function DashboardView({ initialData, userEmail }) {
               <Link href="/admin/health" className={styles.smallBtn}>
                 System Health
               </Link>
+              <Link href="/admin/feature-flags" className={styles.smallBtn}>
+                Feature Flags
+              </Link>
             </>
           ) : null}
         </div>

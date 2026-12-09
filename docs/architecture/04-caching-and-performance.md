@@ -1,5 +1,14 @@
 # Caching, Region Colocation & Performance Architecture
 
+**SEP-01 local change:** Flag-protected routes read the relevant
+`app_settings` keys through the server client on each request with no
+persistent flag cache. Flag administration bypasses both admin session
+caches for its API requests. Previously issued signed downloads retain their
+existing expiry. The feature flag migration and performance impact remain
+unverified in a hosted environment.
+Legacy bookmark resolution keeps transient failures retryable and checks for
+localStorage changes before committing an asynchronous migration result.
+
 Original Task 11.4 removes in-memory cache reseeding on signed-cookie hits, so a cookie hit cannot start another 15-second cache lifetime. The end-to-end revocation window remains to be verified.
 
 > **Purpose:** Canonical route-by-route reference for Vercel function colocation, Next.js ISR vs `force-dynamic` boundaries, `React.cache` data-layer narrowing, SQL batching RPCs, and the 15-second admin session cache with its security/revocation trade-offs.

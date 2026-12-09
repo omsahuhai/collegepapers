@@ -5,7 +5,7 @@ import styles from '../styles/components/paper.module.css';
 import { useBookmarks } from '../hooks/useBookmarks';
 import ExamIntelligenceModal from './ExamIntelligenceModal';
 
-export default function PaperRow({ paper }) {
+export default function PaperRow({ paper, aiEnabled = false }) {
   const { isSaved, toggleSave } = useBookmarks();
   const [showShareToast, setShowShareToast] = useState(false);
   const [showIntelligence, setShowIntelligence] = useState(false);
@@ -76,7 +76,7 @@ export default function PaperRow({ paper }) {
             </svg>
           </button>
 
-          <button
+          {aiEnabled && <button
             type="button"
             className={styles.iconBtn}
             onClick={() => setShowIntelligence(true)}
@@ -91,7 +91,7 @@ export default function PaperRow({ paper }) {
             }}
           >
             AI
-          </button>
+          </button>}
 
           <button
             type="button"

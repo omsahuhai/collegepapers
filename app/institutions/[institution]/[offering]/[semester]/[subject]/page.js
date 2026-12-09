@@ -7,6 +7,7 @@ import {
   resolveParentUniversityForInstitution,
 } from '@/lib/data/catalogue.js';
 import { listVisiblePapersForStudent } from '@/lib/data/papers.js';
+import { readFeatureFlags } from '@/lib/feature-flags.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,7 +41,7 @@ function SubjectArchiveSkeleton() {
   );
 }
 
-async function SubjectArchiveContent({ institution, offering, subject, semesterNumber, category }) {
+async function SubjectArchiveContent({ institution, offering, subject, semesterNumber, category, aiEnabled }) {
   const [{ papers }, parentUniversity] = await Promise.all([
     listVisiblePapersForStudent({
       institutionId: institution.id,
@@ -89,11 +90,17 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
       examTypes={examTypes}
       years={years}
       activeCategory={category}
+      aiEnabled={aiEnabled}
     />
   );
 }
 
 export default async function SubjectPapersPage({ params, searchParams }) {
+  const flags = await readFeatureFlags(
+    ['previous_year_papers', 'ai_paper_intelligence'],
+    { optionalKeys: ['ai_paper_intelligence'] }
+  );
+  if (!flags.previous_year_papers) notFound();
   const {
     institution: institutionCode,
     offering: offeringCode,
@@ -139,6 +146,7 @@ export default async function SubjectPapersPage({ params, searchParams }) {
         subject={subject}
         semesterNumber={semesterNumber}
         category={category}
+        aiEnabled={flags.ai_paper_intelligence}
       />
     </React.Suspense>
   );

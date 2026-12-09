@@ -1,5 +1,15 @@
 # Testing & Real-Data Staging Safety Runbook
 
+**SEP-01:** Feature flag integration checks must cover browser-role denial,
+fresh super-admin authorization, concurrent role changes, atomic audit writes,
+failure-closed student routes, and the existing AI pause. Exercise SQL with
+synthetic data in a disposable isolated environment before any hosted
+migration. The local migration has not been applied in this task.
+Verify legacy bookmarks remain retryable after a disabled flag, transport
+failure, unreadable settings, or transient database error. Exercise concurrent
+localStorage changes during migration, and confirm a typed unavailable-paper
+404 or an invalid legacy ID can be marked permanently unavailable.
+
 > **Purpose:** Canonical operator guide for running unit, integration, and synthetic-volume tests safely against `collegepapers-dev` (`inwwoxirmmmhtjpdeflm`) now that dev holds real pilot staging data.
 > **Verified Against:** `.agents/Standard Preamble.md`, `.agents/Standard Report.md`, `package.json`, `scripts/assert-dev-env.mjs`, `scripts/check-dev-cleanliness.mjs`, `scripts/lib/real-data-guards.mjs`, `scripts/lib/safe-test-cleanup.mjs`, `scripts/seed-synthetic-volume.mjs`, and `scripts/test-*.mjs`.
 
