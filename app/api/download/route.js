@@ -65,7 +65,6 @@ export async function GET(request) {
         assessment_type:assessment_types(code, name),
         academic_program:academic_programs(code, name),
         semester:semesters(semester_number),
-        conducting_institution:institutions!papers_conducting_institution_id_fkey(code),
         scheme_subject:scheme_subjects(subject_name, subject_code),
         offering_local_subject:offering_local_subjects(subject_name, subject_code)
       `)
@@ -80,7 +79,7 @@ export async function GET(request) {
       return NextResponse.json({ error: 'Invalid paper storage configuration.' }, { status: 500 });
     }
 
-    // 3. Build clean attachment filename: <ExamOrAssessment>_<Subject>_<Year>_<InstitutionCode>.pdf
+    // 3. Build clean attachment filename: <Subject>_Sem-<Semester>_<ExamOrAssessment>_<Course>_<Year>.pdf
     const downloadFilename = buildPaperDownloadFilename(paper);
 
     // 4. Generate short-lived signed URL (60-second expiry)

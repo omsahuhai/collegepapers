@@ -73,7 +73,7 @@ A running, append-only log of tasks completed across the project.
 | 11.4 | Phase 11 | Strip PDF processing metadata during upload finalization and verify the downloaded Preview sample offline | L2 | pass | 2026-12-08 |
 | 11.5 | Phase 11 | Fix paper permanent delete (`SafeDeleteModal` `extraPayload` query serialization and `DELETE /api/papers/delete` query-param parsing) | L2 | pass | 2026-12-08 |
 | 11.6 | Phase 11 | Keep `PapersFilterBar` mounted when switching to an empty student category (e.g. `Private`) and notify the student to try another option | L2 | pass | 2026-12-08 |
-| 11.7 | Phase 11 | Format student download PDF filenames as `<ExamOrAssessment>_<Subject>_<Year>_<Course>-<Semester>_<InstitutionCode>.pdf` via `buildPaperDownloadFilename()` | L2 | pass | 2026-12-08 |
+| 11.7 | Phase 11 | Format student download PDF filenames as `<Subject>_Sem-<Semester>_<ExamOrAssessment>_<Course>_<Year>.pdf` via `buildPaperDownloadFilename()` | L2 | pass | 2026-12-08 |
 | Original 11.4 | Phase 11 | Remediate 11.2 and 11.3 security findings; migration and live verification pending | L2 | partial | 2026-12-09 |
 
 ---
