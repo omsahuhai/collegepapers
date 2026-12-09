@@ -142,7 +142,9 @@ export default function ExamIntelligenceModal({ paper, onClose }) {
               maxWidth: '34ch',
             }}
           >
-            AI is coming soon especially for your college syllabus and papers
+            AI is coming soon!!
+            <br />
+            Specially built for your college syllabus and papers
           </p>
 
           <button

@@ -82,11 +82,15 @@ export default function PaperRow({ paper }) {
             onClick={() => setShowIntelligence(true)}
             title="AI Exam Intelligence"
             aria-label="AI Exam Intelligence"
-            style={{ color: 'var(--accent-cyan)' }}
+            style={{
+              color: 'var(--accent-cyan)',
+              fontWeight: 800,
+              fontSize: '0.85rem',
+              fontFamily: 'var(--font-display)',
+              letterSpacing: '0.03em',
+            }}
           >
-            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
+            AI
           </button>
 
           <button

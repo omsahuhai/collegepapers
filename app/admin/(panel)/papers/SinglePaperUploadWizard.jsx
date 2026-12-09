@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import styles from '../../../../styles/admin/admin.module.css';
 import {
   formatSessionWithYear,
@@ -67,10 +67,13 @@ export default function SinglePaperUploadWizard({
   const [title, setTitle] = useState('');
 
   const [selectedFile, setSelectedFile] = useState(null);
+  const [isDragActive, setIsDragActive] = useState(false);
   const [error, setError] = useState('');
   const [stage, setStage] = useState('idle'); // idle | creating_intent | uploading | finalizing | publishing | done
   const [uploadProgress, setUploadProgress] = useState(0);
   const [result, setResult] = useState(null);
+  const fileInputRef = useRef(null);
+  const dragDepthRef = useRef(0);
 
   const selectedInstitution = useMemo(
     () => institutions.find((i) => i.id === institutionId) || null,
@@ -303,9 +306,8 @@ export default function SinglePaperUploadWizard({
     }
   }
 
-  function handleFileChange(event) {
+  function validateAndSelectFile(file) {
     setError('');
-    const file = event.target.files?.[0] || null;
     if (!file) {
       setSelectedFile(null);
       return;
@@ -328,6 +330,70 @@ export default function SinglePaperUploadWizard({
       return;
     }
     setSelectedFile(file);
+  }
+
+  function handleFileChange(event) {
+    const file = event.target.files?.[0] || null;
+    validateAndSelectFile(file);
+  }
+
+  function handleClearFile(event) {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    setSelectedFile(null);
+    setError('');
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  }
+
+  function handleDragEnter(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (isUploading) return;
+    dragDepthRef.current += 1;
+    setIsDragActive(true);
+  }
+
+  function handleDragOver(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = isUploading ? 'none' : 'copy';
+    }
+    if (!isUploading && !isDragActive) {
+      setIsDragActive(true);
+    }
+  }
+
+  function handleDragLeave(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) {
+      setIsDragActive(false);
+    }
+  }
+
+  function handleDrop(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    dragDepthRef.current = 0;
+    setIsDragActive(false);
+    if (isUploading) return;
+
+    const files = event.dataTransfer?.files;
+    if (!files || files.length === 0) return;
+    if (files.length > 1) {
+      setError('Please drop only one PDF file at a time.');
+      return;
+    }
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+    validateAndSelectFile(files[0]);
   }
 
   async function handleSubmitUpload(publishNow) {
@@ -380,6 +446,11 @@ export default function SinglePaperUploadWizard({
 
   function handleResetForAnother() {
     setSelectedFile(null);
+    setIsDragActive(false);
+    dragDepthRef.current = 0;
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
     setResult(null);
     setStage('idle');
     setUploadProgress(0);
@@ -853,21 +924,112 @@ export default function SinglePaperUploadWizard({
             <label className={styles.label} htmlFor="single-pdf-file">
               Select Question Paper PDF (Max 50 MiB)
             </label>
-            <input
-              id="single-pdf-file"
-              type="file"
-              accept=".pdf,application/pdf"
-              className={styles.input}
-              style={{ paddingTop: '0.55rem' }}
-              disabled={isUploading}
-              onChange={handleFileChange}
-            />
-            {selectedFile ? (
-              <span className={styles.metaSubtext}>
-                Selected: <strong>{selectedFile.name}</strong> (
-                {(selectedFile.size / 1024).toFixed(1)} KiB)
-              </span>
-            ) : null}
+            <div
+              role="button"
+              tabIndex={isUploading ? -1 : 0}
+              aria-label="Drag and drop a PDF file here, or click to browse"
+              aria-disabled={isUploading}
+              className={[
+                styles.pdfDropZone,
+                isDragActive ? styles.pdfDropZoneActive : '',
+                selectedFile ? styles.pdfDropZoneHasFile : '',
+                isUploading ? styles.pdfDropZoneDisabled : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              onClick={() => {
+                if (!isUploading) fileInputRef.current?.click();
+              }}
+              onKeyDown={(e) => {
+                if (!isUploading && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault();
+                  fileInputRef.current?.click();
+                }
+              }}
+              onDragEnter={handleDragEnter}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+            >
+              <input
+                ref={fileInputRef}
+                id="single-pdf-file"
+                type="file"
+                accept=".pdf,application/pdf"
+                className={styles.srOnlyInput}
+                disabled={isUploading}
+                onChange={handleFileChange}
+              />
+
+              <div
+                className={`${styles.pdfDropIcon} ${selectedFile ? styles.pdfDropIconReady : ''}`}
+                aria-hidden="true"
+              >
+                {selectedFile ? (
+                  <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2.2}
+                      d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                    />
+                  </svg>
+                ) : (
+                  <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                    />
+                  </svg>
+                )}
+              </div>
+
+              {selectedFile ? (
+                <>
+                  <div className={styles.pdfDropTitle}>{selectedFile.name}</div>
+                  <div className={styles.pdfDropSubtitle}>
+                    {selectedFile.size >= 1024 * 1024
+                      ? `${(selectedFile.size / (1024 * 1024)).toFixed(2)} MiB`
+                      : `${(selectedFile.size / 1024).toFixed(1)} KiB`}{' '}
+                    · Drop another PDF here or click to replace
+                  </div>
+                  <div className={styles.pdfDropActions}>
+                    <button
+                      type="button"
+                      className={styles.smallBtn}
+                      disabled={isUploading}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        fileInputRef.current?.click();
+                      }}
+                    >
+                      Replace PDF
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.smallBtn}
+                      disabled={isUploading}
+                      onClick={handleClearFile}
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className={styles.pdfDropTitle}>
+                    {isDragActive
+                      ? 'Drop the PDF file here'
+                      : 'Drag and drop a PDF here, or click to browse'}
+                  </div>
+                  <div className={styles.pdfDropSubtitle}>
+                    Only .pdf files up to 50 MiB are accepted
+                  </div>
+                </>
+              )}
+            </div>
           </div>
 
           {isUploading ? (

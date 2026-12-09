@@ -1833,4 +1833,86 @@
   cursor: pointer;
 }
 
+/* ============================================================================
+ * Paper PDF Drag & Drop Uploader
+ * ============================================================================ */
+
+.pdfDropZone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.55rem;
+  padding: 1.65rem 1.25rem;
+  border-radius: 16px;
+  border: 2px dashed var(--border-crisp);
+  background: var(--bg-obsidian);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pdfDropZone:hover,
+.pdfDropZone:focus-visible {
+  border-color: var(--accent-primary);
+  background: var(--surface-card);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(38, 139, 210, 0.14);
+}
+
+.pdfDropZoneActive {
+  border-color: var(--accent-primary);
+  background: rgba(38, 139, 210, 0.08);
+  box-shadow: 0 0 0 4px rgba(38, 139, 210, 0.16);
+}
+
+.pdfDropZoneHasFile {
+  border-style: solid;
+  border-color: rgba(133, 153, 0, 0.45);
+  background: rgba(133, 153, 0, 0.06);
+}
+
+.pdfDropZoneDisabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.pdfDropIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(38, 139, 210, 0.12);
+  color: var(--accent-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pdfDropIconReady {
+  background: rgba(133, 153, 0, 0.14);
+  color: var(--accent-emerald);
+}
+
+.pdfDropTitle {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.pdfDropSubtitle {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.pdfDropActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+
 
