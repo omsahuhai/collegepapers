@@ -35,3 +35,6 @@ Online Hackathon Themes & Guidelines.docx
 
 # Four-agent development workflow
 !docs/dev-team/*.md
+
+# Supabase CLI local cache
+supabase/.temp/
