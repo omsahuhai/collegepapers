@@ -25,7 +25,7 @@ Public `anon`/`authenticated` Data API access is hardened via `20261127062753_ha
 
 ## Deployment gate (Still Active for Production Cutover)
 
-See the [production and development cutover runbook](../runbooks/production-development-cutover.md) for the current release hold, V1 backup and restore requirements, V2 inventory and approval gates. The early prototype reset `20261127062558_drop_legacy_v2_baseline.sql` assumes an empty database and includes cascading drops. Do not apply it to populated V1 or V2 staging. Reconcile the five prototype migration IDs and the missing security remediation `20261209124504` in the observed V2 staging migration ledger before choosing a forward migration path.
+See the [production and development cutover runbook](../runbooks/production-development-cutover.md) for the current release hold, V1 backup and restore requirements, V2 inventory and approval gates. The early prototype reset `20261127062558_drop_legacy_v2_baseline.sql` assumes an empty database and includes cascading drops. Do not apply it to populated V1 or V2 staging. Reconcile the five prototype migration IDs and the hosted aliases for the security remediation and feature flags migrations listed in the [V2 verification report](../runbooks/v2-security-verification-report.md) before choosing any new remote migration path.
 
 Never promote v2 migrations to the existing production project (`osdqszlyyhetdnlargrn`) until:
 - the full v2 app has been switched and tested against this schema,

@@ -5,8 +5,9 @@ import styles from '../../../styles/admin/admin.module.css';
 
 export const dynamic = 'force-dynamic';
 
-export default function AdminUnauthorizedPage({ searchParams }) {
-  const isForbiddenRole = searchParams?.reason === 'forbidden';
+export default async function AdminUnauthorizedPage({ searchParams }) {
+  const query = await searchParams;
+  const isForbiddenRole = query?.reason === 'forbidden';
 
   return (
     <main className={`${styles.authViewport} animate-fade-in`}>

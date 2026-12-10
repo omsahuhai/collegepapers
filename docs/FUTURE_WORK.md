@@ -147,12 +147,14 @@
 
 ## 6. Infrastructure & Ops
 
+- **Current scope.** Harden `architecture/database-v2` and the existing V2 Supabase project using the current V2 data. The founder excluded V1 data from V2. Keep the V1 recovery material. The historical V1 reconciliation entry below applies only if the founder reopens that scope.
+
 - **V1 data reconciliation (SEP-02).** Resolve seven V1 paper paths with no matching object and confirm whether the V1 and V2 CIA I Cyber Security PDFs are distinct versions. The archive application restore, three PDF checks and seven institutional bucket object checks passed locally. See the [rehearsal report](runbooks/v1-migration-rehearsal-report.md).
 
 - **SEP-01 production/development release gate**
-  - The V1 Git tag is verified on GitHub and the local bundle has been restored intact. The current backlog is the founder-run V1 database/Auth, Storage byte and configuration backup; a tested recovery and delta rehearsal; supported dependency updates; resolution of V2 migration-ledger differences and the missing security migration; and an authenticated V2 performance, role and student-path verification. The [cutover runbook](runbooks/production-development-cutover.md) records the observed state and approvals.
+  - The V1 Git tag is verified on GitHub and its local bundle and application data were restored in isolation. Remaining release work includes a verified hosted recovery path, V2 migration-ledger reconciliation, and authenticated V2 performance, role and student-path checks. [Cutover runbook](runbooks/production-development-cutover.md).
   - Verify current account entitlements and validate a topology with separate database projects and secret scopes. The legacy production project's access and capacity remain unverified. The Vercel project's observed protection excludes custom domains, so the authenticated generated Preview cannot prove protection for `dev.collegepapers.site`.
-  - The local feature-flag migration and admin controls await hosted verification. Launching a visible Pass Strategy or Assistant student flow is a separate UX change. The release defaults govern the existing server surfaces and preserve the student presentation.
+  - The feature-flag migration and defaults are verified in V2 staging. The admin controls await hosted verification. Launching a visible Pass Strategy or Assistant student flow is a separate UX change.
 
 - **Decision D6 — Vercel Hobby plan commercial-use terms**
   - *What it is:* Decision D6 (Vercel Hobby plan commercial-use restrictions, referenced in external `backend-requirements.md`) was acknowledged by the founder with no final upgrade/hosting decision yet.
@@ -232,7 +234,7 @@
   - *Source:* `docs/runbooks/testing-and-real-data-safety.md` §4.
 
 - **Task `11.3` control review follow-ups**
-  - *Original Task 11.4 remediation:* The source changes address the identified cache composition and quota settlement paths and omit unscoped group analytics from student AI responses. The migration and live behavior require independent verification. Revocation policy and observed timing, provenance-aware group analytics, actual provider cost and output, and concurrent quota behavior remain open.
+  - *Original Task 11.4 remediation:* The source changes address the identified cache composition and quota settlement paths and omit unscoped group analytics from student AI responses. SEP-03 verified the V2 staging migration's grants and consent trigger. Live application behavior, revocation policy and observed timing, provenance-aware group analytics, actual provider cost and output, and concurrent quota behavior remain open.
   - *Admin session expiry:* Cookie hits no longer seed a fresh in-memory entry. The acceptable revocation window and live timing remain open. (`lib/admin/session.js`, `lib/admin/session-cache.js`)
   - *Assistant evidence visibility:* Unscoped group summaries and clusters are withheld from student endpoints pending provenance-aware reconstruction. Peer excerpts remain subject to eligibility filtering. (`lib/ai/assistant.js`, `lib/ai/historian.js`)
   - *Assistant quota settlement:* Completion and refund paths check the reconciliation result. Recovery of an unconfirmed settlement and live concurrent behavior remain open. (`lib/ai/assistant.js`)

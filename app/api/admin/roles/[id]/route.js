@@ -31,7 +31,7 @@ export async function PATCH(request, { params }) {
     });
     if (auth.error) return auth.error;
 
-    const roleId = params?.id;
+    const roleId = (await params)?.id;
     if (!roleId || !UUID_REGEX.test(roleId)) {
       return NextResponse.json(
         { error: 'Valid admin role ID is required.' },

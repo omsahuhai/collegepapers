@@ -1,5 +1,11 @@
 # Caching, Region Colocation & Performance Architecture
 
+**SEP-03 local compatibility update:** The five public catalogue pages with
+`revalidate = 60` opt into `fetchCache = 'default-cache'` to preserve
+their intended public-fetch cache behavior with Next.js 16. The subject
+archive remains dynamic, while the service-role client retains its explicit
+no-store fetch. Validate actual cache behavior in a protected deployment.
+
 **SEP-01 local change:** Flag-protected routes read the relevant
 `app_settings` keys through the server client on each request with no
 persistent flag cache. Flag administration bypasses both admin session

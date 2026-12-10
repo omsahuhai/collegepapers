@@ -23,7 +23,7 @@ export async function GET(request, { params }) {
     return auth.error;
   }
 
-  const paperId = params?.id;
+  const paperId = (await params)?.id;
   if (!paperId || !UUID_REGEX.test(paperId)) {
     return NextResponse.json({ error: 'Invalid paper ID.' }, { status: 400 });
   }

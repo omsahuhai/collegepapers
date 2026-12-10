@@ -1,10 +1,24 @@
 # Testing & Real-Data Staging Safety Runbook
 
+**SEP-03 local compatibility update:** The checked-in runtime uses Next.js
+16.5.1 and React 19.3.1. Next.js requires Node.js 20.9 or later. Run
+`npm run lint` through ESLint 9 with `eslint.config.mjs`. The
+`react-hooks/set-state-in-effect` rule is disabled only for six existing
+components whose effects synchronize UI state, and
+`react-hooks/immutability` is disabled only for the retrying bookmark
+loader. These scoped exceptions preserve existing behavior during the
+framework upgrade. Offline tests do not establish hosted compatibility.
+ESLint 9.39.5 is no longer supported upstream. A local ESLint 10.16.0 trial
+passed lint but produced incompatible peer declarations from
+`eslint-plugin-import`, `eslint-plugin-jsx-a11y`, and `eslint-plugin-react`.
+Reassess the lint-tool upgrade when those dependencies support it.
+
 **SEP-01:** Feature flag integration checks must cover browser-role denial,
 fresh super-admin authorization, concurrent role changes, atomic audit writes,
 failure-closed student routes, and the existing AI pause. Exercise SQL with
 synthetic data in a disposable isolated environment before any hosted
-migration. The local migration has not been applied in this task.
+migration. SEP-03 applied and verified the flags in V2 staging. Hosted
+application and multi-session behavior still need integration verification.
 Verify legacy bookmarks remain retryable after a disabled flag, transport
 failure, unreadable settings, or transient database error. Exercise concurrent
 localStorage changes during migration, and confirm a typed unavailable-paper

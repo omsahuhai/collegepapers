@@ -13,7 +13,7 @@ export default async function PaperIntelligencePage({ params }) {
     allowedRoles: AI_READ_ROLES,
   });
 
-  const detail = await getPaperIntelligenceDetailForSession(session, params?.id);
+  const detail = await getPaperIntelligenceDetailForSession(session, (await params)?.id);
 
   if (!detail.allowed) {
     redirect(`${ADMIN_UNAUTHORIZED_PATH}?reason=forbidden`);

@@ -6,6 +6,7 @@ import {
 } from '../../../../../lib/data/catalogue.js';
 
 export const revalidate = 60;
+export const fetchCache = 'default-cache';
 
 export async function generateMetadata({ params }) {
   const { institution: instCode, offering: offCode, semester: semNum } = await params;

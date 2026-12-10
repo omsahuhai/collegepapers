@@ -1,5 +1,9 @@
 # CollegePapers production and development cutover
 
+**Current founder decision, 2026-12-10.** Secure the existing V2 branch and database using V2’s own records. Retain V1 and its verified backup for rollback. V1 data is excluded from V2. The V1 migration rehearsal below is historical evidence. Production traffic and deployments remain behind the separate founder approval gate.
+
+The two pending security and feature flag migrations are applied and verified on the V2 staging project. See [SEP-03 verification](v2-security-verification-report.md) for the hosted ledger aliases and evidence. The original audit below records the earlier state.
+
 ## Release status on 2026-12-09
 
 **Hold V2 production.** SEP-01 covered read-only setup checks and local preparation on `architecture/database-v2`. Complete the preservation, rehearsal, topology, and approval gates below before changing production. Follow the founder-only production rule in [the Standard Preamble](../../.agents/Standard%20Preamble.md) until the founder explicitly changes the operating scope for a named step.

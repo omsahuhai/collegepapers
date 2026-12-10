@@ -1,5 +1,10 @@
 # Admin Panel, RBAC & Audit Reference
 
+**SEP-03 local compatibility update:** Next.js request cookies, dynamic
+route parameters and server-page query parameters are awaited before access.
+Existing session verification, role checks and CSRF behavior remain in place.
+Hosted authentication and runtime compatibility require separate verification.
+
 ## Feature flags prepared in SEP-01
 
 The Dashboard links super administrators to `/admin/feature-flags`. The API
@@ -18,8 +23,9 @@ For the student archive, a malformed or missing AI Paper Intelligence flag
 hides the AI entry while a valid enabled Previous-year Papers flag remains
 available. Missing or invalid Previous-year Papers settings close the archive.
 
-The migration has not been applied in this task. This section describes the
-local implementation and needs integration verification before release.
+SEP-03 applied the database migration on V2 staging and verified its defaults
+and privileges. The controls passed local checks and need hosted runtime
+verification before release.
 
 Original Task 11.4 adds a forward migration to restrict browser-role writes to server-managed catalogue and paper tables and direct audit-log reads. Role-checked service routes remain responsible for these operations. Apply and verify the migration before relying on those restrictions in a deployed environment.
 

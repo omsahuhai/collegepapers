@@ -2,6 +2,8 @@
 
 **2026-12-10 · SEP-02 · Application restore and PDF verification passed · Production hold**
 
+**Scope decision after rehearsal.** The founder chose to keep V2 as its own database and exclude all V1 rows and files from V2. The results below document recovery evidence. Previous proposals about classifying or importing V1 rows are superseded.
+
 ## 1. Files inspected
 
 - Legacy schema and fixture history at `v1-production-baseline:database/schema.sql` and `v1-production-baseline:database/seed_dummy.sql`.

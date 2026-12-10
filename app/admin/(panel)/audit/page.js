@@ -9,25 +9,26 @@ import AuditLogsViewer from './AuditLogsViewer.jsx';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminAuditLogsPage({ searchParams }) {
+  const query = await searchParams;
   const session = await requireAdminSession({
     allowedRoles: AUDIT_VIEW_ROLES,
   });
 
   const initialData = await listAuditLogsForSession(session, {
-    from: typeof searchParams?.from === 'string' ? searchParams.from : '',
-    to: typeof searchParams?.to === 'string' ? searchParams.to : '',
+    from: typeof query?.from === 'string' ? query.from : '',
+    to: typeof query?.to === 'string' ? query.to : '',
     institutionId:
-      typeof searchParams?.institution_id === 'string'
-        ? searchParams.institution_id
+      typeof query?.institution_id === 'string'
+        ? query.institution_id
         : '',
     actorUserId:
-      typeof searchParams?.actor_user_id === 'string'
-        ? searchParams.actor_user_id
+      typeof query?.actor_user_id === 'string'
+        ? query.actor_user_id
         : '',
-    action: typeof searchParams?.action === 'string' ? searchParams.action : '',
+    action: typeof query?.action === 'string' ? query.action : '',
     entityType:
-      typeof searchParams?.entity_type === 'string' ? searchParams.entity_type : '',
-    cursor: typeof searchParams?.cursor === 'string' ? searchParams.cursor : '',
+      typeof query?.entity_type === 'string' ? query.entity_type : '',
+    cursor: typeof query?.cursor === 'string' ? query.cursor : '',
   });
 
   if (!initialData.allowed) {

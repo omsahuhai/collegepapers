@@ -9,12 +9,13 @@ import AnalyticsConsole from './AnalyticsConsole.jsx';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminAnalyticsPage({ searchParams }) {
+  const query = await searchParams;
   const session = await requireAdminSession({
     allowedRoles: AI_READ_ROLES,
   });
 
   const selectedGroupId =
-    typeof searchParams?.group === 'string' ? searchParams.group : null;
+    typeof query?.group === 'string' ? query.group : null;
 
   const consoleData = await getAnalyticsConsoleForSession(session, {
     selectedGroupId,

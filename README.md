@@ -108,7 +108,7 @@ By integrating Gemini 3.5 Flash Lite directly at the component level, the system
 
 # 🛠 Tech Stack
 
-- **Frontend & Framework:** Next.js 14 (App Router, Server Components, SSG)
+- **Frontend & Framework:** Next.js 16 (App Router, Server Components, SSG) on the V2 branch.
 - **UI & Styling:** CSS Modules (Solarized Light/Dark Palette, Glassmorphic Design System)
 - **AI Core:** Google Gemini 3.5 Flash Lite (`@google/genai`)
 - **Document Parsing:** `pdf-parse` (Node.js PDF text extraction)

@@ -10,14 +10,15 @@ import AiManagementWorkspace from './AiManagementWorkspace.jsx';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminAiManagementPage({ searchParams }) {
+  const query = await searchParams;
   const session = await requireAdminSession({
     allowedRoles: AI_READ_ROLES,
   });
 
   const selectedGroupId =
-    typeof searchParams?.group === 'string' ? searchParams.group : null;
+    typeof query?.group === 'string' ? query.group : null;
   const initialTab =
-    searchParams?.tab === 'analytics' || selectedGroupId ? 'analytics' : 'pipeline';
+    query?.tab === 'analytics' || selectedGroupId ? 'analytics' : 'pipeline';
 
   const [pipelineData, analyticsData] = await Promise.all([
     getAiPipelineDashboardForSession(session),

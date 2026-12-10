@@ -6,9 +6,10 @@ import LoginForm from './LoginForm';
 
 export const dynamic = 'force-dynamic';
 
-export default function AdminLoginPage({ searchParams }) {
-  const nextPath = sanitizeAdminRedirectPath(searchParams?.next);
-  const errorCode = searchParams?.error;
+export default async function AdminLoginPage({ searchParams }) {
+  const query = await searchParams;
+  const nextPath = sanitizeAdminRedirectPath(query?.next);
+  const errorCode = query?.error;
   const initialError =
     errorCode === 'not_authorized'
       ? 'Not authorized. Your account is not listed in admin_roles.'

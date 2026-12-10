@@ -5,6 +5,7 @@ import { listInstitutions } from '../lib/data/catalogue.js';
 import styles from '../styles/components/cards.module.css';
 
 export const revalidate = 60;
+export const fetchCache = 'default-cache';
 
 export default async function HomePage() {
   const { data: institutions, error } = await listInstitutions();

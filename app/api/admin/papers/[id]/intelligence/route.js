@@ -19,7 +19,7 @@ export async function GET(request, { params }) {
     });
     if (auth.error) return auth.error;
 
-    const result = await getPaperIntelligenceDetailForSession(auth, params?.id);
+    const result = await getPaperIntelligenceDetailForSession(auth, (await params)?.id);
     if (!result.allowed) {
       return NextResponse.json(
         { error: result.error },

@@ -18,8 +18,9 @@ export default async function AdminEditPage({ params }) {
     allowedRoles: PAPER_MANAGEMENT_ROLES,
   });
 
-  const segments = Array.isArray(params?.path)
-    ? params.path.map((s) => decodeURIComponent(s))
+  const resolvedParams = await params;
+  const segments = Array.isArray(resolvedParams?.path)
+    ? resolvedParams.path.map((s) => decodeURIComponent(s))
     : [];
 
   const [instData, curriculumData] = await Promise.all([
