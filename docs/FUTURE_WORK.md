@@ -147,6 +147,8 @@
 
 ## 6. Infrastructure & Ops
 
+- **V1 data reconciliation (SEP-02).** Resolve seven V1 paper paths with no matching object and confirm whether the V1 and V2 CIA I Cyber Security PDFs are distinct versions. The archive application restore, three PDF checks and seven institutional bucket object checks passed locally. See the [rehearsal report](runbooks/v1-migration-rehearsal-report.md).
+
 - **SEP-01 production/development release gate**
   - The V1 Git tag is verified on GitHub and the local bundle has been restored intact. The current backlog is the founder-run V1 database/Auth, Storage byte and configuration backup; a tested recovery and delta rehearsal; supported dependency updates; resolution of V2 migration-ledger differences and the missing security migration; and an authenticated V2 performance, role and student-path verification. The [cutover runbook](runbooks/production-development-cutover.md) records the observed state and approvals.
   - Verify current account entitlements and validate a topology with separate database projects and secret scopes. The legacy production project's access and capacity remain unverified. The Vercel project's observed protection excludes custom domains, so the authenticated generated Preview cannot prove protection for `dev.collegepapers.site`.
