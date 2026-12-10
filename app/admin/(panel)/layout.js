@@ -7,9 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminPanelLayout({ children }) {
   const session = await requireAdminSession();
-  const environmentBadge = resolveAdminEnvironmentBadge(
-    process.env.NEXT_PUBLIC_SUPABASE_URL
-  );
+  const environmentBadge = resolveAdminEnvironmentBadge();
 
   return (
     <AdminShell

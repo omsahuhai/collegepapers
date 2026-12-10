@@ -1,5 +1,14 @@
 # CollegePapers — Session Handover Guide
 
+> **V2 production binding:** Production deployments use
+> `NEXT_PUBLIC_V2_SUPABASE_URL`, `NEXT_PUBLIC_V2_SUPABASE_PUBLISHABLE_KEY`,
+> and the server-only `V2_SUPABASE_SECRET_KEY`. The production selector is
+> `VERCEL_ENV=production` or `NEXT_PUBLIC_COLLEGEPAPERS_ENV=production`.
+> Missing V2 values fail closed rather than falling
+> back to other project credentials. Preview and local environments retain the
+> existing Supabase variable names. Production worker authorization uses
+> `V2_AI_WORKER_SECRET`; leave it unset while worker execution is paused.
+
 > **Purpose:** Single authoritative handover reference for a fresh coding-agent or founder session picking up on branch `architecture/database-v2`.
 > **Canonical Rules & Templates:** `.agents/Standard Preamble.md` and `.agents/Standard Report.md`.
 

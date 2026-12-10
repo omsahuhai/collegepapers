@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
+import { getPublicSupabaseConfig } from '../../../../../lib/supabase-public-config.js';
 import { supabase } from '../../../../../lib/supabase.js';
 import { writeAdminAuditLog } from '../../../../../lib/admin/audit.js';
 import {
@@ -42,10 +43,7 @@ const ChangePasswordSchema = z
   });
 
 function createEphemeralAuthClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey =
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const { url, anonKey } = getPublicSupabaseConfig();
   return createClient(url, anonKey, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: {

@@ -82,6 +82,7 @@ A running, append-only log of tasks completed across the project.
 | SEP-01 | Phase 12 | Publish and restore-check V1 Git tag, audit existing hosting and V2 staging, and prepare server-side feature flags and the gated [cutover runbook](runbooks/production-development-cutover.md) | L2 | partial | 2026-12-09 |
 | SEP-02 | Phase 12 | Restore eight V1 application tables locally, verify three PDFs and seven institutional bucket objects, and pass seven isolated migration checks | L2 | partial | 2026-12-10 |
 | SEP-03 | V2 security | Back up V2 staging, apply and verify browser grant, consent and feature flag hardening, and verify paper integrity | L3 | pass | 2026-12-10 |
+| SEP-04 | V2 release | Add isolated V2 production credential bindings and preserve the worker pause; hosted release checks pending | L2 | partial | 2026-12-10 |
 
 ---
 

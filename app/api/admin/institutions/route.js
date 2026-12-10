@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getPublicSupabaseUrl } from '../../../../lib/supabase-public-config.js';
 import { supabase } from '../../../../lib/supabase.js';
 import { writeAdminAuditLog } from '../../../../lib/admin/audit.js';
 import { requireApiAdminSession } from '../../../../lib/admin/session.js';
@@ -135,7 +136,7 @@ export async function POST(request) {
 
     const logoUrlCheck = validateInstitutionLogoUrlInput(
       logo_url,
-      process.env.NEXT_PUBLIC_SUPABASE_URL || ''
+      getPublicSupabaseUrl() || ''
     );
     if (!logoUrlCheck.ok) {
       return NextResponse.json({ error: logoUrlCheck.error }, { status: 400 });
@@ -265,7 +266,7 @@ export async function PATCH(request) {
     if (updates.logo_url !== undefined) {
       const logoUrlCheck = validateInstitutionLogoUrlInput(
         updates.logo_url,
-        process.env.NEXT_PUBLIC_SUPABASE_URL || ''
+        getPublicSupabaseUrl() || ''
       );
       if (!logoUrlCheck.ok) {
         return NextResponse.json({ error: logoUrlCheck.error }, { status: 400 });

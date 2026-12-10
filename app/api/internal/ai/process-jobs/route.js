@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase.js';
+import { isProductionEnvironment } from '@/lib/supabase-public-config.js';
 import { PAPERS_STORAGE_BUCKET } from '@/lib/papers-storage.js';
 import { analyzePaper, truncateErrorMessage, MAX_AI_PDF_BYTES } from '@/lib/ai/extractor.js';
 import { downloadBounded } from '@/lib/bounded-storage-download.js';
@@ -13,7 +14,9 @@ export const runtime = 'nodejs';
 export const maxDuration = 300;
 
 function verifyWorkerSecret(request) {
-  const configuredSecret = process.env.AI_WORKER_SECRET;
+  const configuredSecret = isProductionEnvironment()
+    ? process.env.V2_AI_WORKER_SECRET
+    : process.env.AI_WORKER_SECRET;
   if (!configuredSecret || !configuredSecret.trim()) {
     return { ok: false, status: 503, error: 'AI worker secret is not configured.' };
   }

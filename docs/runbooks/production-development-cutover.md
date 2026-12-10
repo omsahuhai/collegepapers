@@ -1,6 +1,21 @@
 # CollegePapers production and development cutover
 
-**Current founder decision, 2026-12-10.** Secure the existing V2 branch and database using V2’s own records. Retain V1 and its verified backup for rollback. V1 data is excluded from V2. The V1 migration rehearsal below is historical evidence. Production traffic and deployments remain behind the separate founder approval gate.
+**Founder direction, 2026-12-10.** Release the existing V2 project and its
+current real records. The earlier legacy import and backup steps are out of
+scope. Verify the V2 backup, staged candidate, data integrity, isolation and
+production release gates before changing public traffic.
+
+Vercel Production must set `NEXT_PUBLIC_COLLEGEPAPERS_ENV=production` at build
+and runtime (or expose `VERCEL_ENV=production`) and
+set `NEXT_PUBLIC_V2_SUPABASE_URL`, `NEXT_PUBLIC_V2_SUPABASE_PUBLISHABLE_KEY`
+and server-only `V2_SUPABASE_SECRET_KEY` to matching V2 project values. These
+names are required in Production, with no fallback to the other integration.
+Preview and local development retain their existing variable names. Production
+worker authorization uses `V2_AI_WORKER_SECRET` exclusively. Leave it unset
+while the worker remains paused. Set `AI_PROCESSING_ENABLED=false` and verify
+the production build and worker behavior before promotion.
+
+**Earlier checkpoint, 2026-12-10.** Secure the existing V2 branch and database using V2’s own records. The founder subsequently authorized the V2 production release under the direction above. The historical audit below is retained for context.
 
 The two pending security and feature flag migrations are applied and verified on the V2 staging project. See [SEP-03 verification](v2-security-verification-report.md) for the hosted ledger aliases and evidence. The original audit below records the earlier state.
 
