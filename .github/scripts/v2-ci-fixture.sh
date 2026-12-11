@@ -92,6 +92,13 @@ source = source.replace(anchor, anchor + '\n' + student_checks)
 old = "assert.equal(unpubJson.ai_job_cancellation?.cancelled_count, 1);"
 assert old in source
 source = source.replace(old, "assert.equal(unpubJson.ai_job_cancellation?.cancelled_count, 0);")
+old = "spawn('npm', ['run', 'start', '--', '-p', String(PORT)], {"
+new = "spawn(process.execPath, ['./node_modules/next/dist/bin/next', 'start', '-p', String(PORT)], {"
+assert old in source
+source = source.replace(old, new)
+old = "run().catch((err) => {"
+assert old in source
+source = source.replace(old, "run().then(() => process.exit(0)).catch((err) => {")
 test.write_text(source)
 PY
 
