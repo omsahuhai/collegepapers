@@ -22,7 +22,11 @@ rm -rf supabase/migrations
 supabase init --force
 mkdir -p supabase/migrations
 cp /tmp/cp-v2-fixture-migrations/*.sql supabase/migrations/
-supabase start --exclude studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor
+if ! supabase start --exclude studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor >"$fixture_root/fixture-bootstrap.log" 2>&1; then
+  grep -E 'Applying migration|ERROR|failed|permission denied' "$fixture_root/fixture-bootstrap.log" | tail -30
+  exit 1
+fi
+grep 'Applying migration' "$fixture_root/fixture-bootstrap.log"
 
 # The CLI reports only disposable local keys in this environment. Never echo.
 eval "$(supabase status -o env)"
@@ -40,9 +44,9 @@ export AI_PROCESSING_ENABLED=false
 export NEXT_TELEMETRY_DISABLED=1
 
 # Pin the database URL independently before any SQL, and create only the
-# private test bucket. Disable all scheduler jobs in the disposable instance.
+# private test bucket. No Vault worker URL or credentials are seeded.
 test "$DB_URL" = "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
-psql "$DB_URL" -v ON_ERROR_STOP=1 -c "insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types) values ('papers','papers',false,52428800,ARRAY['application/pdf']) on conflict (id) do nothing; update cron.job set active=false;"
+psql "$DB_URL" -v ON_ERROR_STOP=1 -c "insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types) values ('papers','papers',false,52428800,ARRAY['application/pdf']) on conflict (id) do nothing;"
 
 # Existing scripts only allow the hosted staging ref. In this temporary copy
 # replace that resolver with one that accepts the exact local fixture only and
@@ -64,6 +68,27 @@ old = "assert.equal(singleSchemeRes.aiJob?.enqueued, true, 'Published paper shou
 new = "assert.equal(singleSchemeRes.aiJob?.enqueued, false); assert.equal(singleSchemeRes.aiJob?.paused, true);"
 assert old in source
 source = source.replace(old, new)
+anchor = "assert.equal(singleSchemeRes.aiJob?.enqueued, false); assert.equal(singleSchemeRes.aiJob?.paused, true);"
+student_checks = """
+    const paperId = singleSchemeRes.paper.id;
+    const downloadQuery = new URLSearchParams({id: paperId, institution: instA.id, category: 'regular'});
+    const download = await fetch(`${BASE_URL}/api/download?${downloadQuery}`, {redirect: 'manual'});
+    assert.equal(download.status, 302, 'Eligible student receives signed download');
+    const signed = new URL(download.headers.get('location'));
+    assert.equal(signed.hostname, '127.0.0.1', 'Fixture downloads stay on localhost');
+    const pdf = await fetch(signed);
+    assert.equal(pdf.status, 200);
+    assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
+    downloadQuery.set('category', 'private');
+    assert.equal((await fetch(`${BASE_URL}/api/download?${downloadQuery}`, {redirect: 'manual'})).status, 404);
+    const resolved = await fetch(`${BASE_URL}/api/papers/by-id?id=${paperId}&student_category=regular`);
+    assert.equal(resolved.status, 200, 'Saved-paper resolver finds the eligible paper');
+    assert.equal((await resolved.json()).paper.id, paperId);
+    assert.equal((await fetch(`${BASE_URL}/api/papers/by-id?id=${paperId}&student_category=private`)).status, 404);
+    console.log('  ✓ Student download, PDF bytes, eligibility denial and bookmark resolver verified.');
+"""
+assert anchor in source
+source = source.replace(anchor, anchor + '\n' + student_checks)
 old = "assert.equal(unpubJson.ai_job_cancellation?.cancelled_count, 1);"
 assert old in source
 source = source.replace(old, "assert.equal(unpubJson.ai_job_cancellation?.cancelled_count, 0);")
