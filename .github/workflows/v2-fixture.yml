@@ -1,0 +1,23 @@
+name: V2 isolated fixture gate
+on:
+  push:
+    branches: [codex/v2-fixture-check]
+permissions:
+  contents: read
+jobs:
+  v2-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Run isolated V2 Supabase integration fixture
+        run: bash .github/scripts/v2-ci-fixture.sh
