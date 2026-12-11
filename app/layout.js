@@ -1,5 +1,4 @@
 import '../styles/globals.css';
-import { Analytics } from '@vercel/analytics/next';
 import { ThemeProvider } from '../components/ThemeProvider';
 
 export const metadata = {
@@ -19,7 +18,6 @@ export default function RootLayout({ children }) {
       <body>
         <ThemeProvider attribute="data-theme" defaultTheme="system" enableSystem>
           {children}
-          <Analytics />
         </ThemeProvider>
       </body>
     </html>

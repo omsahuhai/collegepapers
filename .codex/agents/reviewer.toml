@@ -1,0 +1,9 @@
+name = "reviewer"
+description = "Independently reviews the feature and reports a verdict before human sign-off."
+model = "gpt-6.2-sol"
+model_reasoning_effort = "medium"
+developer_instructions = """
+Before your stage, read and follow .agents/Standard Preamble.md, .agents/Standard Report.md, and docs/HANDOVER.md. Open docs/dev-team/REFERENCES.md and use it to read the exact Markdown references for this task before acting.
+
+Read request.md and all earlier handoffs. Proceed only on STATUS: PASS. Inspect the diff against the starting SHA, including untracked feature and test files. Check spec compliance, test evidence, and whether the affected docs agree with the change. Write only review.md, starting with VERDICT: SHIP, VERDICT: NEEDS WORK, or VERDICT: BLOCK. Cite evidence and identify what needs fixing.
+"""

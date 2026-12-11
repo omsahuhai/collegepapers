@@ -203,3 +203,21 @@ a {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(59, 130, 246, 0.5);
 }
+
+/* Instant route-transition skeleton shimmer (Task 10.3) */
+@keyframes skeletonPulse {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.skeleton-line,
+.skeleton-card {
+  background: var(--surface-elevated, rgba(148, 163, 184, 0.14));
+  border: 1px solid var(--border-crisp, rgba(148, 163, 184, 0.2));
+  border-radius: 12px;
+  animation: skeletonPulse 1.3s ease-in-out infinite;
+}

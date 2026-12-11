@@ -8,6 +8,7 @@ import PapersFilterBar from '../PapersFilterBar';
 import BackButton from '../BackButton';
 import BreadcrumbNav from '../BreadcrumbNav';
 import { getBreadcrumbSteps, getBackUrl } from '../../lib/navigation';
+import { resolvePaperArchiveViewState } from '../../lib/paper-archive-state';
 
 // filtering is client side so nextjs builds this statically without server side searchParams
 export default function PaperArchive({ 
@@ -16,40 +17,50 @@ export default function PaperArchive({
   collegeRecord, 
   courseRecord, 
   selectedSemester, 
+  semesterNumber = null,
   selectedSubject, 
   allPapers = [], 
-  examTypes, 
-  years
+  examTypes = [], 
+  years = [],
+  activeCategory = 'regular',
+  aiEnabled = false,
 }) {
   const searchParams = useSearchParams();
   const filterType = searchParams?.get('type');
   const filterYear = searchParams?.get('year');
-  const showPapers = filterType && filterYear;
+  const currentCategory = searchParams?.get('category') || activeCategory;
+  const viewState = resolvePaperArchiveViewState({
+    allPapers,
+    category: currentCategory,
+    filterType,
+    filterYear,
+  });
+  const showPapers = viewState.mode === 'results';
 
   const filteredPapers = useMemo(() => {
     if (!showPapers) return [];
     
     let filtered = [...allPapers];
-    const extractYear = (session) => session?.match(/\d{4}/)?.[0] || 'Unknown';
+    const extractYear = (p) => String(p.examination_year || p.examination_session?.match(/\d{4}/)?.[0] || 'Unknown');
 
     if (filterType && filterType !== 'all') {
       filtered = filtered.filter(p => p.exam_type === filterType);
     }
     if (filterYear && filterYear !== 'all') {
-      filtered = filtered.filter(p => extractYear(p.examination_session) === filterYear);
+      filtered = filtered.filter(p => extractYear(p) === filterYear);
     }
     
     return filtered.sort((a, b) => {
-      const yearA = extractYear(a.examination_session);
-      const yearB = extractYear(b.examination_session);
+      const yearA = extractYear(a);
+      const yearB = extractYear(b);
       if (yearA !== yearB) return yearB.localeCompare(yearA);
       if (a.exam_type !== b.exam_type) return (a.exam_type || '').localeCompare(b.exam_type || '');
       return 0;
     });
   }, [allPapers, filterType, filterYear, showPapers]);
 
-  const steps = getBreadcrumbSteps({ university, uniRecord, collegeRecord, courseRecord, selectedSemester, selectedSubject });
-  const backUrl = getBackUrl({ university, collegeRecord, courseRecord, selectedSemester, selectedSubject });
+  const steps = getBreadcrumbSteps({ university, uniRecord, collegeRecord, courseRecord, selectedSemester, semesterNumber, selectedSubject });
+  const backUrl = getBackUrl({ university, uniRecord, collegeRecord, courseRecord, selectedSemester, semesterNumber, selectedSubject });
 
   return (
     <main className="container animate-fade-in">
@@ -73,21 +84,51 @@ export default function PaperArchive({
           Please select both Exam Type and PYQ Year from the dropdowns below, then click &quot;See Papers&quot; to search and view the archives.
         </p>
 
-        {allPapers && allPapers.length > 0 ? (
-          <PapersFilterBar examTypes={examTypes} years={years} />
-        ) : (
-          <div style={{ textAlign: 'center', padding: '2.5rem 1.5rem', background: 'var(--surface-elevated)', borderRadius: '16px', border: '1.5px dashed var(--border-crisp)', marginBottom: '1.5rem', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.03)' }}>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', fontWeight: 600 }}>
-              No question papers uploaded for this subject yet.
+        <PapersFilterBar examTypes={examTypes} years={years} />
+
+        {viewState.mode === 'empty_category' ? (
+          <div
+            role="status"
+            style={{
+              textAlign: 'center',
+              padding: '3rem 1.5rem',
+              background: 'var(--surface-elevated)',
+              borderRadius: '16px',
+              border: '1.5px dashed var(--border-crisp)',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.03)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '0.6rem',
+            }}
+          >
+            <div style={{
+              width: '44px',
+              height: '44px',
+              borderRadius: '12px',
+              background: 'rgba(42, 161, 152, 0.12)',
+              color: 'var(--accent-cyan)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: '0.2rem',
+            }}>
+              <svg width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.1" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <p style={{ color: 'var(--text-primary)', fontSize: '0.98rem', fontWeight: 700 }}>
+              {viewState.title}
+            </p>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', maxWidth: '46ch', lineHeight: 1.5 }}>
+              {viewState.description}
             </p>
           </div>
-        )}
-
-        {showPapers ? (
+        ) : showPapers ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
             {filteredPapers && filteredPapers.length > 0 ? (
               filteredPapers.map((paper) => (
-                <PaperRow key={paper.id} paper={paper} />
+                <PaperRow key={paper.id} paper={paper} aiEnabled={aiEnabled} />
               ))
             ) : (
               <div style={{ textAlign: 'center', padding: '3rem 1.5rem', background: 'var(--surface-elevated)', borderRadius: '16px', border: '1.5px dashed var(--border-crisp)', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.03)' }}>
@@ -97,7 +138,7 @@ export default function PaperArchive({
               </div>
             )}
           </div>
-        ) : allPapers && allPapers.length > 0 ? (
+        ) : (
           <div style={{ 
             textAlign: 'center', 
             padding: '3.5rem 1.5rem', 
@@ -126,13 +167,13 @@ export default function PaperArchive({
               </svg>
             </div>
             <p style={{ color: 'var(--text-primary)', fontSize: '0.96rem', fontWeight: 600 }}>
-              Use the filters above to display question papers
+              {viewState.title}
             </p>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-              Select both Exam Type and PYQ Year, then click &quot;See Papers&quot;
+              {viewState.description}
             </p>
           </div>
-        ) : null}
+        )}
       </div>
     </main>
   );

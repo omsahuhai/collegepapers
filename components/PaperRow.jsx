@@ -5,12 +5,12 @@ import styles from '../styles/components/paper.module.css';
 import { useBookmarks } from '../hooks/useBookmarks';
 import ExamIntelligenceModal from './ExamIntelligenceModal';
 
-export default function PaperRow({ paper }) {
+export default function PaperRow({ paper, aiEnabled = false }) {
   const { isSaved, toggleSave } = useBookmarks();
   const [showShareToast, setShowShareToast] = useState(false);
   const [showIntelligence, setShowIntelligence] = useState(false);
 
-  const downloadUrl = `/api/download?id=${paper.id}`;
+  const downloadUrl = paper.download_url || `/api/download?id=${paper.id}&institution=${paper.institution_id}&category=${paper.student_category || 'regular'}`;
   const saved = isSaved(paper.id);
 
   const handleToggleSave = () => {
@@ -76,18 +76,22 @@ export default function PaperRow({ paper }) {
             </svg>
           </button>
 
-          <button
+          {aiEnabled && <button
             type="button"
             className={styles.iconBtn}
             onClick={() => setShowIntelligence(true)}
             title="AI Exam Intelligence"
             aria-label="AI Exam Intelligence"
-            style={{ color: 'var(--accent-cyan)' }}
+            style={{
+              color: 'var(--accent-cyan)',
+              fontWeight: 800,
+              fontSize: '0.85rem',
+              fontFamily: 'var(--font-display)',
+              letterSpacing: '0.03em',
+            }}
           >
-            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
-          </button>
+            AI
+          </button>}
 
           <button
             type="button"

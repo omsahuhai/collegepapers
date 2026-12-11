@@ -51,8 +51,12 @@ export default function PassTomorrowModal({ paper, onClose }) {
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [strategy, setStrategy] = useState(null);
+  const [notReadyMessage, setNotReadyMessage] = useState(null);
   const [error, setError] = useState(null);
   const [loadingText, setLoadingText] = useState('');
+
+  const institutionId = paper?.institution_id || '';
+  const category = String(paper?.student_category || paper?._category || 'regular').toLowerCase();
   
   // User Inputs
   const [examDate, setExamDate] = useState('');
@@ -82,6 +86,8 @@ export default function PassTomorrowModal({ paper, onClose }) {
 
   const generateStrategy = async () => {
     setLoading(true);
+    setError(null);
+    setNotReadyMessage(null);
     setStep(99); // Move past inputs
     try {
       const res = await fetch('/api/ai/pass-strategy', {
@@ -89,6 +95,8 @@ export default function PassTomorrowModal({ paper, onClose }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           paper_id: paper.id,
+          institution: institutionId,
+          category,
           exam: examDate,
           studyHours: parseFloat(studyHours),
           completed: parseFloat(completedSyllabus),
@@ -97,10 +105,15 @@ export default function PassTomorrowModal({ paper, onClose }) {
       });
       if (!res.ok) {
          const errData = await res.json().catch(() => ({}));
-         throw new Error(errData.error || 'Failed to generate strategy');
+         throw new Error(errData.error || 'Failed to load study strategy');
       }
       const data = await res.json();
-      setStrategy(data.strategy);
+      if (data.ready === false) {
+        setNotReadyMessage(data.message || 'Pre-computed AI analysis is not ready for this paper yet.');
+        setStrategy(null);
+      } else {
+        setStrategy(data.strategy);
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -199,16 +212,24 @@ export default function PassTomorrowModal({ paper, onClose }) {
             </div>
           )}
 
+          {notReadyMessage && !loading && (
+            <div style={{ textAlign: 'center', animation: 'fadeUp 0.3s', color: 'var(--text-secondary)', maxWidth: '460px' }}>
+              <h3 style={{ color: 'var(--text-primary)', marginBottom: '0.75rem' }}>Study plan not ready yet</h3>
+              <p style={{ margin: 0 }}>{notReadyMessage}</p>
+              <button onClick={onClose} style={{ marginTop: '1.5rem', padding: '0.75rem 1.5rem', background: 'var(--surface-elevated)', border: '1px solid var(--border-crisp)', color: 'var(--text-primary)', borderRadius: '8px', cursor: 'pointer', fontWeight: 600 }}>Close</button>
+            </div>
+          )}
+
           {strategy && !loading && (
             <div style={{ width: '100%', animation: 'fadeUp 0.5s ease-out' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', marginBottom: '2.5rem', flexWrap: 'wrap' }}>
                 <div style={{ flex: 1, background: 'var(--surface-elevated)', padding: '1.5rem', borderRadius: '16px', textAlign: 'center', border: '1px solid var(--border-crisp)' }}>
-                  <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 600 }}>Pass Confidence</p>
-                  <h2 style={{ margin: '0.5rem 0 0 0', color: 'var(--accent-cyan)', fontSize: '3rem', fontWeight: 800 }}>{strategy.confidence}%</h2>
+                  <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 600 }}>Topics Analyzed</p>
+                  <h2 style={{ margin: '0.5rem 0 0 0', color: 'var(--accent-cyan)', fontSize: '3rem', fontWeight: 800 }}>{strategy.topicsAnalyzedCount ?? 0}</h2>
                 </div>
                 <div style={{ flex: 1, background: 'var(--surface-elevated)', padding: '1.5rem', borderRadius: '16px', textAlign: 'center', border: '1px solid var(--border-crisp)' }}>
-                  <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 600 }}>Expected Marks</p>
-                  <h2 style={{ margin: '0.5rem 0 0 0', color: 'var(--text-primary)', fontSize: '3rem', fontWeight: 800 }}>{strategy.expectedMarks?.minimum}-{strategy.expectedMarks?.maximum}</h2>
+                  <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 600 }}>Historical Papers</p>
+                  <h2 style={{ margin: '0.5rem 0 0 0', color: 'var(--text-primary)', fontSize: '3rem', fontWeight: 800 }}>{strategy.historicalPapersCount ?? 1}</h2>
                 </div>
               </div>
 
@@ -225,10 +246,10 @@ export default function PassTomorrowModal({ paper, onClose }) {
                 </div>
                 
                 <div>
-                  <h4 style={{ color: 'var(--accent-orange)', fontSize: '1rem', marginBottom: '1rem', borderBottom: '1px solid var(--border-crisp)', paddingBottom: '0.5rem', letterSpacing: '0.05em' }}>SKIP FOR NOW</h4>
+                  <h4 style={{ color: 'var(--accent-orange)', fontSize: '1rem', marginBottom: '1rem', borderBottom: '1px solid var(--border-crisp)', paddingBottom: '0.5rem', letterSpacing: '0.05em' }}>LOWER PRIORITY</h4>
                   <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                    {strategy.skipTopics?.map((topic, i) => (
-                      <li key={i} style={{ background: 'var(--surface-elevated)', color: 'var(--text-secondary)', padding: '0.85rem 1rem', borderRadius: '10px', fontSize: '0.95rem', textDecoration: 'line-through' }}>
+                    {strategy.postponeTopics?.map((topic, i) => (
+                      <li key={i} style={{ background: 'var(--surface-elevated)', color: 'var(--text-secondary)', padding: '0.85rem 1rem', borderRadius: '10px', fontSize: '0.95rem' }}>
                          {topic}
                       </li>
                     ))}
@@ -237,9 +258,9 @@ export default function PassTomorrowModal({ paper, onClose }) {
               </div>
 
               <div style={{ marginBottom: '2.5rem' }}>
-                <h4 style={{ color: 'var(--accent-amber)', fontSize: '1rem', marginBottom: '1rem', borderBottom: '1px solid var(--border-crisp)', paddingBottom: '0.5rem', letterSpacing: '0.05em' }}>HIGH-YIELD MEMORIZATION</h4>
+                <h4 style={{ color: 'var(--accent-amber)', fontSize: '1rem', marginBottom: '1rem', borderBottom: '1px solid var(--border-crisp)', paddingBottom: '0.5rem', letterSpacing: '0.05em' }}>RECURRING &amp; HIGH-WEIGHT QUESTIONS</h4>
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                  {strategy.memorizeQuestions?.map((q, i) => (
+                  {strategy.repeatedQuestions?.map((q, i) => (
                     <li key={i} style={{ background: 'var(--surface-elevated)', color: 'var(--text-primary)', padding: '1.25rem', borderRadius: '12px', fontSize: '0.95rem', borderLeft: '4px solid var(--accent-amber)', lineHeight: 1.5 }}>
                       ⭐ <span style={{ marginLeft: '0.5rem' }}>{q}</span>
                     </li>
@@ -268,8 +289,8 @@ export default function PassTomorrowModal({ paper, onClose }) {
                 </ul>
               </div>
               
-              <div style={{ padding: '1.75rem', background: 'var(--border-highlight)', borderRadius: '16px', textAlign: 'center', marginTop: '3rem', border: '1px solid rgba(42, 161, 152, 0.3)' }}>
-                <p style={{ margin: 0, color: 'var(--text-primary)', fontStyle: 'italic', fontWeight: 500, fontSize: '1.1rem' }}>&quot;{strategy.motivation}&quot;</p>
+              <div style={{ padding: '1.25rem 1.5rem', background: 'var(--border-highlight)', borderRadius: '16px', textAlign: 'center', marginTop: '2rem', border: '1px solid rgba(42, 161, 152, 0.3)' }}>
+                <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.5 }}>{strategy.evidenceNote}</p>
               </div>
             </div>
           )}

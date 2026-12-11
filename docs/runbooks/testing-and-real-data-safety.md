@@ -1,0 +1,135 @@
+# Testing & Real-Data Staging Safety Runbook
+
+**SEP-03 local compatibility update:** The checked-in runtime uses Next.js
+16.5.1 and React 19.3.1. Next.js requires Node.js 20.9 or later. Run
+`npm run lint` through ESLint 9 with `eslint.config.mjs`. The
+`react-hooks/set-state-in-effect` rule is disabled only for six existing
+components whose effects synchronize UI state, and
+`react-hooks/immutability` is disabled only for the retrying bookmark
+loader. These scoped exceptions preserve existing behavior during the
+framework upgrade. Offline tests do not establish hosted compatibility.
+ESLint 9.39.5 is no longer supported upstream. A local ESLint 10.16.0 trial
+passed lint but produced incompatible peer declarations from
+`eslint-plugin-import`, `eslint-plugin-jsx-a11y`, and `eslint-plugin-react`.
+Reassess the lint-tool upgrade when those dependencies support it.
+
+**SEP-01:** Feature flag integration checks must cover browser-role denial,
+fresh super-admin authorization, concurrent role changes, atomic audit writes,
+failure-closed student routes, and the existing AI pause. Exercise SQL with
+synthetic data in a disposable isolated environment before any hosted
+migration. SEP-03 applied and verified the flags in V2 staging. Hosted
+application and multi-session behavior still need integration verification.
+Verify legacy bookmarks remain retryable after a disabled flag, transport
+failure, unreadable settings, or transient database error. Exercise concurrent
+localStorage changes during migration, and confirm a typed unavailable-paper
+404 or an invalid legacy ID can be marked permanently unavailable.
+
+> **Purpose:** Canonical operator guide for running unit, integration, and synthetic-volume tests safely against `collegepapers-dev` (`inwwoxirmmmhtjpdeflm`) now that dev holds real pilot staging data.
+> **Verified Against:** `.agents/Standard Preamble.md`, `.agents/Standard Report.md`, `package.json`, `scripts/assert-dev-env.mjs`, `scripts/check-dev-cleanliness.mjs`, `scripts/lib/real-data-guards.mjs`, `scripts/lib/safe-test-cleanup.mjs`, `scripts/seed-synthetic-volume.mjs`, and `scripts/test-*.mjs`.
+
+---
+
+## 1. Staging Rules & Mandatory Preflight
+
+Dev Supabase (`inwwoxirmmmhtjpdeflm`) holds real pilot data (`PRSU`, `SAGEMMC`, `BCA`, published paper `38a5eb70-64ce-4095-b1d8-86018d24e210`, Storage object). Treat dev as a **staging database**:
+
+1. **Always verify target environment first:**
+   ```bash
+   npm run check:env
+   ```
+   Confirms `NEXT_PUBLIC_SUPABASE_URL` resolves to `inwwoxirmmmhtjpdeflm` and aborts on `osdqszlyyhetdnlargrn` (production) or any unknown ref (`scripts/assert-dev-env.mjs`).
+2. **Never run global zero-row assertions or blanket deletes:** Never delete `WHERE true`, truncate tables, reset the DB, or clean up non-`TEST_` records.
+3. **Never run integration/worker tests while real AI jobs are in flight:** `assertSafeToRunTests(client)` (`scripts/lib/real-data-guards.mjs#L415-L472`) inspects `paper_processing_jobs` where `status IN ('pending', 'processing')` and **aborts** if any non-`TEST_` job is active, preventing test workers from accidentally consuming or interfering with real pilot jobs.
+4. **Rule #13 — `public.audit_logs` is permanently append-only:**
+   - Triggers `trg_audit_logs_no_update_delete` and `trg_audit_logs_no_truncate` reject all `UPDATE`, `DELETE`, and `TRUNCATE` statements.
+   - `TEST_`-generated rows in `audit_logs` are permanent proof of the append-only audit trail and **must never** be deleted (never disable triggers or alter `session_replication_role`).
+
+---
+
+## 2. Synthetic Data Prefix & Guard Architecture
+
+### Naming Conventions (`scripts/lib/safe-test-cleanup.mjs#L3-L31`)
+Every test fixture must satisfy one of the strict ownership patterns enforced by `isTestNamedRecord()`, `isTestEmail()`, and `isTestStoragePath()`:
+- **Entity names / filenames (`TEST_NAME_REGEX`):** `/^(TEST_|test[_-])/` (e.g. `TEST_Uni_...`, `TEST_paper.pdf`)
+- **Slug codes (`TEST_CODE_REGEX`):** `/^test[-_]/i` (e.g. `test-uni-...`, `test-prog-...`)
+- **Auth emails (`TEST_EMAIL_REGEX`):** `/^(test[_-]|probe_auth_)/i` (default prefixes swept: `test_admin_`, `test_user_`, `probe_auth_`)
+- **Storage paths (`TEST_STORAGE_REGEX`):** `/^(incoming\/test[-_]|question-papers\/test[-_]|test[-_]papers\/)/i` (plus `incoming/` paths owned by verified `TEST_` papers or explicit unfinalized test uploads)
+- **Institution logo paths (`isTestLogoObjectPath`):** `/^test[-_]/i` (matching `<institution.code>/<uuid>.<ext>` in `institution-logos` or `logo_url` owned by verified `TEST_` institutions)
+
+### Runtime Snapshot & Cleanup Helpers
+1. **`scripts/lib/real-data-guards.mjs`:**
+   - `assertSafeToRunTests(client)`: Verifies dev ref `inwwoxirmmmhtjpdeflm` and ensures 0 real (`non-TEST_`) `paper_processing_jobs` are `pending` or `processing`.
+   - `captureRealDataSnapshot(client)` & `assertRealDataUnchanged(client, beforeSnapshot, label)`: Snapshots SHA-256 content hashes (ignoring volatile timestamp columns like `updated_at`, `created_at`, `lease_expires_at`, `last_computed_at`, `computed_at`, `started_at`, `finished_at`, `processed_at`) across **19 tables** (`SNAPSHOT_TABLES`) + **Storage `papers` and `institution-logos` buckets**, partitioned by `partitionRealVsTestDataset()` so only non-`TEST_` rows and objects are compared. Any mutation to real data throws `[REAL-DATA INTEGRITY FAILURE]`.
+   - Note: `SNAPSHOT_TABLES` covers the 19 core catalogue, paper, AI, and comparison tables; Phase 9 analytics/consent/settings tables and `admin_roles`/`profiles`/`bookmarks` are not in `SNAPSHOT_TABLES` (`check-dev-cleanliness.mjs` checks `examination_categories = 2`, `audit_logs` trigger integrity, `institution-logos`, and `TEST_` auth users separately).
+2. **`scripts/lib/safe-test-cleanup.mjs`:**
+   - `cleanupVerifiedTestFixtures(client, options)` resolves candidate `TEST_` records, passes them through `assertSafeDeleteManifest()` (which throws `[SAFE CLEANUP ABORTED]` on any non-`TEST_` target, real `institution-logos` path, or `osdqszlyyhetdnlargrn` URL), and deletes in strict reverse FK order (removing verified `TEST_` `papers` and `institution-logos` objects while leaving `audit_logs` untouched).
+
+---
+
+## 3. Running Tests & Operational Scripts
+
+### 0. One-Command Full Safe Suite (`npm run test:all`)
+Runs the full verified baseline against `collegepapers-dev` (`inwwoxirmmmhtjpdeflm`) and stops loudly on the first failure (`&&` chain; requires `npm run build` up to date):
+1. **Preflight guards:** `npm run check:env` (asserts dev ref `inwwoxirmmmhtjpdeflm`) → `npm run check:clean` (asserts 0 leftover `TEST_` rows/users/objects and `audit_logs` trigger intact).
+2. **Offline unit tests:** `npm run test:unit` (`node --test scripts/*.test.mjs`).
+3. **Safe DB / Next.js E2E scripts (14 suites, in order):**
+   - `node scripts/test-task-5-1.mjs`
+   - `node scripts/test-task-5-1b.mjs`
+   - `node --env-file=.env scripts/test-task-7-3-wiring.mjs`
+   - `node --conditions=react-server --env-file=.env scripts/test-task-8-1.mjs`
+   - `node --conditions=react-server --env-file=.env scripts/test-task-8-2.mjs`
+   - `node --conditions=react-server --env-file=.env scripts/test-task-8-3.mjs`
+   - `node --conditions=react-server --env-file=.env scripts/test-task-8-3b.mjs`
+   - `node --conditions=react-server --env-file=.env scripts/test-task-8-4.mjs`
+   - `node --conditions=react-server --env-file=.env scripts/test-task-8-5.mjs`
+   - `node --env-file=.env scripts/test-task-8-9.mjs`
+   - `node --env-file=.env scripts/test-task-8-10.mjs`
+   - `node --env-file=.env scripts/test-task-9-1.mjs`
+   - `node --env-file=.env scripts/test-task-9-2.mjs`
+   - `node --env-file=.env scripts/test-task-10-2.mjs`
+4. **Post-suite cleanliness guard:** `npm run check:clean`.
+
+### A. Fast Offline Unit Tests (No DB / No Network)
+```bash
+npm run test:unit   # runs node --test scripts/*.test.mjs
+```
+*(Or `npm run test:env` for `assert-dev-env.test.mjs` alone.)*
+
+### B. DB / Next.js Integration Suites (`scripts/test-task-*.mjs`)
+- **Prerequisites:** Valid dev `.env` / `.env.local` targeting `inwwoxirmmmhtjpdeflm`, `npm run build` up to date if the script spawns `next start`, and no active real AI jobs.
+- **Required `--conditions=react-server` flag for `server-only` scripts:**
+  Scripts that directly import Next.js server modules marked `import 'server-only'` (such as `lib/admin/audit.js` in `scripts/test-task-8-1.mjs`, `scripts/test-task-8-2.mjs`, `scripts/test-task-8-6.mjs`) **must** be invoked with:
+  ```bash
+  node --conditions=react-server scripts/test-task-8-2.mjs
+  ```
+  (`scripts/test-task-10-2.mjs` registers its own `server-only` stub via `node:module` `registerHooks` and uses `node --env-file=.env scripts/test-task-10-2.mjs`.)
+- **Post-test cleanliness check:**
+  ```bash
+  npm run check:clean
+  ```
+  Verifies zero leftover `TEST_` fixtures in `SNAPSHOT_TABLES`, `papers` bucket, `institution-logos` bucket, and `auth.users`, confirms `examination_categories = 2`, and actively probes `audit_logs` `DELETE` refusal (`audit_trigger_intact=true`).
+
+- **Institution Logo Feature Suites:**
+  - Unit tests (`scripts/test-institution-logo.test.mjs`, included in `npm run test:unit`): magic-byte format validation, `0`/`51200`/`51201` byte limits, `extractManagedLogoObjectPath`, `validateInstitutionLogoUrlInput`, `computeSquareCropSourceRect`, `buildInstitutionDiffRows`, rollback cleanup, and `institution-logos` guard checks.
+  - Integration suite (`node --env-file=.env scripts/test-institution-logo.mjs`, after `npm run build`): live `POST`/`DELETE /api/admin/institutions/logo` (`401`, `403` RBAC/CSRF, `400` rejections, `51,200`-byte SHA-256 byte-identity, old-logo deletion, institution-delete cleanup, `audit_logs` verification, anon write block).
+
+### C. Volume Seeding & Catalogue Backup / Dry-Run Utilities
+- **Synthetic scale dataset (`Task 10.1`):**
+  ```bash
+  npm run seed:volume -- --seed       # Seeds TEST_VOL_* dataset (25 institutions, ~1200+ papers, etc.)
+  npm run seed:volume -- --status     # Inspects TEST_VOL_* counts
+  npm run seed:volume -- --teardown   # Removes TEST_VOL_* dataset safely + verifies real-data snapshot
+  ```
+- **Catalogue backup (`Task 8.7`):** `npm run export:catalogue -- --with-files` writes to gitignored `backups/`.
+- **Offline AI extraction dry-run (`Task 8.7b`):** `npm run extract:dryrun -- local-samples/<file>.pdf [--no-gemini]` writes to gitignored `backups/dryrun/`.
+
+---
+
+## 4. Known Broken / Retired / Excluded Test Scripts
+
+1. **Scripts excluded from `npm run test:all` (audited in Task `11.1`, 2026-12-07):**
+   - **`test-task-4-1b.mjs`, `test-task-4-2.mjs`, `test-task-4-2b.mjs`, `test-task-5-2.mjs`, `verify-task-5-2b.mjs`, `test-task-6-1.mjs`, `test-task-6-1b.mjs`:** Task `11.2a` moved the safety guard and snapshot out of `waitForServer()` into the suite scope before server start and cleanup, making the snapshot available to the final comparison. These scripts remain excluded pending staging integration verification. `6-1` and `6-1b` also depend on `/tmp/pw-env/bin/python3` Playwright.
+   - **`test-task-6-2.mjs`, `test-task-6-3.mjs`:** `serviceClient` init-order bug fixed in Task `11.1` (all API/SSR/teardown steps pass), but excluded from `test:all` because their Playwright step expects `/tmp/pw-env/bin/python3`.
+   - **`test-task-8-6.mjs`:** Excluded from `test:all` — fails `expected 401, got 200` assertion (flagged in Task `11.1` audit for follow-up).
+   - *(Note: legacy `scripts/test-task-4-1.mjs` is no longer present in `scripts/`; its upload/finalize/sweep coverage lives in `4-1b`, `8-3`, and `8-4`.)*
+2. **Pre-Task-8.7 cleanup pattern (Retired in Task `8.3b`):** All active `scripts/test-task-*.mjs` and `scripts/verify-task-5-2b.mjs` were updated in `8.3b` and `8.7` to use `cleanupVerifiedTestFixtures` and `assertSafeToRunTests`/`captureRealDataSnapshot`/`assertRealDataUnchanged`.
