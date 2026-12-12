@@ -1,0 +1,18 @@
+{
+  "verified_on": "2026-12-11",
+  "scope": "public/private application relations, columns, constraints, indexes, functions, triggers, RLS and storage policies; excludes managed internals and automatic partitions",
+  "environments": {
+    "development": {
+      "project_ref": "ezbssbftfoxedcgshpjn",
+      "migration_head": "20261211160142",
+      "sha256": "8d62bca43639cc03667d1234c4e465d71ea3b3d8892bd9db16d0e7c5559a5d6d",
+      "object_count": 866
+    },
+    "production": {
+      "project_ref": "inwwoxirmmmhtjpdeflm",
+      "migration_head": "20261210120339",
+      "sha256": "8d62bca43639cc03667d1234c4e465d71ea3b3d8892bd9db16d0e7c5559a5d6d",
+      "object_count": 866
+    }
+  }
+}

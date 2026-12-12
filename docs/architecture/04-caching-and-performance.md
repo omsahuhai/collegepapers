@@ -1,5 +1,7 @@
 # Caching, Region Colocation & Performance Architecture
 
+> Developer Testing Mode is checked only by analytics ingestion. Public cached pages do not read the testing cookie.
+
 **SEP-03 local compatibility update:** The five public catalogue pages with
 `revalidate = 60` opt into `fetchCache = 'default-cache'` to preserve
 their intended public-fetch cache behavior with Next.js 16. The subject

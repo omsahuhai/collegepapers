@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createClient } from '@supabase/supabase-js';
-import { assertDevEnv, DEV_REF } from './assert-dev-env.mjs';
+import { assertDevEnv, deriveSupabaseRef } from './assert-dev-env.mjs';
 import { listAllBucketObjects } from './lib/real-data-guards.mjs';
 import { extractManagedLogoObjectPath } from '../lib/admin/institution-logo-guards.js';
 
@@ -213,7 +213,7 @@ async function main() {
   const migrationInfo = getMigrationInfo();
   const manifest = {
     exported_at: new Date().toISOString(),
-    supabase_ref: DEV_REF,
+    supabase_ref: deriveSupabaseRef(url),
     schema_migrations_count: migrationInfo.count,
     schema_migrations_latest: migrationInfo.latest,
     fk_restore_order: EXPORT_TABLES_IN_FK_ORDER,

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getClientIp } from '@/lib/validation.js';
 import { VISITOR_COOKIE_NAME } from '@/lib/ai/visitor-constants.js';
 import { ingestAnalyticsEventBatch } from '@/lib/analytics/ingest.js';
+import { TESTING_COOKIE, verifyTestingCookie } from '@/lib/analytics/testing-mode.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -17,6 +18,10 @@ export async function POST(request) {
         { ok: false, error: 'Invalid JSON request body.' },
         { status: 400, headers: NO_STORE_HEADERS }
       );
+    }
+
+    if (verifyTestingCookie(request.cookies.get(TESTING_COOKIE)?.value, process.env.TESTING_MODE_SIGNING_SECRET, new URL(request.url).hostname)) {
+      return NextResponse.json({ ok: true, accepted: 0 }, { status: 202, headers: NO_STORE_HEADERS });
     }
 
     const visitorCookieId = request.cookies.get(VISITOR_COOKIE_NAME)?.value || null;

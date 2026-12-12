@@ -38,3 +38,6 @@ Online Hackathon Themes & Guidelines.docx
 
 # Supabase CLI local cache
 supabase/.temp/
+
+# Temporary, non-secret staged release evidence
+.collegepapers-release.json

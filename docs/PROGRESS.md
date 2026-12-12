@@ -1,5 +1,8 @@
 # Project Progress Log
 
+> **Resumed in Codex on 2026-12-12.** The founder renewed authorization for the remaining approved work. The saved [handover checkpoint](HANDOVER.md) has been re-audited. Production stays on the established V2 release; production migrations/releases still require explicit approval.
+
+
 A running, append-only log of tasks completed across the project.
 
 | Task ID | Phase | One-line description | Approval level | Outcome (pass/fail/partial) | Date |
@@ -84,8 +87,69 @@ A running, append-only log of tasks completed across the project.
 | SEP-03 | V2 security | Back up V2 staging, apply and verify browser grant, consent and feature flag hardening, and verify paper integrity | L3 | pass | 2026-12-10 |
 | SEP-04 | V2 release | Add isolated V2 production credential bindings and preserve the worker pause; hosted release checks pending | L2 | partial | 2026-12-10 |
 
+| SEP-05 | Infrastructure | Add isolated test guards, reusable fixture workflow and developer testing mode | L2 | partial | 2026-12-11 |
+
 ---
 
 ### Git History Reconciliation Notes (Verified in Task `D.1`, 2026-12-07)
 - **Ad-hoc / hotfix commits without separate task rows above:** `ae1645a` (`SafeDeleteModal` query-param `DELETE` fix, post-`8.10`), `7e11550` (`OfferingsAdoptionsManager` institution display/delete fix, post-`8.10`), `5222d8d` (`chore: add @vercel/speed-insights to root layout`, post-`10.3`), and doc-only sync commits `e55cfe2`, `0218805`, `db27ca1`, `ea90bc1`, `4db2aba`.
 - **Task `8.8` absence:** `8.9` references fixing `8.8` bugs, but no `8.8` commit or `PROGRESS.md` row exists in git history (exact origin `NOT FOUND` in repo).
+
+| SEP-06 | Infrastructure | Verify reset production PG credential, fresh V2 DB archive, pause backed-up legacy, create isolated V2 dev schema and Preview bindings, reconcile migration history read-only, and add controlled Actions drafts | L2/L3/L4 | partial: hosted release and recovery gates remain | 2026-12-11 |
+
+| SEP-07 | Infrastructure verification | Pass 186 offline tests and full isolated development lifecycle; add canonical sequence privilege hardening (dev only), matching 866-object schema fingerprints, independent dev owner admin and synthetic demo | L2/L3/L4 | partial: Actions, Vercel hostname and production approval pending | 2026-12-11 |
+
+
+## Antigravity checkpoint — 2026-12-11 (historical; superseded by current handover)
+
+- V2 remains live on the established deployment `dpl_3wMiSCpWVoNrEQsXtgh86PCp6PMV`, Production DB `inwwoxirmmmhtjpdeflm`: 7 published papers, 7 PDFs, 2 logos, 1 admin preserved. AI paused. Production release/migration approval has not been granted for the new infrastructure change. PR #5 was already merged earlier.
+- Fresh legacy and V2 DB/roles backups passed SHA256 and full archive decoding. Legacy public restore/10 Storage-object recovery evidence verified; complete managed V2 recovery rehearsal remains open. Legacy integration deploy toggle disabled and legacy Supabase paused without deletion.
+- Independent free dev project `ezbssbftfoxedcgshpjn` created, canonical schema installed, isolated Preview keys/Auth configured. Development audit-sequence REVOKE applied via CLI, both covered schema fingerprints now match across 866 objects. Separate owner admin and one persistent fictional TEST_ paper/course/PDF seeded; idempotent repeat passed. No production data copied.
+- Development and Production GitHub Environments configured with branch restrictions and encrypted secrets; Production requires founder review. All workflow/application/instruction changes remain local and uncommitted. Vercel dev domain is associated with `develop`, but hosted development deployment, Hostinger DNS and TLS verification are pending. Empty Vercel dev shell/obsolete branches retained; `old-collegepapers` untouched.
+- Earlier complete offline suite: **186 passed, 0 failed**, plus clean-install lint/build and actual isolated-dev lifecycle/Testing Mode checks. Two final CLI-serialization regression tests were added afterward and were **not run** before stop. The latest comparator/reconstruction patch, demo seeder and sequence migration need final tests/review. Read-only checks after the patch passed: dev has no pending SQL; production lists only `20261211160142_restrict_audit_sequence_browser_access.sql`, unapplied.
+- Critical remaining security gate: scope cleanup does not revoke credentials in immutable old Previews. Coordinate production API-key rotation with tested new live/recovery builds and explicit approval. Production Testing Mode signer is not configured. No permanent project-wide Vercel bypass was created; automatic approval rejected that broad setting and ambiguous link revocation. Planned per-candidate expiring access remains to be rehearsed.
+- Resume order: preserve/inspect → run final serialization/unit/lint/build/review gates → commit/push develop and exercise Actions/protected candidate → verify exact dev domain and give founder the recorded CNAME → finish recovery/security evidence → request approval for concrete production PR/SQL/release/rotation → verify live → cleanup last. Exact file inventory, provider IDs, Keychain item names, evidence paths and technical risks are in HANDOVER.md, with links to existing runbooks. All credentials remain private in macOS Keychain/GitHub/Vercel settings; none are recorded here.
+
+| SEP-08 | Resume audit | Reverify local/remote checkpoint, available secure credentials, isolated Preview scopes, unchanged live data and matching schema gates; execute final serialization regressions and 189 offline tests | L1/L2 | pass; protected development deployment rehearsal next | 2026-12-12 |
+
+| SEP-09 | Development rehearsal | Commit/push reviewed develop ee13e28; fixture CI and no-pending schema gate passed, Vercel candidate READY; correct and rehearse share-link cookie bootstrap after smoke stopped on protection redirect, and enforce actual-target/exact-fixture cleanup before hosted lifecycle checks | L2/L4 | local/hosted protection gates pass; 212 unit tests pass; Actions replay next; public routing unchanged | 2026-12-12 |
+
+| SEP-10 | Infrastructure verification | Green development Actions48940855892; founder-added CNAME, free managed TLS and both exact-host auth layers verified; hosted19-paper lifecycle and exact cleanup preserve demo/owner1/1/1/1;223 local tests pass | L2/L4 | pass; final follow-up CI recorded separately | 2026-12-12 |
+| SEP-11 | Recovery and release preparation | Restore81 V2 data sections/2sequence positions locally; verify all7PDF and2logo hashes; stage/test new-key production candidate8MB and stable-V2 recovery93q; protected main/Production approval; remove only verified empty Vercel dev shell | L1/L2/L4 | pass within documented recovery scope; production migration/promotion/old-key revocation pending explicit approval | 2026-12-12 |
+
+
+## Reconciled infrastructure checklist — 2026-12-12
+
+This is the current task checklist; historical partial rows above are checkpoint history. Evidence is the actual source/configuration, private backup reports, local test logs and linked Actions. PR [#7](https://github.com/omsahuhai/collegepapers/pull/7) reviews the accumulated develop changes; runtime/workflow head `276e208` passed CI and its final alias-retry follow-up is recorded below; production remains stable `main` `708b715`. Production approval has **not** been given.
+
+| Original requirement | Status | Evidence / remaining condition |
+| --- | --- | --- |
+| A: V2 production and real data integrity | COMPLETED | Public alias still3w; read-only counts7 published/9 objects/1 Auth; all7 PDF and2 logo byte hashes verified earlier today. |
+| A: Legacy backup/recoverability/pause | PARTIAL | Archive/roles checksums revalidated; eight-table and10-object recovery evidence retained. Pause/integration disable was verified earlier. Current connected plugin cannot access the separate legacy organization and saved management PAT returns401, so current pause cannot be rechecked. Managed-service recovery is outside rehearsal scope. |
+| A: Failed Supabase Preview/integration | COMPLETED | Historical42P07 traced to prototype replay; legacy deploy toggle disabled. New PR/develop checks skip that integration and use canonical disposable fixtures instead. |
+| A: Preserve fixture commits | COMPLETED | Useful fixture changes adapted; branch bundle restore/fsck proof and original branches retained. |
+| A: Obsolete infrastructure/branches | PARTIAL | Verified empty Vercel dev shell removed; branch/old Preview cleanup waits for approved release and key retirement. old-collegepapers and legacy retained. |
+| B: develop and isolated Supabase | COMPLETED | Dev ezbssbftfoxedcgshpjn healthy, separate Auth/Storage/keys/analytics; read-only count1/1/1, no production data copied. |
+| B: Branch credentials/local test guards | PARTIAL | Preview/local now use dev only; real refs rejected before fixture access. Immutable historical Preview builds retain the old privileged production key until approved coordinated revocation. |
+| B: dev DNS/TLS/protection/noindex | COMPLETED | Founder-added CNAME, managed certificate and exact-host platform/app access checks passed. Both app pages/APIs/assets denied without gate; authorized routes pass. |
+| B: Realistic isolated test data | COMPLETED | Persistent fictional TEST_ academic structure/PDF/owner preserved after exact19-paper lifecycle cleanup; independent analytics database. |
+| C: Actions/CLI development pipeline | COMPLETED | Pinned free Actions/CLI, fixture then schema/ledger check/apply/deploy; earlier green48940855892. Runtime/workflow run48985023032 passed. Documentation-head48985464722 passed fixture/schema/build but stopped on immediate custom-host SSO propagation; bounded exact-alias retry added and locally verified, hosted replay next. |
+| C: Approval/migration order/UI-only/data boundary/drift/races | COMPLETED (implementation) | Protected main/Production Environment; exact SHA, staged build before SQL, current-main recheck, no-pending skip, reviewed schema/ledger baseline, serialized deployment groups and code/migrations only. Unit/failure-path tests pass. |
+| C: Execute approved production workflow | PENDING | Founder approval required for PR#7, one sequence-privilege REVOKE migration, exact new-main deployment and coordinated old-key retirement. No production dispatch/SQL/promotion performed. |
+| D: Testing Mode admin controls/signed cookie/logout/future auth | PARTIAL | Implemented and isolated hosted-tested; signed host-bound2h cookie, fresh superadmin+CSRF, explicit disable and logout retention. Replacement-key production staging probe passed; public production rollout requires approval. No student accounts added. |
+| D: Analytics/counters/authorization/performance boundaries | COMPLETED (implementation) | Valid-cookie ingestion skips before visitor/DB/counter writes; Vercel Analytics omitted, authorization/quotas/logging unchanged. Root public rendering stays cookie-independent; unit/hosted security tests pass. |
+| E: Functional/security/performance checks | PARTIAL |227 local tests, lint/build and hosted19-paper lifecycle pass; independent promotion review5/5. Supabase security:19 intended RLS default-deny INFO findings, pg_net placement and leaked-password-protection WARNs. Dev performance:16 missing-FK-index INFO,6 auth-initplan WARN,16 unused-index INFO. No unrelated schema changes made. Public homepage3 samples200,238–619ms, HIT/STALE cache, indexable; these are availability/cache samples, not load or managed-recovery proof. Final live checks wait for release. |
+| E: Backup/rollback | PARTIAL | Full archive checksums pass; V2 local81-section/2-sequence/post-data restore passes7/9/1. New-key stable-V2 recovery build93q verified. Actual emergency public promotion/managed-service restoration not exercised. |
+| E: Documentation/agent instructions | COMPLETED | Existing HANDOVER/runbook/Standard Preamble updated; this reconciled checklist prevents task drift. Private pipeline reports retain historical handoffs. |
+| Architecture/cost/AI | COMPLETED (configured) | One CollegePapers repository/project, independent active V2 projects in confirmed free Supabase organization, Vercel Hobby; unrelated old-collegepapers and paused legacy retained. AI false/no worker secret, no new paid services. Complete credential isolation remains gated on old-key retirement above. |
+
+**Required founder actions, collected:** approve the reviewed PR/SQL/release/key-retirement sequence. Supabase management access will need renewal for API-key retirement (saved `CollegePapers cutover supabase_setup_token` rejected401; no alternative CLI credential found), or the owner can retire the exact recorded old key through the dashboard after replacement-live/recovery verification. The connected plugin still accesses both V2 projects but cannot access legacy; no DB-password reset is needed. Never send credentials in chat. Recheck current legacy status if management access is restored; do not unpause/delete or re-run its migrations.
+
+
+| Task ID | Phase | One-line description | Approval level | Outcome | Date |
+| --- | --- | --- | --- | --- | --- |
+| SEP-12 | Final reconciliation | Reconcile original A–E checklist, publish draft PR7, verify free plans/read-only7/9/1 and1/1/1/schema/backups/protections, resolve transient dev-alias bootstrap race with strict bounded retry | L1/L2/L4 |227 local tests pass; final hosted replay required; production approval and management-token renewal pending |2026-12-12 |
+
+The failed807 deployment nevertheless mapped to its exact READY candidate; after propagation, a fresh deployment-scoped600-second token verified exact-host200 authorized/401 denied/noindex/no-store and was precisely revoked. No public production change. The correction adds only deployment verification retries, not application features or weaker protection. Latest CI status is linked from PR7; do not infer approval or production release from development success.
+
+Safety-document reconciliation: corrected active testing/export/onboarding and HANDOVER guardrails that still called production “dev”; persistent demo excludes broad zero-TEST_ cleanup, development accepts fictional data only and AI remains paused. Historical reports retain their dated evidence.

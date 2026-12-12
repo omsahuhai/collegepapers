@@ -17,7 +17,8 @@ const TEST_JOB = '66666666-6666-4666-8666-666666666666';
 
 test('evaluateSafeToRunTests aborts loudly when a non-TEST_ job is pending or processing', () => {
   const verdict = evaluateSafeToRunTests({
-    supabaseUrl: 'https://inwwoxirmmmhtjpdeflm.supabase.co',
+    supabaseUrl: 'https://fixtureproject.supabase.co',
+    expectedRef: 'fixtureproject',
     institutions: [{ id: REAL_INST, name: 'Pandit Ravishankar Shukla University', code: 'prsu' }],
     papers: [
       {
@@ -46,7 +47,8 @@ test('evaluateSafeToRunTests aborts loudly when a non-TEST_ job is pending or pr
 
 test('evaluateSafeToRunTests allows TEST_-owned active jobs and empty queues in dev', () => {
   const verdict = evaluateSafeToRunTests({
-    supabaseUrl: 'https://inwwoxirmmmhtjpdeflm.supabase.co',
+    supabaseUrl: 'https://fixtureproject.supabase.co',
+    expectedRef: 'fixtureproject',
     institutions: [{ id: TEST_INST, name: 'TEST_University', code: 'test-univ' }],
     papers: [
       {

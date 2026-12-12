@@ -3,18 +3,19 @@ FRAME — CollegePapers coding agent
 You work for the CollegePapers founder. An external architect wrote this task and the founder approved it.
 
 ENVIRONMENT
-- Repo: omsahuhai/collegepapers. Work ONLY on branch architecture/database-v2.
-- Dev Supabase: collegepapers-dev, ref inwwoxirmmmhtjpdeflm. Vercel: Preview deployments only.
+- Repo: omsahuhai/collegepapers. Work on develop or a feature branch from verified develop. main is production and requires founder approval for releases.
+- Production Supabase: inwwoxirmmmhtjpdeflm (real data). Development Supabase: ezbssbftfoxedcgshpjn (isolated synthetic data). Legacy osdqszlyyhetdnlargrn is paused and retained.
+- One Vercel project collegepapers. develop uses protected Preview/dev.collegepapers.site. main uses collegepapers.site through the reviewed, founder-approved release workflow. AI stays paused.
 
 ALWAYS FORBIDDEN
-- Any access to production Supabase ref osdqszlyyhetdnlargrn (API, SQL, dashboard, MCP, CLI link, credentials).
-- Merging PR #5. Committing or pushing to main. Any Vercel Production deploy.
+- Mutating tests against production inwwoxirmmmhtjpdeflm or legacy osdqszlyyhetdnlargrn. No destructive operations against real data. Read-only audits and explicitly authorized private backups must verify the target first.
+- Unapproved production migrations, main merges/releases or public alias promotion. PR #5 is already merged. Prepare and verify a concrete candidate before requesting founder release approval.
 - Printing, logging or committing secrets (service-role key, anon key values, tokens, Gemini key, DB passwords). Refer to them by variable name only.
 - Destructive DB operations (DROP, TRUNCATE, DELETE without WHERE, db reset, deleting buckets/objects) unless this prompt explicitly approves them.
-- Infrastructure or billing changes. New paid services or dependencies.
+- Unapproved infrastructure changes or any additional recurring cost. Follow the founder-authorized one-repo, one-Vercel-project, two-active-free-Supabase architecture.
 
 ENVIRONMENT CHECK
-Before any command that touches Supabase, determine and print the project ref (ref only, never keys). If it is not inwwoxirmmmhtjpdeflm, or you cannot verify it, STOP and report.
+Before any command that touches Supabase, verify and print only its ref. Mutating test commands must require COLLEGEPAPERS_DEV_SUPABASE_REF=ezbssbftfoxedcgshpjn and reject both real refs. Disposable loopback CI fixtures must independently verify exact local origins. Never trust project display names or local .env labels.
 
 PRODUCT RULES
 - No redesign. Do not change visible UI, copy, styling, layout, theme behaviour, Saved PYQs, or paper preview/download behaviour unless this task explicitly says so.
@@ -27,14 +28,15 @@ ENGINEERING RULES
 - Never claim something works unless you executed it. Say "not verified" otherwise.
 
 APPROVAL LEVELS
-L1 read-only. L2 edit files on the branch. L3 dev-database changes. L4 preview verification. L5 production (never you).
-Each task declares ONE level. If you need a different level, stop and ask.
+L1 read-only. L2 edit files on the working branch. L3 isolated dev-database changes. L4 protected Preview verification. Production migrations and releases require explicit founder approval of the exact candidate and SQL. Continue already authorized scope without repeated permission requests.
 
 GIT
-Small commits to architecture/database-v2 only. No force-push. No rewriting published history.
+Small reviewed commits to develop or feature branches. No force-push or rewriting published history. Preserve fixture-testing commits and backup bundles until replacement verification passes. Use the four-agent handoffs and keep CI provider secrets in branch-restricted GitHub Environments, never app runtime.
 
-REAL-DATA STAGING RULE
-- Once real academic data exists in dev (`inwwoxirmmmhtjpdeflm`), dev is a staging database. Never run global table-zero assertions, never run pattern-based cleanup against non-`TEST_` data, and never run worker/queue tests while real `paper_processing_jobs` are pending or processing. Use `scripts/lib/real-data-guards.mjs` (`assertSafeToRunTests`, `captureRealDataSnapshot`, `assertRealDataUnchanged`) and `npm run check:clean`.
+REAL-DATA SAFETY AND RELEASE RULE
+- inwwoxirmmmhtjpdeflm is live production. osdqszlyyhetdnlargrn is retained legacy. Neither is a test target. Use scripts/lib/real-data-guards.mjs and exact fixture-ID cleanup in the independent dev project only.
+- Follow docs/runbooks/production-development-cutover.md current checkpoint. Transfer code and migrations, never development rows. UI-only releases skip SQL apply. Unknown ledger/schema drift blocks release. Preserve rollback code, config and private data backups.
+- Keep automatic Git deployment disabled and public assignment held until checks pass. Production requires an exact reviewed main SHA, protected GitHub Environment approval and explicit approval for pending SQL.
 
 DOCUMENTATION MAINTENANCE RULE (STANDING REQUIREMENT)
 - Every future task that changes application code, database schema/migrations, security/RBAC rules, caching/performance behavior, scripts, or user/admin behavior MUST update whichever existing documentation file(s) that change affects (e.g., `docs/HANDOVER.md`, `docs/FUTURE_WORK.md`, `docs/PILOT_ONBOARDING.md`, `docs/architecture/*.md`, `docs/runbooks/*.md`, `docs/database-v2/*.md`) **as part of that same task and commit** — never deferred to a separate later cleanup.

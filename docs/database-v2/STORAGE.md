@@ -1,5 +1,7 @@
 # Storage Architecture & Conventions
 
+> Production V2 Storage is in `inwwoxirmmmhtjpdeflm`. Development must use a separate project and bucket.
+
 The `papers` bucket is private, PDF-only (`mime_type = 'application/pdf'`, `%PDF-` magic-byte verified), and capped at **50 MiB** (`52,428,800` bytes, `MAX_FILE_SIZE_BYTES` in `lib/papers-storage.js#L7`) per object.
 
 > **AI Extraction Ceiling Note:** While Storage accepts PDFs up to `50 MiB`, the AI extractor (`lib/ai/extractor.js#L7-L9`) enforces a `15 MiB` (`MAX_AI_PDF_BYTES`), `40`-page (`MAX_AI_PDF_PAGES`), and `80,000`-character (`MAX_AI_TEXT_CHARS`) ceiling. Papers between `15 MiB` and `50 MiB` upload, publish, and download normally for students, while background AI extraction fails.

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { extractManagedLogoObjectPath } from '../../lib/admin/institution-logo-guards.js';
+import { deriveSupabaseRef, LEGACY_REF, PROD_REF, validateSupabaseRef } from '../assert-dev-env.mjs';
 
 const TEST_NAME_REGEX = /^(TEST_|test[_-])/;
 const TEST_CODE_REGEX = /^test[-_]/i;
@@ -52,7 +53,7 @@ export function assertSafeDeleteManifest({
   logoStoragePaths = [],
   allowedLogoPaths = [],
 } = {}) {
-  if (supabaseUrl && supabaseUrl.includes('osdqszlyyhetdnlargrn')) {
+  if (supabaseUrl && [PROD_REF, LEGACY_REF].some((ref) => supabaseUrl.includes(ref))) {
     throw new Error('[SAFE CLEANUP ABORTED] Refusing cleanup against production Supabase ref.');
   }
 
@@ -170,7 +171,19 @@ export async function cleanupVerifiedTestFixtures(
 ) {
   assert.ok(client, 'Supabase client is required for safe cleanup.');
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+  // Verify the real client as well as configuration before the first remote
+  // query. TEST_ provenance alone never authorizes either real-data project.
+  const expectedDevRef = process.env.COLLEGEPAPERS_DEV_SUPABASE_REF || '';
+  const supabaseUrl = client.supabaseUrl;
+  const targetCheck = validateSupabaseRef(deriveSupabaseRef(supabaseUrl), expectedDevRef);
+  const configuredCheck = validateSupabaseRef(
+    deriveSupabaseRef(process.env.NEXT_PUBLIC_SUPABASE_URL), expectedDevRef
+  );
+  const v2Url = process.env.NEXT_PUBLIC_V2_SUPABASE_URL;
+  if (!targetCheck.ok || !configuredCheck.ok || targetCheck.ref !== configuredCheck.ref ||
+      (v2Url && deriveSupabaseRef(v2Url) !== targetCheck.ref)) {
+    throw new Error('[SAFE CLEANUP ABORTED] Client and configuration must identify the explicitly approved isolated development project.');
+  }
 
   // 1. Discover verified root TEST_ institutions
   const instOrClauses = ['name.ilike.TEST_%', 'code.ilike.test-%'];
@@ -204,7 +217,7 @@ export async function cleanupVerifiedTestFixtures(
   const verifiedProgIds = (progRows || []).map((r) => r.id);
 
   // 3. Discover verified TEST_ schemes
-  const schemeFilters = ['name.ilike.TEST_%', 'code.ilike.test-%'];
+  const schemeFilters = discoverByTestPrefixes ? ['name.ilike.TEST_%', 'code.ilike.test-%'] : [];
   if (schemeIds.length > 0) schemeFilters.push(`id.in.(${schemeIds.join(',')})`);
   if (verifiedInstIds.length > 0) {
     schemeFilters.push(`authority_institution_id.in.(${verifiedInstIds.join(',')})`);
@@ -215,7 +228,7 @@ export async function cleanupVerifiedTestFixtures(
   const { data: schemeRows = [] } = await client
     .from('academic_schemes')
     .select('id, name, code, authority_institution_id, academic_program_id')
-    .or(schemeFilters.join(','));
+    .or(schemeFilters.join(',') || 'id.in.(00000000-0000-0000-0000-000000000000)');
   const verifiedSchemeIds = (schemeRows || []).map((r) => r.id);
 
   // 4. Resolve synthetic TEST_ auth users & admin_roles ONLY for those users
@@ -223,7 +236,7 @@ export async function cleanupVerifiedTestFixtures(
   const explicitUserSet = new Set(userIds);
   const targetUsers = (authList?.users || []).filter((u) => {
     if (explicitUserSet.has(u.id)) return true;
-    return includeEmailPrefixes.some((prefix) =>
+    return discoverByTestPrefixes && includeEmailPrefixes.some((prefix) =>
       String(u.email || '').toLowerCase().startsWith(prefix.toLowerCase())
     );
   });
@@ -242,7 +255,9 @@ export async function cleanupVerifiedTestFixtures(
   }
 
   // 5. Resolve TEST_ papers scoped by explicit IDs, conducting inst, filename, or test path
-  const paperFilters = ['original_filename.ilike.TEST_%', 'storage_path.ilike.test-papers/%'];
+  const paperFilters = discoverByTestPrefixes
+    ? ['original_filename.ilike.TEST_%', 'storage_path.ilike.test-papers/%']
+    : [];
   if (paperIds.length > 0) paperFilters.push(`id.in.(${paperIds.join(',')})`);
   if (verifiedInstIds.length > 0) {
     paperFilters.push(`conducting_institution_id.in.(${verifiedInstIds.join(',')})`);
@@ -250,7 +265,7 @@ export async function cleanupVerifiedTestFixtures(
   const { data: paperRows = [] } = await client
     .from('papers')
     .select('id, original_filename, storage_path, conducting_institution_id')
-    .or(paperFilters.join(','));
+    .or(paperFilters.join(',') || 'id.in.(00000000-0000-0000-0000-000000000000)');
   const verifiedPaperIds = (paperRows || []).map((r) => r.id);
 
   const explicitIncomingCandidates = storagePaths.filter(

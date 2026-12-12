@@ -1,5 +1,7 @@
 # Testing & Real-Data Staging Safety Runbook
 
+> **Current safety boundary:** `inwwoxirmmmhtjpdeflm` is live production. Both it and legacy `osdqszlyyhetdnlargrn` are forbidden to mutating tests. Set `COLLEGEPAPERS_DEV_SUPABASE_REF` to the distinct verified development project before hosted tests. The disposable CI fixture accepts only loopback in its temporary checkout.
+
 **SEP-03 local compatibility update:** The checked-in runtime uses Next.js
 16.5.1 and React 19.3.1. Next.js requires Node.js 20.9 or later. Run
 `npm run lint` through ESLint 9 with `eslint.config.mjs`. The
@@ -24,20 +26,20 @@ failure, unreadable settings, or transient database error. Exercise concurrent
 localStorage changes during migration, and confirm a typed unavailable-paper
 404 or an invalid legacy ID can be marked permanently unavailable.
 
-> **Purpose:** Canonical operator guide for running unit, integration, and synthetic-volume tests safely against `collegepapers-dev` (`inwwoxirmmmhtjpdeflm`) now that dev holds real pilot staging data.
+> **Purpose:** Operator guide for disposable integration fixtures and explicitly scoped hosted tests against independent development `ezbssbftfoxedcgshpjn`. Production `inwwoxirmmmhtjpdeflm` and retained legacy `osdqszlyyhetdnlargrn` are never mutating test targets.
 > **Verified Against:** `.agents/Standard Preamble.md`, `.agents/Standard Report.md`, `package.json`, `scripts/assert-dev-env.mjs`, `scripts/check-dev-cleanliness.mjs`, `scripts/lib/real-data-guards.mjs`, `scripts/lib/safe-test-cleanup.mjs`, `scripts/seed-synthetic-volume.mjs`, and `scripts/test-*.mjs`.
 
 ---
 
 ## 1. Staging Rules & Mandatory Preflight
 
-Dev Supabase (`inwwoxirmmmhtjpdeflm`) holds real pilot data (`PRSU`, `SAGEMMC`, `BCA`, published paper `38a5eb70-64ce-4095-b1d8-86018d24e210`, Storage object). Treat dev as a **staging database**:
+Development Supabase `ezbssbftfoxedcgshpjn` holds only synthetic data, including a persistent TEST_ demo and owner admin. Production `inwwoxirmmmhtjpdeflm` holds the real papers. Never copy those records into development. Preserve the persistent demo with exact-ID cleanup:
 
 1. **Always verify target environment first:**
    ```bash
    npm run check:env
    ```
-   Confirms `NEXT_PUBLIC_SUPABASE_URL` resolves to `inwwoxirmmmhtjpdeflm` and aborts on `osdqszlyyhetdnlargrn` (production) or any unknown ref (`scripts/assert-dev-env.mjs`).
+   Confirms `NEXT_PUBLIC_SUPABASE_URL` matches explicit `COLLEGEPAPERS_DEV_SUPABASE_REF=ezbssbftfoxedcgshpjn` and rejects production `inwwoxirmmmhtjpdeflm`, legacy `osdqszlyyhetdnlargrn`, unknown or conflicting refs (`scripts/assert-dev-env.mjs`).
 2. **Never run global zero-row assertions or blanket deletes:** Never delete `WHERE true`, truncate tables, reset the DB, or clean up non-`TEST_` records.
 3. **Never run integration/worker tests while real AI jobs are in flight:** `assertSafeToRunTests(client)` (`scripts/lib/real-data-guards.mjs#L415-L472`) inspects `paper_processing_jobs` where `status IN ('pending', 'processing')` and **aborts** if any non-`TEST_` job is active, preventing test workers from accidentally consuming or interfering with real pilot jobs.
 4. **Rule #13 — `public.audit_logs` is permanently append-only:**
@@ -58,19 +60,19 @@ Every test fixture must satisfy one of the strict ownership patterns enforced by
 
 ### Runtime Snapshot & Cleanup Helpers
 1. **`scripts/lib/real-data-guards.mjs`:**
-   - `assertSafeToRunTests(client)`: Verifies dev ref `inwwoxirmmmhtjpdeflm` and ensures 0 real (`non-TEST_`) `paper_processing_jobs` are `pending` or `processing`.
+   - `assertSafeToRunTests(client)`: Verifies the actual client URL against explicit dev ref `ezbssbftfoxedcgshpjn` and ensures 0 real (`non-TEST_`) `paper_processing_jobs` are `pending` or `processing`.
    - `captureRealDataSnapshot(client)` & `assertRealDataUnchanged(client, beforeSnapshot, label)`: Snapshots SHA-256 content hashes (ignoring volatile timestamp columns like `updated_at`, `created_at`, `lease_expires_at`, `last_computed_at`, `computed_at`, `started_at`, `finished_at`, `processed_at`) across **19 tables** (`SNAPSHOT_TABLES`) + **Storage `papers` and `institution-logos` buckets**, partitioned by `partitionRealVsTestDataset()` so only non-`TEST_` rows and objects are compared. Any mutation to real data throws `[REAL-DATA INTEGRITY FAILURE]`.
    - Note: `SNAPSHOT_TABLES` covers the 19 core catalogue, paper, AI, and comparison tables; Phase 9 analytics/consent/settings tables and `admin_roles`/`profiles`/`bookmarks` are not in `SNAPSHOT_TABLES` (`check-dev-cleanliness.mjs` checks `examination_categories = 2`, `audit_logs` trigger integrity, `institution-logos`, and `TEST_` auth users separately).
 2. **`scripts/lib/safe-test-cleanup.mjs`:**
-   - `cleanupVerifiedTestFixtures(client, options)` resolves candidate `TEST_` records, passes them through `assertSafeDeleteManifest()` (which throws `[SAFE CLEANUP ABORTED]` on any non-`TEST_` target, real `institution-logos` path, or `osdqszlyyhetdnlargrn` URL), and deletes in strict reverse FK order (removing verified `TEST_` `papers` and `institution-logos` objects while leaving `audit_logs` untouched).
+   - `cleanupVerifiedTestFixtures(client, options)` resolves candidate `TEST_` records, passes them through `assertSafeDeleteManifest()` (which throws `[SAFE CLEANUP ABORTED]` on any non-`TEST_` target, real `institution-logos` path, or either protected production/legacy URL), and deletes in strict reverse FK order (removing verified `TEST_` `papers` and `institution-logos` objects while leaving `audit_logs` untouched).
 
 ---
 
 ## 3. Running Tests & Operational Scripts
 
-### 0. One-Command Full Safe Suite (`npm run test:all`)
-Runs the full verified baseline against `collegepapers-dev` (`inwwoxirmmmhtjpdeflm`) and stops loudly on the first failure (`&&` chain; requires `npm run build` up to date):
-1. **Preflight guards:** `npm run check:env` (asserts dev ref `inwwoxirmmmhtjpdeflm`) → `npm run check:clean` (asserts 0 leftover `TEST_` rows/users/objects and `audit_logs` trigger intact).
+### 0. Historical full suite (`npm run test:all`) — disposable targets only
+Do not run this broad suite against persistent hosted development: its zero-TEST_ cleanliness assumption conflicts with the intentional demo, and older teardown can discover unrelated fixtures. Routine automation uses `.github/scripts/v2-ci-fixture.sh` in an ephemeral checkout with strictly verified loopback Supabase. The historical suite below is retained as coverage inventory and stops on the first failure (`&&` chain; requires `npm run build` up to date):
+1. **Preflight guards:** `npm run check:env` (asserts the explicitly configured safe development ref) → `npm run check:clean` (asserts 0 leftover `TEST_` rows/users/objects and `audit_logs` trigger intact).
 2. **Offline unit tests:** `npm run test:unit` (`node --test scripts/*.test.mjs`).
 3. **Safe DB / Next.js E2E scripts (14 suites, in order):**
    - `node scripts/test-task-5-1.mjs`
@@ -96,14 +98,14 @@ npm run test:unit   # runs node --test scripts/*.test.mjs
 *(Or `npm run test:env` for `assert-dev-env.test.mjs` alone.)*
 
 ### B. DB / Next.js Integration Suites (`scripts/test-task-*.mjs`)
-- **Prerequisites:** Valid dev `.env` / `.env.local` targeting `inwwoxirmmmhtjpdeflm`, `npm run build` up to date if the script spawns `next start`, and no active real AI jobs.
+- **Prerequisites:** Valid dev `.env` / `.env.local` targeting `ezbssbftfoxedcgshpjn` with that explicit dev ref, `npm run build` up to date if the script spawns `next start`, and no active real AI jobs.
 - **Required `--conditions=react-server` flag for `server-only` scripts:**
   Scripts that directly import Next.js server modules marked `import 'server-only'` (such as `lib/admin/audit.js` in `scripts/test-task-8-1.mjs`, `scripts/test-task-8-2.mjs`, `scripts/test-task-8-6.mjs`) **must** be invoked with:
   ```bash
   node --conditions=react-server scripts/test-task-8-2.mjs
   ```
   (`scripts/test-task-10-2.mjs` registers its own `server-only` stub via `node:module` `registerHooks` and uses `node --env-file=.env scripts/test-task-10-2.mjs`.)
-- **Post-test cleanliness check:**
+- **Disposable-only post-test cleanliness check (not the persistent demo project):**
   ```bash
   npm run check:clean
   ```
@@ -114,6 +116,7 @@ npm run test:unit   # runs node --test scripts/*.test.mjs
   - Integration suite (`node --env-file=.env scripts/test-institution-logo.mjs`, after `npm run build`): live `POST`/`DELETE /api/admin/institutions/logo` (`401`, `403` RBAC/CSRF, `400` rejections, `51,200`-byte SHA-256 byte-identity, old-logo deletion, institution-delete cleanup, `audit_logs` verification, anon write block).
 
 ### C. Volume Seeding & Catalogue Backup / Dry-Run Utilities
+Volume seeding/teardown examples below are for disposable targets, not persistent hosted dev. Retain the demo and owner; catalogue export is read-only development tooling, not the production backup procedure.
 - **Synthetic scale dataset (`Task 10.1`):**
   ```bash
   npm run seed:volume -- --seed       # Seeds TEST_VOL_* dataset (25 institutions, ~1200+ papers, etc.)
@@ -133,3 +136,9 @@ npm run test:unit   # runs node --test scripts/*.test.mjs
    - **`test-task-8-6.mjs`:** Excluded from `test:all` — fails `expected 401, got 200` assertion (flagged in Task `11.1` audit for follow-up).
    - *(Note: legacy `scripts/test-task-4-1.mjs` is no longer present in `scripts/`; its upload/finalize/sweep coverage lives in `4-1b`, `8-3`, and `8-4`.)*
 2. **Pre-Task-8.7 cleanup pattern (Retired in Task `8.3b`):** All active `scripts/test-task-*.mjs` and `scripts/verify-task-5-2b.mjs` were updated in `8.3b` and `8.7` to use `cleanupVerifiedTestFixtures` and `assertSafeToRunTests`/`captureRealDataSnapshot`/`assertRealDataUnchanged`.
+
+
+The isolated development demo is seeded without deletion by `scripts/seed-development-demo.mjs` with securely supplied environment values and `AI_PROCESSING_ENABLED=false`. It uses deterministic fixture IDs and TEST_ labels, refuses Storage overwrites and preserves a completed demo on repeat. It creates one fictional PDF and course funnel only. Broad legacy test teardown can discover TEST_ rows across the development project; run routine integration suites on disposable local CI instead. If running against persistent dev, set exact fixture discovery/cleanup options and preserve the demo IDs. Never run mutating suites against production or retained legacy.
+
+
+Hosted Task 8.4 cleanup now explicitly disables prefix discovery and uses the exact IDs/paths created by that run. With `discoverByTestPrefixes=false`, the cleanup helper scopes institutions, programmes, schemes, papers and Auth users consistently; unrelated persistent TEST_ demo rows remain. Cleanup also checks the actual client URL against the explicitly configured development ref before any provider query and rejects both protected projects, missing configuration and conflicting URLs. The legacy default prefix-discovery behavior is retained for explicitly broad disposable cleanup only. Scoped Vercel verification first establishes its share-link cookie, keeps it and application cookies private in memory, and rejects cross-origin requests/redirects.

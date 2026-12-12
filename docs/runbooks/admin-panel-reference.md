@@ -1,5 +1,7 @@
 # Admin Panel, RBAC & Audit Reference
 
+> **Developer Testing Mode:** A super-admin can enable a two-hour browser cookie under My Account. It survives admin logout and suppresses custom analytics ingestion without granting access. Production and development require separate `TESTING_MODE_SIGNING_SECRET` values.
+
 **SEP-03 local compatibility update:** Next.js request cookies, dynamic
 route parameters and server-page query parameters are awaited before access.
 Existing session verification, role checks and CSRF behavior remain in place.
