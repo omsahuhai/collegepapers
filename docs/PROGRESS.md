@@ -100,7 +100,7 @@ A running, append-only log of tasks completed across the project.
 | SEP-07 | Infrastructure verification | Pass 186 offline tests and full isolated development lifecycle; add canonical sequence privilege hardening (dev only), matching 866-object schema fingerprints, independent dev owner admin and synthetic demo | L2/L3/L4 | partial: Actions, Vercel hostname and production approval pending | 2026-12-11 |
 
 
-## Antigravity checkpoint — 2026-12-11
+## Antigravity checkpoint — 2026-12-11 (historical; superseded by current handover)
 
 - V2 remains live on the established deployment `dpl_3wMiSCpWVoNrEQsXtgh86PCp6PMV`, Production DB `inwwoxirmmmhtjpdeflm`: 7 published papers, 7 PDFs, 2 logos, 1 admin preserved. AI paused. Production release/migration approval has not been granted for the new infrastructure change. PR #5 was already merged earlier.
 - Fresh legacy and V2 DB/roles backups passed SHA256 and full archive decoding. Legacy public restore/10 Storage-object recovery evidence verified; complete managed V2 recovery rehearsal remains open. Legacy integration deploy toggle disabled and legacy Supabase paused without deletion.
@@ -113,3 +113,6 @@ A running, append-only log of tasks completed across the project.
 | SEP-08 | Resume audit | Reverify local/remote checkpoint, available secure credentials, isolated Preview scopes, unchanged live data and matching schema gates; execute final serialization regressions and 189 offline tests | L1/L2 | pass; protected development deployment rehearsal next | 2026-12-12 |
 
 | SEP-09 | Development rehearsal | Commit/push reviewed develop ee13e28; fixture CI and no-pending schema gate passed, Vercel candidate READY; correct and rehearse share-link cookie bootstrap after smoke stopped on protection redirect, and enforce actual-target/exact-fixture cleanup before hosted lifecycle checks | L2/L4 | local/hosted protection gates pass; 212 unit tests pass; Actions replay next; public routing unchanged | 2026-12-12 |
+
+| SEP-10 | Infrastructure verification | Green development Actions48940855892; founder-added CNAME, free managed TLS and both exact-host auth layers verified; hosted19-paper lifecycle and exact cleanup preserve demo/owner1/1/1/1;223 local tests pass | L2/L4 | pass; final follow-up CI recorded separately | 2026-12-12 |
+| SEP-11 | Recovery and release preparation | Restore81 V2 data sections/2sequence positions locally; verify all7PDF and2logo hashes; stage/test new-key production candidate8MB and stable-V2 recovery93q; protected main/Production approval; remove only verified empty Vercel dev shell | L1/L2/L4 | pass within documented recovery scope; production migration/promotion/old-key revocation pending explicit approval | 2026-12-12 |

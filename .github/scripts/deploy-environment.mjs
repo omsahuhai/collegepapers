@@ -21,7 +21,13 @@ async function api(path, method = 'GET', body) {
     body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(30000),
   });
   assert.ok(response.ok, 'Vercel API request failed with HTTP ' + response.status);
-  return response.status === 204 ? null : response.json();
+  const content = await response.text();
+  if (!content.trim()) return null;
+  try {
+    return JSON.parse(content);
+  } catch {
+    throw new Error('Vercel API returned malformed JSON');
+  }
 }
 async function verifyCurrentMain() {
   const response = await fetch('https://api.github.com/repos/' + process.env.GITHUB_REPOSITORY + '/git/ref/heads/main', {
@@ -33,11 +39,14 @@ async function verifyCurrentMain() {
 const config = await api('/v9/projects/' + project);
 assert.equal(config.link?.productionBranch, 'main', 'Unexpected Vercel production branch');
 assert.equal(config.autoAssignCustomDomains, false, 'Public assignment must stay held during staging');
+let rollbackId;
 if (mode === 'production') {
   await verifyCurrentMain();
-  const rollback = config.targets?.production;
-  assert.ok(rollback?.id, 'A production recovery target is required');
-  assert.equal((await api('/v13/deployments/' + rollback.id)).readyState, 'READY', 'Recovery deployment is not ready');
+  rollbackId = process.env.PRODUCTION_ROLLBACK_DEPLOYMENT_ID || config.targets?.production?.id;
+  assert.ok(rollbackId, 'A production recovery target is required');
+  const recovery = await api('/v13/deployments/' + rollbackId);
+  assert.equal(recovery.readyState, 'READY', 'Recovery deployment is not ready');
+  assert.equal(recovery.projectId, project, 'Recovery deployment belongs to another project');
 }
 let deployment;
 const recordPath = process.env.RELEASE_RECORD || '.collegepapers-release.json';
@@ -46,6 +55,7 @@ if (phase === 'promote') {
   const record = JSON.parse(fs.readFileSync(recordPath, 'utf8'));
   assert.equal(record.sha, sha, 'Staged revision changed');
   assert.equal(record.project, project, 'Staged project changed');
+  assert.equal(record.rollback, rollbackId, 'Approved recovery deployment changed');
   deployment = { id: record.deployment };
 } else {
   // Use the immutable commit as the Git source. Do not populate our own SHA
@@ -89,19 +99,48 @@ try {
     const robots = await smoke('/robots.txt');
     assert.match(await robots.text(), /Disallow: \//);
     await api('/v2/deployments/' + ready.id + '/aliases', 'POST', { alias: 'dev.collegepapers.site' });
+    const custom = await createDeploymentAccess('https://dev.collegepapers.site', shareSecret, {
+      headers: { 'x-collegepapers-development-access': devPassword },
+    });
+    const customHome = await custom('/');
+    assert.equal(customHome.status, 200, 'Custom development hostname failed');
+    assert.match(customHome.headers.get('x-robots-tag') || '', /noindex/);
+    const customDenied = await custom('/', { headers: { 'x-collegepapers-development-access': '' } });
+    assert.equal(customDenied.status, 401, 'Custom development hostname was public');
+    assert.match(customDenied.headers.get('cache-control') || '', /no-store/);
     console.log('Protected development build verified and assigned to the development hostname.');
   } else if (phase === 'stage') {
-    fs.writeFileSync(recordPath, JSON.stringify({ project, sha, deployment: ready.id, rollback: config.targets.production.id }) + '\n');
+    fs.writeFileSync(recordPath, JSON.stringify({ project, sha, deployment: ready.id, rollback: rollbackId }) + '\n');
     console.log('Production candidate built and verified. Public assignment remains held.');
   } else {
     await verifyCurrentMain();
-    await api('/v10/projects/' + project + '/promote/' + ready.id, 'POST', {});
-    const live = await fetch('https://www.collegepapers.site/', { signal: AbortSignal.timeout(20000) });
-    assert.equal(live.status, 200, 'Live verification failed. Use the recorded recovery deployment immediately.');
-    console.log('Approved production build promoted and homepage verified.');
+    try {
+      await api('/v10/projects/' + project + '/promote/' + ready.id, 'POST', {});
+      let assigned;
+      for (let attempt = 0; attempt < 30; attempt++) {
+        assigned = await api('/v4/aliases/www.collegepapers.site');
+        if (assigned.deploymentId === ready.id) break;
+        if (attempt < 29) await new Promise(resolve => setTimeout(resolve, 2000));
+      }
+      assert.equal(assigned?.deploymentId, ready.id,
+        'Live alias did not reach the tested deployment. Use the recorded recovery deployment.');
+      const live = await fetch('https://www.collegepapers.site/', {
+        redirect: 'manual', signal: AbortSignal.timeout(20000),
+      });
+      assert.equal(live.status, 200, 'Live verification failed. Use the recorded recovery deployment immediately.');
+      assert.doesNotMatch(live.headers.get('x-robots-tag') || '', /\bnoindex\b/i,
+        'Production must remain publicly indexable');
+    } finally {
+      // Promotion can re-enable automatic assignment. Restore the release hold
+      // even when propagation or the final public check fails.
+      await api('/v9/projects/' + project, 'PATCH', { autoAssignCustomDomains: false });
+      assert.equal((await api('/v9/projects/' + project)).autoAssignCustomDomains, false,
+        'Future production assignment was not held');
+    }
+    console.log('Approved production build assigned, publicly verified and future assignment held.');
   }
   if (process.env.GITHUB_STEP_SUMMARY) {
-    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '\n' + mode + ' ' + phase + ' verified deployment `' + ready.id + '` at `' + sha + '`.\n');
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '\n' + mode + ' ' + phase + ' verified deployment `' + ready.id + '` at `' + sha + '`.' + (mode === 'production' ? ' Recovery: `' + rollbackId + '`.' : '') + '\n');
   }
 } finally {
   if (shareSecret) await api('/aliases/' + ready.id + '/protection-bypass', 'PATCH', { revoke: { secret: shareSecret, regenerate: false } });

@@ -20,6 +20,10 @@ export function deriveSupabaseRef(url) {
 }
 
 export function readEnvUrlFromFile(filePath) {
+  return readEnvSettingFromFile(filePath, 'NEXT_PUBLIC_SUPABASE_URL');
+}
+
+function readEnvSettingFromFile(filePath, settingName) {
   try {
     if (!fs.existsSync(filePath)) return null;
     const content = fs.readFileSync(filePath, 'utf8');
@@ -27,7 +31,7 @@ export function readEnvUrlFromFile(filePath) {
       const line = rawLine.trim();
       if (!line || line.startsWith('#')) continue;
       const [key, ...rest] = line.split('=');
-      if (key?.trim() === 'NEXT_PUBLIC_SUPABASE_URL') {
+      if (key?.trim() === settingName) {
         let val = rest.join('=').trim();
         if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
           val = val.slice(1, -1);
@@ -37,6 +41,20 @@ export function readEnvUrlFromFile(filePath) {
     }
   } catch {}
   return null;
+}
+
+function readCliGuardConfig(env = process.env, cwd = process.cwd()) {
+  const guardConfig = {};
+  for (const key of ['NEXT_PUBLIC_SUPABASE_URL', 'COLLEGEPAPERS_DEV_SUPABASE_REF', 'NEXT_PUBLIC_V2_SUPABASE_URL']) {
+    // Keep the existing runtime > .env > .env.local precedence. Do not load
+    // provider keys, passwords or any other application settings into the CLI.
+    const value = env[key] !== undefined
+      ? env[key]
+      : readEnvSettingFromFile(path.join(cwd, '.env'), key) ??
+        readEnvSettingFromFile(path.join(cwd, '.env.local'), key);
+    if (value !== null && value !== undefined) guardConfig[key] = value;
+  }
+  return guardConfig;
 }
 
 export function resolveSupabaseUrl(env = process.env, cwd = process.cwd()) {
@@ -84,7 +102,7 @@ export function assertDevEnv(env = process.env, cwd = process.cwd()) {
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
 if (isMain) {
-  const ok = assertDevEnv();
+  const ok = assertDevEnv(readCliGuardConfig());
   if (!ok) {
     process.exit(1);
   }
