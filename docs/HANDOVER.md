@@ -3,7 +3,7 @@
 
 ## Antigravity resume checkpoint — 2026-12-11 (Asia/Kolkata)
 
-**Codex resumed on 2026-12-12 at the founder's request.** The saved checkpoint below is historical evidence of the safe stop. All changes were preserved. Re-audit confirmed unchanged remote main/develop, live V2 deployment and real-data counts, available Keychain credentials and isolated Preview configuration. The final serialization concern was disproved by executed regression tests; 189 offline tests pass. Production migration/release approval is still required. Current progress is recorded in PROGRESS.md. Do not repeat the original V1-to-V2 release.
+**Codex resumed on 2026-12-12 at the founder's request.** The saved checkpoint below is historical evidence of the safe stop. All changes were preserved. Re-audit confirmed unchanged remote main/develop, live V2 deployment and real-data counts, available Keychain credentials and isolated Preview configuration. The final serialization concern was disproved by executed regression tests; 189 offline tests pass. Production migration/release approval is still required. Commit `ee13e28` is pushed to develop; its disposable fixture gate and schema check passed and the isolated Vercel build is READY. Initial smoke stopped on a protection redirect before domain assignment. Cookie-based scoped access was corrected and rehearsed successfully on that candidate, with exact token revocation. The follow-up commit and complete Actions replay are pending. Current progress is recorded in PROGRESS.md. Do not repeat the original V1-to-V2 release.
 
 ### Scope and agreed decisions
 

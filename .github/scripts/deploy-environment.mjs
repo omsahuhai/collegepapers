@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createDeploymentAccess } from './deployment-access.mjs';
 
 const mode = process.env.DEPLOY_ENVIRONMENT;
 const phase = process.env.DEPLOY_PHASE || 'stage';
@@ -75,14 +76,9 @@ try {
   assert.equal(scoped.length, 1, 'Expected exactly the newly created deployment-specific link');
   shareSecret = scoped[0][0];
   assert.ok(shareSecret, 'Temporary deployment verification access was unavailable');
-  async function smoke(path, options = {}) {
-    return fetch(origin + path, {
-      ...options, redirect: 'manual',
-      headers: { 'x-vercel-protection-bypass': shareSecret,
-        ...(mode === 'development' ? { 'x-collegepapers-development-access': devPassword } : {}),
-        ...options.headers }, signal: AbortSignal.timeout(20000),
-    });
-  }
+  const smoke = await createDeploymentAccess(origin, shareSecret, {
+    headers: mode === 'development' ? { 'x-collegepapers-development-access': devPassword } : {},
+  });
   assert.equal((await smoke('/')).status, 200, 'Candidate homepage failed');
   assert.equal((await smoke('/api/admin/dashboard')).status, 401, 'Anonymous admin access was allowed');
   assert.equal((await smoke('/api/internal/ai/process-jobs', { method: 'POST' })).status, 503, 'Paused worker was enabled');

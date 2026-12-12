@@ -104,7 +104,7 @@ test('assertSafeDeleteManifest succeeds when every targeted entity has TEST_ own
 
   assert.equal(
     assertSafeDeleteManifest({
-      supabaseUrl: 'https://inwwoxirmmmhtjpdeflm.supabase.co',
+      supabaseUrl: 'https://abcdefghijklmnopqrst.supabase.co',
       institutions: [{ id: INST_1, name: 'TEST_Univ', code: 'test-univ' }],
       programs: [{ id: PROG_1, name: 'TEST_BCA', code: 'test-bca' }],
       schemes: [

@@ -177,7 +177,7 @@ async function uploadAndFinalizePaper({
 async function run() {
   console.log('====================================================');
   console.log('TASK 8.4 PAPER UPLOAD & MANAGEMENT CONSOLE SUITE');
-  console.log('Target: Local Next.js server + Dev Ref inwwoxirmmmhtjpdeflm');
+  console.log('Target: Local Next.js server + verified Dev Ref', process.env.COLLEGEPAPERS_DEV_SUPABASE_REF);
   console.log('====================================================\n');
 
   const nonce = `${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
@@ -981,7 +981,8 @@ async function run() {
         paperIds: createdPaperIds,
         userIds: createdUserIds,
         storagePaths: createdStoragePaths,
-        includeEmailPrefixes: ['test_84_', 'test_admin_', 'test_user_', 'probe_auth_'],
+        discoverByTestPrefixes: false,
+        includeEmailPrefixes: [],
       });
       console.log('  ✓ Safe cleanup complete.');
     } catch (cleanErr) {
