@@ -1,5 +1,5 @@
 {
-  "verified_on": "2026-12-11",
+  "verified_on": "2026-12-12",
   "scope": "public/private application relations, columns, constraints, indexes, functions, triggers, RLS and storage policies; excludes managed internals and automatic partitions",
   "environments": {
     "development": {
@@ -10,7 +10,7 @@
     },
     "production": {
       "project_ref": "inwwoxirmmmhtjpdeflm",
-      "migration_head": "20261210120339",
+      "migration_head": "20261211160142",
       "sha256": "8d62bca43639cc03667d1234c4e465d71ea3b3d8892bd9db16d0e7c5559a5d6d",
       "object_count": 866
     }

@@ -153,3 +153,38 @@ This is the current task checklist; historical partial rows above are checkpoint
 The failed807 deployment nevertheless mapped to its exact READY candidate; after propagation, a fresh deployment-scoped600-second token verified exact-host200 authorized/401 denied/noindex/no-store and was precisely revoked. No public production change. The correction adds only deployment verification retries, not application features or weaker protection. Latest CI status is linked from PR7; do not infer approval or production release from development success.
 
 Safety-document reconciliation: corrected active testing/export/onboarding and HANDOVER guardrails that still called production “dev”; persistent demo excludes broad zero-TEST_ cleanup, development accepts fictional data only and AI remains paused. Historical reports retain their dated evidence.
+
+
+## Approved production release — 2026-12-12
+
+| Task ID | Phase | One-line description | Approval level | Outcome | Date |
+| --- | --- | --- | --- | --- | --- |
+| SEP-13 | Approved production release | Merge approved PR7 head0d3b315 as da9eede; fresh DB/roles/9-object backup and81-section restore; exact-main workflow48989112986; only approved sequenceREVOKE; live7PDF/analytics/admin/AI and unchanged data/schema gates pass | Explicit founder production approval | Production LIVE on dpl_2iSq7irPEtptExYyGobvkpHmEC5s; security retirement verification BLOCKED below |2026-12-12 |
+
+Supersedes the pre-release pending-approval rows above: C production migration/release and D public Testing Mode rollout are **COMPLETED**. Production ledger35→36 adds only20261211160142; covered schema hash unchanged. All public-table fingerprints and full paper/Storage/Auth records match the fresh pre-release snapshot. Post-deletion live7PDF/security/analytics checks pass. Workflow: https://github.com/omsahuhai/collegepapers/actions/runs/48989112986 .
+
+**BLOCKED security gate:** Old shared key19303f8b-0716-4992-92d3-822eeb786565 DELETE accepted and absent active inventory, yet old-key REST returned200 across the60-second verification window. Invalid/no-key controls401 and replacement key200. Effective old-key rejection and post-retirement old-Preview isolation are **NOT VERIFIED**. The task stopped all further infrastructure/cleanup changes; own temporary verification links were precisely revoked. No speculative JWT rotation, restart or other-key revocation. Keep recovery93q and the temporary rollback override, both databases and all retained branches/builds. Management token renewal succeeded; no credential input needed now.
+
+Fresh evidence/backups: `backups/approved-release-20261212T145934Z/`; recovery81 sections/2sequences/post-data7/9/1, managed service/ownership/ACL restoration excluded. Current owners' next action is Supabase-side investigation/controlled old-key and old-Preview rejection retest; further remediation must respect the STOP and approval boundary. Local baseline-head/docs changes record actual applied state only, remain uncommitted and unpushed. Main still needs that reviewed baseline metadata before a future deployment; do not run another release first. See current HANDOVER.md for exact IDs/limitations and private evidence names.
+
+
+## Focused revocation verification — 2026-12-12 (supersedes SEP-13 STOP)
+
+| Task ID | Phase | One-line description | Approval level | Outcome | Date |
+| --- | --- | --- | --- | --- | --- |
+| SEP-14 | Revocation investigation | Correlate exact retired modern-key fingerprint in old200/current401 gateway requests;2 immutable callers503/no signed URL;3round protected-row controls; reverify live/recovery7PDF and unchanged data; record operational baseline/docs only | Explicit focused investigation + record approval | PASS for retired-key rejection and tested privileged Preview paths; standalone raw-old replay unavailable; exact lag cause unknown |2026-12-12 |
+
+Supabase logs show matching retired-credential fingerprints at REST401/request01a26aed-7ab1-7691-b267-21c0176f821f (15:44:38.065 UTC) and visibilityRPC401/request01a26aed-90d2-704a-a075-02f8d3e33835 (15:44:43.730 UTC). Same credential previously had32 accepted requests, last15:13:20.678 UTC. The two immutable Preview download calls fail closed503/no signed URL, cacheMISS. New-key3/3 protected-row matches; invalid/no-key/anonymous-role each3/3 denied. Effective enforcement is now verified; exact propagation interval/internal cause is not. The deleted value was unavailable for a new standalone header replay; immutable callers plus official gateway identity correlation supply that old-key control.
+
+Production/recovery all7PDF hashes, security/isolation and live Testing Mode analytics checks pass; all public-table/paper/Storage/Auth snapshots unchanged. Production stays on da9eede/dpl_2iSq7irPEtptExYyGobvkpHmEC5s; no new deployment, migration, JWT/key rotation, restart or cleanup. AI paused. Old public client configuration/cached HTML and intentionally public catalogue access are outside the privileged-denial claim; historical artifact retirement was not performed. Evidence: `backups/approved-release-20261212T145934Z/revocation-investigation/verification-summary.md` and associated sanitized JSON/logs. Pending baseline/docs recording is committed locally only; review it onto main before any future release. No further credential entry or support escalation is required for current denial; exact delay remains an optional provider inquiry.
+
+
+## Infrastructure milestone closeout — 2026-12-12
+
+| Task ID | Phase | One-line description | Approval level | Outcome | Date |
+| --- | --- | --- | --- | --- | --- |
+| SEP-15 | Recording integration/closure | Review06c56aa five-file scope and secrets; reverify baseline/configuration/data/protection; integrate records through protected PR; synchronize develop without a duplicate deployment | Explicit founder main integration/closure approval | CLOSED after required real head checks, PR merge and branch synchronization; production release unchanged |2026-12-12 |
+
+Original A–E reconciliation is recorded in the current HANDOVER closeout table. Operational/runtime, data-isolation, release-approval and retired-key privilege gates passed. Commit06c56aa changes no runtime/dependency/SQL/workflow files; only baseline date/head and four docs. Main requires real Actions `fixture / v2-fixture` and `deploy` checks: one development verification deployment is required by existing protection. Final merge `[skip ci]` prevents only the redundant synchronized-develop build, never replaces those checks; no protection/workflow change or production deployment. Exact run/PR/ref evidence is attached to the closeout PR. Both baselines match/no pending migrations; prod7/9/1, dev1/1/1 and public-table fingerprints unchanged; production routing/AI pause/protected dev/Auth and credential scopes pass.
+
+The one-time recovery override was cleared after no-active-release/current-live+stable-recovery READY checks; the tested stable recovery build remains retained and the workflow now records the then-current healthy production build. Nonblocking limits/maintenance remain explicit: full managed-service/ownership/ACL restore, load benchmarking/advisor follow-up and exhaustive historical branch/build retirement. Fixture code/bundles, legacy backups and compatible recovery are retained; no old-collegepapers/legacy/real-data deletion. No secret entry, paid service, feature or refactor is part of closure. This closure entry takes effect after the gated integration and synchronization are verified; do not infer a new public release from newer metadata-only Git SHAs.

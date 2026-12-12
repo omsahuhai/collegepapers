@@ -1,6 +1,16 @@
 # CollegePapers production and development cutover
 
-## Current infrastructure checkpoint — 2026-12-12
+## Approved release checkpoint — 2026-12-12
+
+PR7 head0d3b315 merged as da9eede7c6527cf7d1fb137bcac3492572a0ea64 and workflow48989112986 released dpl_2iSq7irPEtptExYyGobvkpHmEC5s to apex/www. Only20261211160142 applied; schema fingerprint/data unchanged, all7 live PDF/security/Testing Mode checks passed. Fresh backup/rehearsal: backups/approved-release-20261212T145934Z; recovery93q passed after migration.
+
+**Retirement verification resolved, 2026-12-12:** old modern secret19303f8b is absent inventory/GET404. Credential-matched fresh Supabase gateway REST/RPC401s and two immutable Preview503/no-signed-download probes prove denial for the retired secret and tested privileged paths. Replacement protected rows match SQL reference; invalid/no-key/anonymous-role controls fail across3 fresh rounds. Live/recovery7PDF and all data integrity checks pass. The exact enforcement interval/internal cause is unknown; do not assume a TTL or call this a legacy JWT issue. Standalone raw-old replay was unavailable; immutable direct callers plus official gateway fingerprint correlation were used. Current HANDOVER/PROGRESS and private investigation summary record the limits. Public client configuration/cached public HTML is not erased; no exhaustive historical artifact retirement is claimed. No other credentials, JWTs, infrastructure or production deployments changed.
+
+For future coordinated retirement, capture the DELETE status, UTC time and request ID without values; retain the exact old credential only in a secure temporary Keychain item until verification completes. Validate actual protected-row authorization with replacement/old/invalid/no-key controls, independent cookie-free requests, redirects disabled, distinct valid URLs and cache metadata. If using retained immutable callers, correlate their provider-side credential fingerprint and record that substitute explicitly. Inventory removal alone is insufficient. A failed bound stops mutations; continue only authorized read-only diagnosis and report unresolved provider behavior. Preserve recovery and avoid unrelated JWT changes/restarts. Already issued signed downloads retain their normal short expiry.
+
+The reviewed recording PR integrates observed production head20261211160142 with unchanged hash and synchronizes develop; production remains on the already tested application release. Preserve real required head checks; the `[skip ci]` merge annotation suppresses only redundant synchronization CI. No public deployment is needed for baseline/docs changes. The temporary recovery override was cleared after rotation/no-active-release/READY checks; future releases record the then-current healthy production build. Tested93q remains retained as a manual compatible recovery option. See current HANDOVER/PROGRESS for gated milestone closure and nonblocking recovery/performance/historical-artifact limits.
+
+## Pre-release infrastructure checkpoint — 2026-12-12 (historical)
 
 V2 is already live on stable `main` (`708b715`). Sections below describing a future V1-to-V2 migration are historical planning, not instructions to replay migrations or move more data. Current release scope is the infrastructure and developer-testing change.
 
