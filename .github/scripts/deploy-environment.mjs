@@ -36,6 +36,26 @@ async function verifyCurrentMain() {
   assert.ok(response.ok, 'Unable to verify current main');
   assert.equal((await response.json()).object.sha, sha, 'Approved main revision is stale');
 }
+async function developmentAliasAccess(deploymentId, shareSecret) {
+  // Alias API updates can precede edge propagation. Wait for the exact mapping,
+  // then retry only the private bootstrap; the access helper still refuses every
+  // cross-origin redirect and never forwards its capability or gate headers.
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const assigned = await api('/v4/aliases/dev.collegepapers.site');
+    if (assigned.deploymentId === deploymentId) {
+      try {
+        return await createDeploymentAccess('https://dev.collegepapers.site', shareSecret, {
+          headers: { 'x-collegepapers-development-access': devPassword },
+        });
+      } catch {
+        // A stale edge may still redirect to platform sign-in. No redirect was
+        // followed; keep credentials on the fixed development origin only.
+      }
+    }
+    if (attempt < 9) await new Promise(resolve => setTimeout(resolve, 2000));
+  }
+  throw new Error('Development alias access did not reach the tested deployment');
+}
 const config = await api('/v9/projects/' + project);
 assert.equal(config.link?.productionBranch, 'main', 'Unexpected Vercel production branch');
 assert.equal(config.autoAssignCustomDomains, false, 'Public assignment must stay held during staging');
@@ -99,9 +119,7 @@ try {
     const robots = await smoke('/robots.txt');
     assert.match(await robots.text(), /Disallow: \//);
     await api('/v2/deployments/' + ready.id + '/aliases', 'POST', { alias: 'dev.collegepapers.site' });
-    const custom = await createDeploymentAccess('https://dev.collegepapers.site', shareSecret, {
-      headers: { 'x-collegepapers-development-access': devPassword },
-    });
+    const custom = await developmentAliasAccess(ready.id, shareSecret);
     const customHome = await custom('/');
     assert.equal(customHome.status, 200, 'Custom development hostname failed');
     assert.match(customHome.headers.get('x-robots-tag') || '', /noindex/);
