@@ -8,7 +8,7 @@ admin roles, profiles, bookmarks, audit history, application settings, or
 project configuration. A separate complete, verified backup is required for
 production migration and rollback.
 
-Authoritative specification for [`scripts/export-catalogue.mjs`](file:///Users/omsahu/Created/Code/AI/collegepapers/scripts/export-catalogue.mjs), used to back up pilot/staging catalogue data from `collegepapers-dev` (`inwwoxirmmmhtjpdeflm`) and to support Phase 12 production seeding/restore.
+Authoritative specification for [`scripts/export-catalogue.mjs`](file:///Users/omsahu/Created/Code/AI/collegepapers/scripts/export-catalogue.mjs), used for guarded development catalogue exports from `ezbssbftfoxedcgshpjn`. Authorized production backup/recovery uses the separate read-only procedures in the [cutover runbook](runbooks/production-development-cutover.md); never transfer development rows into production.
 
 > **Why this exists:** Supabase Free Tier does not provide downloadable automated backups in the Dashboard (Supabase recommends manual `supabase db dump`, which also excludes Storage objects). `npm run export:catalogue` exports all catalogue, paper, AI intelligence, and Storage metadata/files into a local `backups/` directory (gitignored).
 
@@ -24,7 +24,7 @@ npm run export:catalogue
 npm run export:catalogue -- --with-files
 ```
 
-- **Environment guard:** Refuses to run unless `assertDevEnv()` confirms `inwwoxirmmmhtjpdeflm`. Never targets production `osdqszlyyhetdnlargrn`.
+- **Environment guard:** Requires `assertDevEnv()` to match explicit `COLLEGEPAPERS_DEV_SUPABASE_REF=ezbssbftfoxedcgshpjn`; rejects production `inwwoxirmmmhtjpdeflm` and retained legacy `osdqszlyyhetdnlargrn`.
 - **Output directory:** `backups/export-<ISO-timestamp>/` (excluded from Git via `.gitignore`).
 
 ---
@@ -86,7 +86,7 @@ These tables are **never** exported (secrets, auth, logs, ephemeral rate limits,
 ## 5. `manifest.json` Schema
 
 - `exported_at`: ISO-8601 UTC timestamp
-- `supabase_ref`: `"inwwoxirmmmhtjpdeflm"`
+- `supabase_ref`: `"ezbssbftfoxedcgshpjn"` (verified development target)
 - `schema_migrations_count` / `schema_migrations_latest`: Migration count and latest `.sql` filename in `supabase/migrations/`
 - `fk_restore_order`: Ordered list of the 19 exported tables
 - `excluded_tables`: List of excluded tables

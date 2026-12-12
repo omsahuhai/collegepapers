@@ -1,18 +1,20 @@
 # Pilot Onboarding Playbook (1 University + 1 Course, < 50 Papers)
 
+> **Current environment rule:** Real academic content belongs only in production (`inwwoxirmmmhtjpdeflm`). Rehearse with fictional TEST_ data on protected `dev.collegepapers.site` (`ezbssbftfoxedcgshpjn`), never production copies. AI remains paused: skip the historical worker/extraction steps below and do not enable processing. Code releases and migrations require founder approval.
+
 This guide walks you through adding your **first real university, course, subjects, and PDFs** using the Admin Panel (`/admin`). You do **not** need to touch Supabase SQL or code.
 
 ---
 
 ## 1. Before You Start (2-Minute Checklist)
 
-1. **Open `/admin/login`** on your Vercel Preview URL and sign in with your `super_admin` account.
-2. **Check the environment badge** at the top of the Admin Panel: it must say **`DEVELOPMENT`**.
+1. **Open `https://www.collegepapers.site/admin/login`** for real onboarding, or the protected development hostname for fictional rehearsal, and sign in with your `super_admin` account.
+2. **Check the environment badge** at the top of the Admin Panel: it must say **`PRODUCTION`** for real onboarding or **`DEVELOPMENT`** for fictional rehearsal.
 3. **Understand the 3-Tab Top Navigation (`Task 8.9`):** The Admin Panel top bar has **3 primary tabs**:
    - **`Dashboard`** (`/admin`) — KPIs, Attention Queue, and quick-link buttons (`Edit Catalogue & Papers`, `AI Management`, `Papers Console`, `Audit Logs`, `My Account`, plus `Admins & Roles` and `System Health` for `super_admin`).
    - **`Edit`** (`/admin/edit`) — Guided drill-down workspace (`Institution -> Offering -> Semester -> Subject -> Papers`) with direct links to `/admin/institutions` and `/admin/curriculum`, `"View as student"` links, and embedded **`+ Upload Single Paper`**.
    - **`AI Management`** (`/admin/ai`) — Two tabs: **`Pipeline & Jobs`** (`/admin/ai`) and **`Comparison Groups & Analytics`** (`/admin/analytics`).
-4. **Check System Health (`Dashboard` → `System Health`, `/admin/health`):** Verify `ai_paper_worker_tick` is active and there are no stuck jobs.
+4. **Check System Health (`Dashboard` → `System Health`, `/admin/health`):** Confirm the intended environment and preserved AI pause; do not start the worker.
 5. **Know your PDF limits before uploading:**
    - **Upload limit:** `50 MiB` max per PDF (`%PDF-` header required, duplicate SHA-256 files are blocked).
    - **PDF cleanup:** Finalization removes document properties and standard XMP metadata from new uploads. Use an unencrypted PDF and inspect the finished paper. Previously finalized papers are unchanged.
@@ -109,9 +111,9 @@ After uploading and waiting for the queue to drain:
 
 ## 5. Do / Don't Rules
 
-- **DO** run `npm run export:catalogue -- --with-files` from your terminal after onboarding to save a local backup in `backups/`.
+- **DO** retain private verified backups; use the cutover runbook for authorized production backup. `export:catalogue` is guarded for development only.
 - **DON'T** run automated test suites (`scripts/test-task-*.mjs`) while real `paper_processing_jobs` are pending or processing (the new test guard will block it).
-- **DON'T** touch production Supabase (`osdqszlyyhetdnlargrn`) or `main` branch.
+- **DON'T** run tests against production `inwwoxirmmmhtjpdeflm` or legacy `osdqszlyyhetdnlargrn`, copy real data into dev, or release `main` without approval.
 
 ---
 
