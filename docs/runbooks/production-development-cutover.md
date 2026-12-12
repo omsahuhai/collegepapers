@@ -1,5 +1,41 @@
 # CollegePapers production and development cutover
 
+## Current infrastructure checkpoint — 2026-12-11
+
+V2 is already live on stable `main` (`708b715`). Sections below describing a future V1-to-V2 migration are historical planning, not instructions to replay migrations or move more data. Current release scope is the infrastructure and developer-testing change.
+
+| Boundary | Verified setting |
+| --- | --- |
+| Production | Supabase `inwwoxirmmmhtjpdeflm`, 7 published papers, 7 PDFs, 2 logos and 1 Auth admin |
+| Development | Independent Supabase `ezbssbftfoxedcgshpjn`, canonical post-reset schema, separate Auth, Storage, keys and analytics |
+| Hosting | Existing Vercel project `collegepapers`; `main` is Production, `develop` is Preview |
+| Public production | `dpl_3wMiSCpWVoNrEQsXtgh86PCp6PMV`; retain this build and its current V2 bindings for recovery |
+| Legacy | Fresh DB/roles and all 10 Storage objects backed up and restore-checked in isolation; GitHub production deployment disabled; project paused, retained |
+| AI | Paused in both environments. Never provision a worker secret or enable processing as part of this task |
+
+Fresh private backups: `backups/legacy-fresh-20261211T120245Z`, `backups/legacy-storage-fresh-20261211T120303Z` and `backups/v2-full-20261211T123656Z`. The V2 archive is readable and checksummed; a complete managed-service restore has not yet been rehearsed. Existing catalogue/PDF/logo and operational backups supplement it. A deployment rollback changes code and routing, not database contents. Keep forward-compatible SQL, take a fresh backup before every approved production migration, and plan data recovery separately.
+
+The failed legacy Supabase Preview check (`42P07`, `papers` already exists) came from replaying the prototype history through the legacy integration. Do not retry it. Production's applied security/flag version aliases are recorded in `.github/scripts/migrate-environment.py`; exact verified historical SQL checksum pairs are in `.github/migration-baseline.json`. Development uses canonical versions. A new small migration, `20261211160142_restrict_audit_sequence_browser_access.sql`, revokes browser sequence privileges and is applied only to development. Production already has those restrictive privileges; recording/applying the canonical migration there still requires explicit approval. The production and development fingerprints now match exactly across all 866 covered DDL objects. Reconciliation checks are read-only when no migrations are pending. Unknown versions, changed historical bodies and historical gaps fail closed. These ledger checks detect migration-history edits. The separate `.github/schema-baseline.json` checks fingerprints of 866 application DDL objects before deployment, covering application relations, columns, constraints, indexes, functions, triggers, RLS and Storage policies. It excludes managed internals, automatic partitions, enum labels, view bodies, sequence parameters and schema ACLs; changes outside that scope still require explicit review. Unexpected drift or a new unreviewed migration head blocks the next deployment. After an approved migration, review its emitted schema digest and update that environment baseline before the next deployment.
+
+### Controlled release workflow
+
+- Push trusted changes to `develop`. The disposable Supabase fixture gate runs first, then the Development environment applies only pending canonical migrations and deploys the exact immutable SHA. UI-only revisions skip SQL apply. Only synthetic data belongs in development. Never transfer development rows to production.
+- `vercel.json` disables automatic Git deployments, preventing branch domains from bypassing Actions. Keep `autoAssignCustomDomains=false`. The workflow assigns the development hostname only after checks. Production remains held until promotion.
+- Production is manual `workflow_dispatch` from `main` with the exact reviewed SHA and a required founder reviewer on the GitHub Production environment. Stage/build/access checks occur before SQL. Pending SQL requires the explicit `approve_migrations` input. Recheck current main immediately before SQL, then recheck the same candidate after SQL, reject a moved main revision and promote only that build. Code requiring breaking SQL is not compatible with this workflow: design an expand/contract migration and seek explicit approval.
+- Production and development have separate concurrency groups with cancellation disabled. Preserve immutable revision checks and the rollback deployment record. Review schema changes and unexpected provider drift before approving. Keep GitHub Actions environment secrets out of application runtime variables and untrusted/fork workflows.
+- CI access should use a deployment-scoped share token expiring after 10 minutes and revoked after checks. No persistent project-wide bypass is required. The scoped API path must pass hosted development rehearsal before enabling production automation. Existing user links must never be selected or revoked by timestamp. Create access on a new candidate, retain its exact returned token in memory, and revoke only that token.
+
+### Development access and DNS handoff
+
+The all-route application gate requires `developer` plus the independent Preview-only `DEV_ACCESS_PASSWORD`. It protects HTML, APIs and assets; all dev responses are private/no-store and noindex. Browser Basic credentials are removed before application authentication so admin cookies/CSRF continue to work. Bearer test clients can send `x-collegepapers-development-access` together with their normal Bearer token; the gate header is stripped before application handling. The independent development owner admin is `developer@collegepapers.site`, with its initial password in Keychain item `CollegePapers cutover development_admin_password`, account `omsahu`; it must change its password on first login. Store the gate password in Keychain item `CollegePapers cutover development_access_password`, account `omsahu`. Do not put it in documentation or URLs.
+
+Vercel has associated `dev.collegepapers.site` with `develop`. Once the protected deployment passes hosted checks, provide the founder this exact Hostinger record: **CNAME**, name **dev**, target **2f3e337a8f28be1a.vercel-dns-017.com**, TTL **300**. Preserve apex/www and unrelated records. The founder requested the DNS record, so do not silently change the zone. Verify authoritative DNS, TLS and denied/authorized requests after the record exists. Keep the empty `collegepapers-v2-dev` project and obsolete branches until replacement and rollback checks pass; leave `old-collegepapers` alone.
+
+Scope changes do not remove production credentials from immutable historical Preview deployments. Revoking the previously shared production API key needs a tested replacement production and recovery build, explicit founder release approval and a coordinated availability check. Keep this as an open security gate until rotated.
+
+
+> **Current production:** V2 is live at `collegepapers.site` using Supabase `inwwoxirmmmhtjpdeflm`. A separate development project is required. Never copy development records to production. The founder must explicitly approve each production migration and release.
+
 **Founder direction, 2026-12-10.** Release the existing V2 project and its
 current real records. The earlier legacy import and backup steps are out of
 scope. Verify the V2 backup, staged candidate, data integrity, isolation and
@@ -83,6 +119,8 @@ The Vercel inventory showed broad Preview scopes for `NEXT_PUBLIC_SUPABASE_URL`,
 After founder-approved migration and data reconciliation, confirm the exact immutable V2 deployment against the intended config. Ensure the target has applied the feature-flag migration and verified its five stored defaults before deploying guarded code. Missing rows fail closed. Merge and deploy through the approved path, then verify apex redirects, www responses, student/auth/admin functionality and isolation. Open production writes only after go/no-go, and record the time of the first V2 write. Apply the [schema release gate](../database-v2/SCHEMA_REVIEW.md#deployment-gate-still-active-for-production-cutover).
 
 ## 6. Provision protected development
+
+**Application access gate (2026-12-11):** Every Vercel Preview deployment, and any deployment with `NEXT_PUBLIC_COLLEGEPAPERS_ENV=development`, requires HTTP Basic authentication on pages, APIs and static assets. Store a separate randomly generated `DEV_ACCESS_PASSWORD` of at least 32 characters in Vercel Preview only; the username is `developer`. Do not store the password in source or documentation. Missing or short configuration returns 503; invalid credentials return 401. Authorized requests continue through normal application and admin authorization. All development responses carry `X-Robots-Tag: noindex, nofollow, noarchive` and `Cache-Control: private, no-store`; authenticated `/robots.txt` disallows all crawling. Production response headers and admin authorization are preserved. Run `node --test scripts/test-development-access.test.mjs`, then verify the generated deployment and custom development hostname before adding DNS. Vercel deployment authentication may remain as an additional gate on generated URLs.
 
 Create `develop` from the tested release line only after isolating Preview or development environment scopes and checking what a branch push triggers. Provision a separate V2 development project and keep production Auth, keys, PDFs, jobs and data out of it. Use synthetic, test-only fixtures. Verify Auth callback allowlists, cookies, signing keys, Storage and worker endpoints point to the dev environment. Set public noindex headers/metadata and ensure development `robots.txt` disallows indexing. Apply headers across HTML and non-HTML responses, and verify the production host remains crawlable.
 

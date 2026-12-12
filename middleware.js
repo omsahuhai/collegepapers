@@ -1,5 +1,11 @@
 import { NextResponse } from 'next/server';
 import {
+  developmentAccessGate,
+  developmentRequestHeaders,
+  isDevelopmentDeployment,
+  protectDevelopmentResponse,
+} from './lib/development-access.mjs';
+import {
   ADMIN_ACCESS_COOKIE,
   ADMIN_CHANGE_PASSWORD_PATH,
   ADMIN_LOGIN_PATH,
@@ -17,8 +23,14 @@ import {
   verifyAdminRequestEdge,
 } from './lib/admin/edge-auth.js';
 
+function developmentForwardOptions(request) {
+  return isDevelopmentDeployment()
+    ? { request: { headers: developmentRequestHeaders(request) } }
+    : undefined;
+}
+
 function buildUpdatedRequestHeaders(request, refreshedSession, signedCacheCookie) {
-  const requestHeaders = new Headers(request.headers);
+  const requestHeaders = developmentRequestHeaders(request);
   const cookiePairs = request.cookies
     .getAll()
     .filter(
@@ -63,10 +75,10 @@ function forwardOrNext(request, refreshedSession, signedCacheCookie) {
     }
     return res;
   }
-  return NextResponse.next();
+  return NextResponse.next(developmentForwardOptions(request));
 }
 
-export async function middleware(request) {
+async function adminMiddleware(request) {
   const { pathname, search } = request.nextUrl;
   const accessToken = request.cookies.get(ADMIN_ACCESS_COOKIE)?.value || '';
   const refreshToken = request.cookies.get(ADMIN_REFRESH_COOKIE)?.value || '';
@@ -74,12 +86,12 @@ export async function middleware(request) {
     request.cookies.get(ADMIN_SESSION_CACHE_COOKIE)?.value || '';
 
   if (pathname === ADMIN_UNAUTHORIZED_PATH) {
-    return NextResponse.next();
+    return NextResponse.next(developmentForwardOptions(request));
   }
 
   if (pathname === ADMIN_LOGIN_PATH) {
     if (!accessToken && !refreshToken) {
-      return NextResponse.next();
+      return NextResponse.next(developmentForwardOptions(request));
     }
 
     const verification = await verifyAdminRequestEdge(
@@ -105,7 +117,7 @@ export async function middleware(request) {
       await revokeSupabaseSession(verification.accessToken, 'local');
     }
 
-    const res = NextResponse.next();
+    const res = NextResponse.next(developmentForwardOptions(request));
     clearAdminAuthCookies(res, request);
     return res;
   }
@@ -134,7 +146,7 @@ export async function middleware(request) {
     await revokeSupabaseSession(verification.accessToken, 'local');
     const unauthorizedUrl = new URL(ADMIN_UNAUTHORIZED_PATH, request.url);
     unauthorizedUrl.searchParams.set('reason', 'not_admin');
-    const res = NextResponse.rewrite(unauthorizedUrl, { status: 403 });
+    const res = NextResponse.rewrite(unauthorizedUrl, { status: 403, ...developmentForwardOptions(request) });
     clearAdminAuthCookies(res, request);
     return res;
   }
@@ -159,7 +171,7 @@ export async function middleware(request) {
   if (!canRoleAccessAdminPath(verification.role, pathname)) {
     const forbiddenUrl = new URL(ADMIN_UNAUTHORIZED_PATH, request.url);
     forbiddenUrl.searchParams.set('reason', 'forbidden');
-    const res = NextResponse.rewrite(forbiddenUrl, { status: 403 });
+    const res = NextResponse.rewrite(forbiddenUrl, { status: 403, ...developmentForwardOptions(request) });
     if (verification.refreshedSession) {
       setAdminAuthCookies(res, request, verification.refreshedSession);
     }
@@ -176,6 +188,17 @@ export async function middleware(request) {
   );
 }
 
+export async function middleware(request) {
+  const blocked = await developmentAccessGate(request);
+  if (blocked) return blocked;
+  const pathname = request.nextUrl.pathname;
+  const response = pathname === '/admin' || pathname.startsWith('/admin/')
+    ? await adminMiddleware(request)
+    : NextResponse.next(developmentForwardOptions(request));
+  return isDevelopmentDeployment() ? protectDevelopmentResponse(response) : response;
+}
+
 export const config = {
-  matcher: ['/admin', '/admin/:path*'],
+  // Include assets and APIs: protecting only HTML would expose development data.
+  matcher: ['/:path*'],
 };

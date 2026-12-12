@@ -1,0 +1,42 @@
+name: Deploy development
+on:
+  push:
+    branches: [develop]
+permissions:
+  contents: read
+concurrency:
+  group: collegepapers-development
+  cancel-in-progress: false
+jobs:
+  fixture:
+    uses: ./.github/workflows/v2-fixture.yml
+  deploy:
+    needs: fixture
+    runs-on: ubuntu-latest
+    environment: Development
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
+        with:
+          version: 2.75.0
+      - name: Apply pending development migrations
+        run: python3 .github/scripts/migrate-environment.py
+        env:
+          DEPLOY_ENVIRONMENT: development
+          SUPABASE_PROJECT_REF: ${{ vars.DEV_SUPABASE_PROJECT_REF }}
+          DATABASE_URL: ${{ secrets.DEV_DATABASE_URL }}
+      - name: Stage and verify development
+        run: node .github/scripts/deploy-environment.mjs
+        env:
+          DEPLOY_ENVIRONMENT: development
+          RELEASE_SHA: ${{ github.sha }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          DEV_ACCESS_PASSWORD: ${{ secrets.DEV_ACCESS_PASSWORD }}

@@ -1,5 +1,7 @@
 # Catalogue Export Format (`npm run export:catalogue`)
 
+> The catalogue export omits Auth credentials and managed configuration. Preserve those separately for a complete recovery plan.
+
 **SEP-01:** Feature flags are stored in `app_settings`, which this catalogue
 export excludes. This export does not provide a full backup of Auth users,
 admin roles, profiles, bookmarks, audit history, application settings, or

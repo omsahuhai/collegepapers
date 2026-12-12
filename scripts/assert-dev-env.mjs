@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const DEV_REF = 'inwwoxirmmmhtjpdeflm';
-export const PROD_REF = 'osdqszlyyhetdnlargrn';
+export const PROD_REF = 'inwwoxirmmmhtjpdeflm';
+export const LEGACY_REF = 'osdqszlyyhetdnlargrn';
 
 export function deriveSupabaseRef(url) {
   if (!url || typeof url !== 'string') return null;
@@ -12,12 +12,11 @@ export function deriveSupabaseRef(url) {
   try {
     const parsed = new URL(trimmed);
     const hostParts = parsed.hostname.split('.');
-    if (hostParts.length >= 3 && hostParts[1] === 'supabase' && hostParts[2] === 'co') {
+    if (parsed.protocol === 'https:' && !parsed.username && !parsed.password && !parsed.port && parsed.pathname === '/' && !parsed.search && !parsed.hash && hostParts.length === 3 && hostParts[1] === 'supabase' && hostParts[2] === 'co') {
       return hostParts[0];
     }
   } catch {}
-  const match = trimmed.match(/^https?:\/\/([^.]+)\.supabase\.co/i);
-  return match ? match[1] : null;
+  return null;
 }
 
 export function readEnvUrlFromFile(filePath) {
@@ -53,15 +52,15 @@ export function resolveSupabaseUrl(env = process.env, cwd = process.cwd()) {
   return null;
 }
 
-export function validateSupabaseRef(ref) {
+export function validateSupabaseRef(ref, expectedRef = process.env.COLLEGEPAPERS_DEV_SUPABASE_REF || '') {
   if (!ref) {
     return { ok: false, error: 'Supabase project ref could not be determined or is missing.' };
   }
-  if (ref === PROD_REF) {
+  if (ref === PROD_REF || ref === LEGACY_REF) {
     return { ok: false, error: `Forbidden: Supabase project ref matches production (${PROD_REF}). Access is strictly prohibited.` };
   }
-  if (ref !== DEV_REF) {
-    return { ok: false, error: `Invalid project ref "${ref}". Expected dev ref "${DEV_REF}".` };
+  if (!expectedRef || expectedRef === PROD_REF || expectedRef === LEGACY_REF || ref !== expectedRef) {
+    return { ok: false, error: `Invalid project ref "${ref}" or development ref is not configured.` };
   }
   return { ok: true, ref };
 }
@@ -69,7 +68,12 @@ export function validateSupabaseRef(ref) {
 export function assertDevEnv(env = process.env, cwd = process.cwd()) {
   const url = resolveSupabaseUrl(env, cwd);
   const ref = deriveSupabaseRef(url);
-  const result = validateSupabaseRef(ref);
+  const productionUrl = env.NEXT_PUBLIC_V2_SUPABASE_URL;
+  if (productionUrl && deriveSupabaseRef(productionUrl) !== ref) {
+    console.error('[check:env] ERROR: Conflicting Supabase URL configuration.');
+    return false;
+  }
+  const result = validateSupabaseRef(ref, env.COLLEGEPAPERS_DEV_SUPABASE_REF || '');
   if (!result.ok) {
     console.error(`[check:env] ERROR: ${result.error}`);
     return false;

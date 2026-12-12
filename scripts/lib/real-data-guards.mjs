@@ -273,6 +273,7 @@ export function partitionRealVsTestDataset(
 
 export function evaluateSafeToRunTests({
   supabaseUrl,
+  expectedRef,
   activeJobs = [],
   papers = [],
   groups = [],
@@ -281,7 +282,7 @@ export function evaluateSafeToRunTests({
   schemes = [],
 } = {}) {
   const ref = deriveSupabaseRef(supabaseUrl);
-  const envCheck = validateSupabaseRef(ref);
+  const envCheck = validateSupabaseRef(ref, expectedRef);
   if (!envCheck.ok) {
     return {
       ok: false,
@@ -475,6 +476,9 @@ export async function assertSafeToRunTests(client) {
   }
   if (!client) {
     throw new Error('[TEST GUARD ABORTED] Supabase service client is required.');
+  }
+  if (deriveSupabaseRef(client.supabaseUrl) !== refCheck.ref) {
+    throw new Error('[TEST GUARD ABORTED] Supabase client and configured development project do not match.');
   }
 
   const { data: activeJobs = [], error: jobsErr } = await client

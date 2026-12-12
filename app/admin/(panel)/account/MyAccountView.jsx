@@ -12,6 +12,26 @@ export default function MyAccountView({ profile }) {
   const [pwBanner, setPwBanner] = useState(null);
   const [pwSubmitting, setPwSubmitting] = useState(false);
 
+  const [testingBanner, setTestingBanner] = useState(null);
+  const [testingBusy, setTestingBusy] = useState(false);
+
+  async function setTestingMode(enabled) {
+    setTestingBusy(true);
+    setTestingBanner(null);
+    try {
+      const response = await fetch('/api/admin/account/testing-mode', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled }),
+      });
+      const result = await response.json();
+      setTestingBanner(response.ok ? (enabled ? 'Testing mode enabled for two hours.' : 'Testing mode disabled.') : result.error);
+    } catch {
+      setTestingBanner('Unable to update testing mode.');
+    } finally {
+      setTestingBusy(false);
+    }
+  }
+
   const [sessionBanner, setSessionBanner] = useState(null);
   const [revokingOthers, setRevokingOthers] = useState(false);
 
@@ -87,6 +107,15 @@ export default function MyAccountView({ profile }) {
 
   return (
     <div style={{ display: 'grid', gap: '1.35rem' }}>
+      {profile.role === 'super_admin' && <section className={styles.heroCard}>
+        <h2>Developer Testing Mode</h2>
+        <p>Exclude this browser from analytics for two hours, including after signing out.</p>
+        <div className={styles.actionRow}>
+          <button type="button" className={styles.smallBtn} disabled={testingBusy} onClick={() => setTestingMode(true)}>Enable testing mode</button>
+          <button type="button" className={styles.smallBtn} disabled={testingBusy} onClick={() => setTestingMode(false)}>Disable testing mode</button>
+        </div>
+        {testingBanner && <p role="status">{testingBanner}</p>}
+      </section>}
       <section className={styles.heroCard} aria-labelledby="account-heading">
         <div className={styles.heroTop}>
           <div>

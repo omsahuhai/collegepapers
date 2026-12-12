@@ -1,5 +1,7 @@
 # Testing & Real-Data Staging Safety Runbook
 
+> **Current safety boundary:** `inwwoxirmmmhtjpdeflm` is live production. Both it and legacy `osdqszlyyhetdnlargrn` are forbidden to mutating tests. Set `COLLEGEPAPERS_DEV_SUPABASE_REF` to the distinct verified development project before hosted tests. The disposable CI fixture accepts only loopback in its temporary checkout.
+
 **SEP-03 local compatibility update:** The checked-in runtime uses Next.js
 16.5.1 and React 19.3.1. Next.js requires Node.js 20.9 or later. Run
 `npm run lint` through ESLint 9 with `eslint.config.mjs`. The
@@ -133,3 +135,6 @@ npm run test:unit   # runs node --test scripts/*.test.mjs
    - **`test-task-8-6.mjs`:** Excluded from `test:all` — fails `expected 401, got 200` assertion (flagged in Task `11.1` audit for follow-up).
    - *(Note: legacy `scripts/test-task-4-1.mjs` is no longer present in `scripts/`; its upload/finalize/sweep coverage lives in `4-1b`, `8-3`, and `8-4`.)*
 2. **Pre-Task-8.7 cleanup pattern (Retired in Task `8.3b`):** All active `scripts/test-task-*.mjs` and `scripts/verify-task-5-2b.mjs` were updated in `8.3b` and `8.7` to use `cleanupVerifiedTestFixtures` and `assertSafeToRunTests`/`captureRealDataSnapshot`/`assertRealDataUnchanged`.
+
+
+The isolated development demo is seeded without deletion by `scripts/seed-development-demo.mjs` with securely supplied environment values and `AI_PROCESSING_ENABLED=false`. It uses deterministic fixture IDs and TEST_ labels, refuses Storage overwrites and preserves a completed demo on repeat. It creates one fictional PDF and course funnel only. Broad legacy test teardown can discover TEST_ rows across the development project; run routine integration suites on disposable local CI instead. If running against persistent dev, set exact fixture discovery/cleanup options and preserve the demo IDs. Never run mutating suites against production or retained legacy.

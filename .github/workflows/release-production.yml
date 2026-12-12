@@ -1,0 +1,95 @@
+name: Release production
+on:
+  workflow_dispatch:
+    inputs:
+      release_sha:
+        description: Exact reviewed main commit SHA
+        required: true
+        type: string
+      approve_migrations:
+        description: I approve the pending SQL migrations in this reviewed revision
+        required: true
+        default: false
+        type: boolean
+permissions:
+  contents: read
+concurrency:
+  group: collegepapers-production
+  cancel-in-progress: false
+jobs:
+  fixture:
+    if: github.ref == 'refs/heads/main' && inputs.release_sha == github.sha
+    uses: ./.github/workflows/v2-fixture.yml
+  release:
+    needs: fixture
+    runs-on: ubuntu-latest
+    environment: Production
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.release_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
+        with:
+          version: 2.75.0
+      - name: Check founder approval protection and current main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ inputs.release_sha }}
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const headers={Authorization:'Bearer '+process.env.GH_TOKEN};
+          const root='https://api.github.com/repos/'+process.env.GITHUB_REPOSITORY;
+          const environment=await fetch(root+'/environments/Production',{headers});
+          assert.ok(environment.ok, 'Cannot verify production approval protection');
+          const settings=await environment.json();
+          assert.ok(settings.protection_rules.some(r=>r.type==='required_reviewers' && r.reviewers?.length), 'Production requires a founder reviewer rule');
+          const main=await fetch(root+'/git/ref/heads/main',{headers});
+          assert.ok(main.ok);
+          assert.equal((await main.json()).object.sha,process.env.EXPECTED_SHA,'Approval is stale');
+          JS
+      - name: Build and verify production candidate before any SQL
+        run: node .github/scripts/deploy-environment.mjs
+        env:
+          DEPLOY_ENVIRONMENT: production
+          RELEASE_SHA: ${{ inputs.release_sha }}
+          GH_TOKEN: ${{ github.token }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          DEPLOY_PHASE: stage
+      - name: Reject a moved main immediately before production SQL
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ inputs.release_sha }}
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const response = await fetch('https://api.github.com/repos/' + process.env.GITHUB_REPOSITORY + '/git/ref/heads/main', {
+            headers: { Authorization: 'Bearer ' + process.env.GH_TOKEN }, signal: AbortSignal.timeout(15000),
+          });
+          assert.ok(response.ok, 'Cannot verify main before SQL');
+          assert.equal((await response.json()).object.sha, process.env.EXPECTED_SHA, 'Approved revision is stale; no production SQL is allowed');
+          JS
+      - name: Apply explicitly approved pending production migrations
+        run: python3 .github/scripts/migrate-environment.py
+        env:
+          DEPLOY_ENVIRONMENT: production
+          SUPABASE_PROJECT_REF: inwwoxirmmmhtjpdeflm
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+          APPROVE_MIGRATIONS: ${{ inputs.approve_migrations }}
+      - name: Reverify and promote the approved immutable candidate
+        run: node .github/scripts/deploy-environment.mjs
+        env:
+          DEPLOY_ENVIRONMENT: production
+          RELEASE_SHA: ${{ inputs.release_sha }}
+          GH_TOKEN: ${{ github.token }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          DEPLOY_PHASE: promote

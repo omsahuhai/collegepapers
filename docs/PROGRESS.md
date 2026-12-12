@@ -1,5 +1,8 @@
 # Project Progress Log
 
+> **Resumed in Codex on 2026-12-12.** The founder renewed authorization for the remaining approved work. The saved [handover checkpoint](HANDOVER.md) has been re-audited. Production stays on the established V2 release; production migrations/releases still require explicit approval.
+
+
 A running, append-only log of tasks completed across the project.
 
 | Task ID | Phase | One-line description | Approval level | Outcome (pass/fail/partial) | Date |
@@ -84,8 +87,27 @@ A running, append-only log of tasks completed across the project.
 | SEP-03 | V2 security | Back up V2 staging, apply and verify browser grant, consent and feature flag hardening, and verify paper integrity | L3 | pass | 2026-12-10 |
 | SEP-04 | V2 release | Add isolated V2 production credential bindings and preserve the worker pause; hosted release checks pending | L2 | partial | 2026-12-10 |
 
+| SEP-05 | Infrastructure | Add isolated test guards, reusable fixture workflow and developer testing mode | L2 | partial | 2026-12-11 |
+
 ---
 
 ### Git History Reconciliation Notes (Verified in Task `D.1`, 2026-12-07)
 - **Ad-hoc / hotfix commits without separate task rows above:** `ae1645a` (`SafeDeleteModal` query-param `DELETE` fix, post-`8.10`), `7e11550` (`OfferingsAdoptionsManager` institution display/delete fix, post-`8.10`), `5222d8d` (`chore: add @vercel/speed-insights to root layout`, post-`10.3`), and doc-only sync commits `e55cfe2`, `0218805`, `db27ca1`, `ea90bc1`, `4db2aba`.
 - **Task `8.8` absence:** `8.9` references fixing `8.8` bugs, but no `8.8` commit or `PROGRESS.md` row exists in git history (exact origin `NOT FOUND` in repo).
+
+| SEP-06 | Infrastructure | Verify reset production PG credential, fresh V2 DB archive, pause backed-up legacy, create isolated V2 dev schema and Preview bindings, reconcile migration history read-only, and add controlled Actions drafts | L2/L3/L4 | partial: hosted release and recovery gates remain | 2026-12-11 |
+
+| SEP-07 | Infrastructure verification | Pass 186 offline tests and full isolated development lifecycle; add canonical sequence privilege hardening (dev only), matching 866-object schema fingerprints, independent dev owner admin and synthetic demo | L2/L3/L4 | partial: Actions, Vercel hostname and production approval pending | 2026-12-11 |
+
+
+## Antigravity checkpoint — 2026-12-11
+
+- V2 remains live on the established deployment `dpl_3wMiSCpWVoNrEQsXtgh86PCp6PMV`, Production DB `inwwoxirmmmhtjpdeflm`: 7 published papers, 7 PDFs, 2 logos, 1 admin preserved. AI paused. Production release/migration approval has not been granted for the new infrastructure change. PR #5 was already merged earlier.
+- Fresh legacy and V2 DB/roles backups passed SHA256 and full archive decoding. Legacy public restore/10 Storage-object recovery evidence verified; complete managed V2 recovery rehearsal remains open. Legacy integration deploy toggle disabled and legacy Supabase paused without deletion.
+- Independent free dev project `ezbssbftfoxedcgshpjn` created, canonical schema installed, isolated Preview keys/Auth configured. Development audit-sequence REVOKE applied via CLI, both covered schema fingerprints now match across 866 objects. Separate owner admin and one persistent fictional TEST_ paper/course/PDF seeded; idempotent repeat passed. No production data copied.
+- Development and Production GitHub Environments configured with branch restrictions and encrypted secrets; Production requires founder review. All workflow/application/instruction changes remain local and uncommitted. Vercel dev domain is associated with `develop`, but hosted development deployment, Hostinger DNS and TLS verification are pending. Empty Vercel dev shell/obsolete branches retained; `old-collegepapers` untouched.
+- Earlier complete offline suite: **186 passed, 0 failed**, plus clean-install lint/build and actual isolated-dev lifecycle/Testing Mode checks. Two final CLI-serialization regression tests were added afterward and were **not run** before stop. The latest comparator/reconstruction patch, demo seeder and sequence migration need final tests/review. Read-only checks after the patch passed: dev has no pending SQL; production lists only `20261211160142_restrict_audit_sequence_browser_access.sql`, unapplied.
+- Critical remaining security gate: scope cleanup does not revoke credentials in immutable old Previews. Coordinate production API-key rotation with tested new live/recovery builds and explicit approval. Production Testing Mode signer is not configured. No permanent project-wide Vercel bypass was created; automatic approval rejected that broad setting and ambiguous link revocation. Planned per-candidate expiring access remains to be rehearsed.
+- Resume order: preserve/inspect → run final serialization/unit/lint/build/review gates → commit/push develop and exercise Actions/protected candidate → verify exact dev domain and give founder the recorded CNAME → finish recovery/security evidence → request approval for concrete production PR/SQL/release/rotation → verify live → cleanup last. Exact file inventory, provider IDs, Keychain item names, evidence paths and technical risks are in HANDOVER.md, with links to existing runbooks. All credentials remain private in macOS Keychain/GitHub/Vercel settings; none are recorded here.
+
+| SEP-08 | Resume audit | Reverify local/remote checkpoint, available secure credentials, isolated Preview scopes, unchanged live data and matching schema gates; execute final serialization regressions and 189 offline tests | L1/L2 | pass; protected development deployment rehearsal next | 2026-12-12 |
