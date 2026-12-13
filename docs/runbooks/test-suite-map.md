@@ -1,0 +1,66 @@
+# Test suite map
+
+Paths at the starting commit map to the current test paths. Database-connected integration tests require the development safety process in [Testing and real-data safety](testing-and-real-data-safety.md).
+
+| Old path | New path |
+| --- | --- |
+| `scripts/assert-dev-env.test.mjs` | `tests/unit/development-environment-guard.test.mjs` |
+| `scripts/legacy-test-snapshot-wiring.test.mjs` | `tests/unit/integration-snapshot-lifecycle.test.mjs` |
+| `scripts/test-ai-assistant.test.mjs` | `tests/unit/ai-assistant.test.mjs` |
+| `scripts/test-ai-extractor.test.mjs` | `tests/unit/ai-pdf-extraction.test.mjs` |
+| `scripts/test-ai-historian.test.mjs` | `tests/unit/ai-question-history.test.mjs` |
+| `scripts/test-ai-pause.test.mjs` | `tests/unit/ai-pause-gate.test.mjs` |
+| `scripts/test-analytics-consent.test.mjs` | `tests/unit/analytics-consent.test.mjs` |
+| `scripts/test-bookmark-migration.test.mjs` | `tests/unit/saved-paper-bookmark-migration.test.mjs` |
+| `scripts/test-bounded-storage-download.test.mjs` | `tests/unit/bounded-storage-download.test.mjs` |
+| `scripts/test-deployment-access.test.mjs` | `tests/unit/deployment-access.test.mjs` |
+| `scripts/test-development-access.test.mjs` | `tests/unit/development-site-access.test.mjs` |
+| `scripts/test-development-deployment.test.mjs` | `tests/unit/development-deployment-alias.test.mjs` |
+| `scripts/test-download-filename.test.mjs` | `tests/unit/paper-download-filename.test.mjs` |
+| `scripts/test-feature-flags.test.mjs` | `tests/unit/feature-flags.test.mjs` |
+| `scripts/test-institution-logo.test.mjs` | `tests/unit/institution-logo-validation.test.mjs` |
+| `scripts/test-migration-automation.test.mjs` | `tests/unit/release-migration-automation.test.mjs` |
+| `scripts/test-paper-archive-filter.test.mjs` | `tests/unit/paper-archive-filters.test.mjs` |
+| `scripts/test-paper-delete.test.mjs` | `tests/unit/paper-deletion-requests.test.mjs` |
+| `scripts/test-pdf-cleanup.test.mjs` | `tests/unit/pdf-metadata-cleanup.test.mjs` |
+| `scripts/test-pdf-upload-client.test.mjs` | `tests/unit/pdf-upload-client.test.mjs` |
+| `scripts/test-pdf-upload-flow.test.mjs` | `tests/unit/pdf-upload-finalization.test.mjs` |
+| `scripts/test-release-promotion.test.mjs` | `tests/unit/release-promotion.test.mjs` |
+| `scripts/test-safe-cleanup-scope.test.mjs` | `tests/unit/synthetic-fixture-cleanup-scope.test.mjs` |
+| `scripts/test-supabase-production-config.test.mjs` | `tests/unit/supabase-production-configuration.test.mjs` |
+| `scripts/test-task-10-2.mjs` | `tests/integration/catalogue-rendering-and-cache-invalidation.mjs` |
+| `scripts/test-task-10-3-session-cache.test.mjs` | `tests/unit/admin-session-cache.test.mjs` |
+| `scripts/test-task-4-1b.mjs` | `tests/integration/paper-upload-security-and-audit.mjs` |
+| `scripts/test-task-4-2.mjs` | `tests/integration/paper-publication-and-visibility.mjs` |
+| `scripts/test-task-4-2b.mjs` | `tests/integration/paper-audit-and-admin-list-scope.mjs` |
+| `scripts/test-task-5-1.mjs` | `tests/integration/public-catalogue-and-student-paper-list.mjs` |
+| `scripts/test-task-5-1b.mjs` | `tests/integration/local-subject-and-student-category.mjs` |
+| `scripts/test-task-5-2.mjs` | `tests/integration/admin-catalogue-crud-and-scope.mjs` |
+| `scripts/test-task-6-1.mjs` | `tests/integration/catalogue-ui-navigation-and-screenshots.mjs` |
+| `scripts/test-task-6-1b.mjs` | `tests/integration/university-college-selection.mjs` |
+| `scripts/test-task-6-2.mjs` | `tests/integration/subject-paper-listing-funnel.mjs` |
+| `scripts/test-task-6-3.mjs` | `tests/integration/saved-papers-ui-and-bookmark-migration.mjs` |
+| `scripts/test-task-7-3-wiring.mjs` | `tests/integration/paper-publication-ai-queue-wiring.mjs` |
+| `scripts/test-task-8-1.mjs` | `tests/integration/admin-authentication-and-panel-shell.mjs` |
+| `scripts/test-task-8-10.mjs` | `tests/integration/curriculum-dependencies-and-safe-deletion.mjs` |
+| `scripts/test-task-8-2-guards.test.mjs` | `tests/unit/admin-role-mutation-and-route-guards.test.mjs` |
+| `scripts/test-task-8-2.mjs` | `tests/integration/admin-and-role-management.mjs` |
+| `scripts/test-task-8-3-guards.test.mjs` | `tests/unit/admin-cookie-csrf-and-institution-guards.test.mjs` |
+| `scripts/test-task-8-3.mjs` | `tests/integration/admin-cookie-sessions-and-institution-management.mjs` |
+| `scripts/test-task-8-3b-guards.test.mjs` | `tests/unit/curriculum-permissions-and-safe-delete.test.mjs` |
+| `scripts/test-task-8-3b.mjs` | `tests/integration/academic-curriculum-management.mjs` |
+| `scripts/test-task-8-4-guards.test.mjs` | `tests/unit/paper-upload-and-management-guards.test.mjs` |
+| `scripts/test-task-8-4.mjs` | `tests/integration/paper-upload-and-management-console.mjs` |
+| `scripts/test-task-8-5-guards.test.mjs` | `tests/unit/ai-analytics-and-job-retry-guards.test.mjs` |
+| `scripts/test-task-8-5.mjs` | `tests/integration/ai-pipeline-and-analytics-console.mjs` |
+| `scripts/test-task-8-6-guards.test.mjs` | `tests/unit/admin-navigation-environment-and-audit-guards.test.mjs` |
+| `scripts/test-task-8-6.mjs` | `tests/integration/admin-dashboard-audit-health-and-account.mjs` |
+| `scripts/test-task-8-7-guards.test.mjs` | `tests/unit/development-real-data-test-guards.test.mjs` |
+| `scripts/test-task-8-9.mjs` | `tests/integration/institution-paper-visibility-and-student-funnel.mjs` |
+| `scripts/test-task-9-1-guards.test.mjs` | `tests/unit/analytics-event-validation-and-pii.test.mjs` |
+| `scripts/test-task-9-1.mjs` | `tests/integration/analytics-privacy-ingestion-and-rate-limits.mjs` |
+| `scripts/test-task-9-2-guards.test.mjs` | `tests/unit/admin-user-analytics-scoping.test.mjs` |
+| `scripts/test-task-9-2.mjs` | `tests/integration/admin-user-analytics-and-retention-settings.mjs` |
+| `scripts/test-testing-mode-routes.test.mjs` | `tests/unit/developer-testing-mode-routes.test.mjs` |
+| `scripts/test-testing-mode.test.mjs` | `tests/unit/developer-testing-mode-cookie.test.mjs` |
+| `scripts/verify-task-5-2b.mjs` | `tests/integration/admin-role-scoping-denials.mjs` |

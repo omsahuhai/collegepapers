@@ -70,7 +70,7 @@ All `/admin/*` pages export `export const dynamic = 'force-dynamic'` (`app/admin
 - **Fix (`20261206122433_batch_visibility_and_curriculum_count_rpcs.sql`):**
   - Added `public.filter_visible_papers_for_institution(p_paper_ids uuid[], p_institution_id uuid, p_student_category public.student_category_code)` (`SECURITY DEFINER`, `SET search_path = ''`, granted to `service_role` only).
   - Evaluates `public.is_paper_visible_to_institution(candidate_id, p_institution_id, p_student_category)` inside PostgreSQL over `unnest(p_paper_ids)` in **1 RPC round-trip**.
-  - Used by both `listVisiblePapersForStudent` (`lib/data/papers.js#L145-L152`) and `retrieveAssistantEvidence` (`lib/ai/assistant.js`, verified in `scripts/test-task-10-2.mjs`).
+  - Used by both `listVisiblePapersForStudent` (`lib/data/papers.js#L145-L152`) and `retrieveAssistantEvidence` (`lib/ai/assistant.js`, verified in `tests/integration/catalogue-rendering-and-cache-invalidation.mjs`).
 
 ### B. Per-Request `React.cache` & Narrowed Catalogue Loaders (`lib/data/catalogue.js`)
 - Previously, `generateMetadata` and the page component both called `getInstitutionWithOfferings()`, fetching every offering, scheme, semester, and subject across the whole institution twice per SSR render.

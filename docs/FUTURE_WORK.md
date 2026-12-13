@@ -185,7 +185,7 @@
 
 - **Cross-role E2E regression suite & live Preview load verification**
   - *What it is:* Caching, region colocation (`bom1`), batched RPCs, and session caching shipped in Tasks `10.1`–`10.3`, while a single unified cross-role E2E regression suite (admin upload/publish/override -> student discovery -> download -> AI) on live Preview has not yet been assembled.
-  - *Why deferred:* Individual task integration scripts (`test-task-8-*`, `test-task-9-*`, `test-task-10-2.mjs`) cover component slices; full pre-cutover E2E verification belongs to production cutover readiness.
+  - *Why deferred:* Individual integration scripts in `tests/integration/` cover component slices; full pre-cutover E2E verification belongs to production cutover readiness.
   - *Source:* `docs/HANDOVER.md` (Tasks `6.3a`, `10.2`, `10.3`).
 
 ---
@@ -213,7 +213,7 @@
   - *Why deferred:* Pending founder preference on whether to configure custom SMTP (`inviteUserByEmail`).
   - *Source:* `lib/admin/roles-service.js`, `app/api/admin/auth/change-password/route.js` (Tasks `8.2` / `8.3`).
 
-- **Resolved in Task 8.3b — Academic curriculum structure UI & safe test teardown:** Added `/admin/curriculum` (`academic_programs`, `academic_schemes`, `semesters`, `scheme_subjects`, `institution_course_offerings`, `offering_scheme_adoptions`, `offering_local_subjects`, `assessment_types`) with strict ownership boundaries, read-only `paper_editor` reference views, and `scripts/lib/safe-test-cleanup.mjs` retiring blanket cleanup across legacy test scripts (`test-task-4-1b.mjs` et al.).
+- **Resolved in Task 8.3b — Academic curriculum structure UI & safe test teardown:** Added `/admin/curriculum` (`academic_programs`, `academic_schemes`, `semesters`, `scheme_subjects`, `institution_course_offerings`, `offering_scheme_adoptions`, `offering_local_subjects`, `assessment_types`) with strict ownership boundaries, read-only `paper_editor` reference views, and `scripts/lib/safe-test-cleanup.mjs` retiring blanket cleanup across legacy test scripts (`paper-upload-security-and-audit.mjs` et al.).
 
 - **Automated Chrome visual verification unavailable (`DevToolsActivePort` missing) — Manual founder sign-off pending**
   - *What it is:* Automated interactive Chrome/DevTools visual verification has been unavailable since Task `8.1` (`DevToolsActivePort` missing in headless sandbox). End-to-end HTTP, SSR HTML, CSRF, RBAC, upload/publish, risky-edit gates, AI pipeline/analytics, dashboard, audit log viewer, system health, account controls, and unit tests ran against the Next.js production build across `/admin/{institutions,curriculum,papers,ai,analytics,audit,health,roles,account}`, while visual layout/theme sign-off is performed manually by the founder on Preview.
@@ -226,8 +226,8 @@
 
 - **Resolved in Task 8.6 — Admin dashboard, audit log viewer, system health & my account:** Replaced `/admin` placeholder so every `ADMIN_NAV_ITEMS` route is live with zero "Coming Soon" pages (`Dashboard`, `Institutions`, `Curriculum`, `Papers`, `AI Pipeline`, `Analytics`, `Audit Logs`, `System Health`, `Admins & Roles`, `My Account`), added persistent `AdminShell` environment badge (`DEVELOPMENT` vs `PRODUCTION`/`UNKNOWN`), read-only redacted `/admin/audit` with keyset pagination + `super_admin`-only capped CSV export (`AUDIT_LOGS_EXPORTED`), `public.admin_worker_health()` (`service_role`-only RPC) powering `super_admin`-only `/admin/health`, and `/admin/account` with voluntary password change + multi-device sign-out (`ADMIN_OTHER_SESSIONS_REVOKED`).
 
-- **Legacy upload harness `scripts/test-task-4-1.mjs` historical record**
-  - *What it was:* The retired harness had a plain-Node `next/headers` import failure and an out-of-scope real-data snapshot. Its upload verification coverage lives in `scripts/test-task-4-1b.mjs`, `scripts/test-task-8-3.mjs`, and `scripts/test-task-8-4.mjs`.
+- **Retired legacy upload harness historical record**
+  - *What it was:* The retired harness had a plain-Node `next/headers` import failure and an out-of-scope real-data snapshot. Its upload verification coverage lives in `tests/integration/paper-upload-security-and-audit.mjs`, `tests/integration/admin-cookie-sessions-and-institution-management.mjs`, and `tests/integration/paper-upload-and-management-console.mjs`.
   - *Source:* Task `8.5` verification run, Task `D.1` audit, and `docs/runbooks/testing-and-real-data-safety.md` §4.
 
 - **Staging verification of seven legacy test scripts**
@@ -297,3 +297,10 @@ Remaining limits: historical public client configuration/cached HTML is not eras
 
 
 Nonblocking infrastructure follow-up is limited to full managed-service disaster-recovery rehearsal, representative performance/load measurement and existing advisor evaluation, and conservative historical branch/build retirement after preservation/dependency review. Useful fixture code/complete bundles are preserved; old-collegepapers and paused legacy remain by explicit direction. Historical public configuration/cached HTML is not a private-key privilege leak after verified rejection. These are documented limits/maintenance, not a reason to replay migrations or restart the completed production/development setup.
+
+
+## PRO-1 founder proposals
+
+- **Resolved 2026-12-13:** The founder confirmed Om Sahu as copyright holder, an all-rights-reserved license, proprietary ownership, and no open-source licensing for now.
+- Review app metadata, privacy and terms pages, not-found and error pages, favicon, robots and sitemap as a separate UI task.
+- Review Dependabot and whether a separate fast pull-request lint/build job adds value; the existing fixture already runs both checks.

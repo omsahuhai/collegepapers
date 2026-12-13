@@ -68,7 +68,7 @@ source = source[:start] + """export function deriveSupabaseRef(url) {
 }
 """ + source[end:]
 guard.write_text(source)
-test = Path('scripts/test-task-8-4.mjs')
+test = Path('tests/integration/paper-upload-and-management-console.mjs')
 source = test.read_text()
 old = "assert.equal(singleSchemeRes.aiJob?.enqueued, true, 'Published paper should enqueue AI job');"
 new = "assert.equal(singleSchemeRes.aiJob?.enqueued, false); assert.equal(singleSchemeRes.aiJob?.paused, true);"
@@ -113,4 +113,4 @@ test.write_text(source)
 PY
 
 npm run build
-node --conditions=react-server scripts/test-task-8-4.mjs
+node --conditions=react-server tests/integration/paper-upload-and-management-console.mjs

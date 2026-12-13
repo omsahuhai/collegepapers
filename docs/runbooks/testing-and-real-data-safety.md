@@ -73,38 +73,38 @@ Every test fixture must satisfy one of the strict ownership patterns enforced by
 ### 0. Historical full suite (`npm run test:all`) — disposable targets only
 Do not run this broad suite against persistent hosted development: its zero-TEST_ cleanliness assumption conflicts with the intentional demo, and older teardown can discover unrelated fixtures. Routine automation uses `.github/scripts/v2-ci-fixture.sh` in an ephemeral checkout with strictly verified loopback Supabase. The historical suite below is retained as coverage inventory and stops on the first failure (`&&` chain; requires `npm run build` up to date):
 1. **Preflight guards:** `npm run check:env` (asserts the explicitly configured safe development ref) → `npm run check:clean` (asserts 0 leftover `TEST_` rows/users/objects and `audit_logs` trigger intact).
-2. **Offline unit tests:** `npm run test:unit` (`node --test scripts/*.test.mjs`).
+2. **Offline unit tests:** `npm run test:unit` (`node --test tests/unit/*.test.mjs`).
 3. **Safe DB / Next.js E2E scripts (14 suites, in order):**
-   - `node scripts/test-task-5-1.mjs`
-   - `node scripts/test-task-5-1b.mjs`
-   - `node --env-file=.env scripts/test-task-7-3-wiring.mjs`
-   - `node --conditions=react-server --env-file=.env scripts/test-task-8-1.mjs`
-   - `node --conditions=react-server --env-file=.env scripts/test-task-8-2.mjs`
-   - `node --conditions=react-server --env-file=.env scripts/test-task-8-3.mjs`
-   - `node --conditions=react-server --env-file=.env scripts/test-task-8-3b.mjs`
-   - `node --conditions=react-server --env-file=.env scripts/test-task-8-4.mjs`
-   - `node --conditions=react-server --env-file=.env scripts/test-task-8-5.mjs`
-   - `node --env-file=.env scripts/test-task-8-9.mjs`
-   - `node --env-file=.env scripts/test-task-8-10.mjs`
-   - `node --env-file=.env scripts/test-task-9-1.mjs`
-   - `node --env-file=.env scripts/test-task-9-2.mjs`
-   - `node --env-file=.env scripts/test-task-10-2.mjs`
+   - `node tests/integration/public-catalogue-and-student-paper-list.mjs`
+   - `node tests/integration/local-subject-and-student-category.mjs`
+   - `node --env-file=.env tests/integration/paper-publication-ai-queue-wiring.mjs`
+   - `node --conditions=react-server --env-file=.env tests/integration/admin-authentication-and-panel-shell.mjs`
+   - `node --conditions=react-server --env-file=.env tests/integration/admin-and-role-management.mjs`
+   - `node --conditions=react-server --env-file=.env tests/integration/admin-cookie-sessions-and-institution-management.mjs`
+   - `node --conditions=react-server --env-file=.env tests/integration/academic-curriculum-management.mjs`
+   - `node --conditions=react-server --env-file=.env tests/integration/paper-upload-and-management-console.mjs`
+   - `node --conditions=react-server --env-file=.env tests/integration/ai-pipeline-and-analytics-console.mjs`
+   - `node --env-file=.env tests/integration/institution-paper-visibility-and-student-funnel.mjs`
+   - `node --env-file=.env tests/integration/curriculum-dependencies-and-safe-deletion.mjs`
+   - `node --env-file=.env tests/integration/analytics-privacy-ingestion-and-rate-limits.mjs`
+   - `node --env-file=.env tests/integration/admin-user-analytics-and-retention-settings.mjs`
+   - `node --env-file=.env tests/integration/catalogue-rendering-and-cache-invalidation.mjs`
 4. **Post-suite cleanliness guard:** `npm run check:clean`.
 
 ### A. Fast Offline Unit Tests (No DB / No Network)
 ```bash
-npm run test:unit   # runs node --test scripts/*.test.mjs
+npm run test:unit   # runs node --test tests/unit/*.test.mjs
 ```
-*(Or `npm run test:env` for `assert-dev-env.test.mjs` alone.)*
+*(Or `npm run test:env` for `development-environment-guard.test.mjs` alone.)*
 
-### B. DB / Next.js Integration Suites (`scripts/test-task-*.mjs`)
+### B. DB / Next.js Integration Suites (`tests/integration/*.mjs`)
 - **Prerequisites:** Valid dev `.env` / `.env.local` targeting `ezbssbftfoxedcgshpjn` with that explicit dev ref, `npm run build` up to date if the script spawns `next start`, and no active real AI jobs.
 - **Required `--conditions=react-server` flag for `server-only` scripts:**
-  Scripts that directly import Next.js server modules marked `import 'server-only'` (such as `lib/admin/audit.js` in `scripts/test-task-8-1.mjs`, `scripts/test-task-8-2.mjs`, `scripts/test-task-8-6.mjs`) **must** be invoked with:
+  Scripts that directly import Next.js server modules marked `import 'server-only'` (such as `lib/admin/audit.js` in `tests/integration/admin-authentication-and-panel-shell.mjs`, `tests/integration/admin-and-role-management.mjs`, `tests/integration/admin-dashboard-audit-health-and-account.mjs`) **must** be invoked with:
   ```bash
-  node --conditions=react-server scripts/test-task-8-2.mjs
+  node --conditions=react-server tests/integration/admin-and-role-management.mjs
   ```
-  (`scripts/test-task-10-2.mjs` registers its own `server-only` stub via `node:module` `registerHooks` and uses `node --env-file=.env scripts/test-task-10-2.mjs`.)
+  (`tests/integration/catalogue-rendering-and-cache-invalidation.mjs` registers its own `server-only` stub via `node:module` `registerHooks` and uses `node --env-file=.env tests/integration/catalogue-rendering-and-cache-invalidation.mjs`.)
 - **Disposable-only post-test cleanliness check (not the persistent demo project):**
   ```bash
   npm run check:clean
@@ -112,7 +112,7 @@ npm run test:unit   # runs node --test scripts/*.test.mjs
   Verifies zero leftover `TEST_` fixtures in `SNAPSHOT_TABLES`, `papers` bucket, `institution-logos` bucket, and `auth.users`, confirms `examination_categories = 2`, and actively probes `audit_logs` `DELETE` refusal (`audit_trigger_intact=true`).
 
 - **Institution Logo Feature Suites:**
-  - Unit tests (`scripts/test-institution-logo.test.mjs`, included in `npm run test:unit`): magic-byte format validation, `0`/`51200`/`51201` byte limits, `extractManagedLogoObjectPath`, `validateInstitutionLogoUrlInput`, `computeSquareCropSourceRect`, `buildInstitutionDiffRows`, rollback cleanup, and `institution-logos` guard checks.
+  - Unit tests (`tests/unit/institution-logo-validation.test.mjs`, included in `npm run test:unit`): magic-byte format validation, `0`/`51200`/`51201` byte limits, `extractManagedLogoObjectPath`, `validateInstitutionLogoUrlInput`, `computeSquareCropSourceRect`, `buildInstitutionDiffRows`, rollback cleanup, and `institution-logos` guard checks.
   - Integration suite (`node --env-file=.env scripts/test-institution-logo.mjs`, after `npm run build`): live `POST`/`DELETE /api/admin/institutions/logo` (`401`, `403` RBAC/CSRF, `400` rejections, `51,200`-byte SHA-256 byte-identity, old-logo deletion, institution-delete cleanup, `audit_logs` verification, anon write block).
 
 ### C. Volume Seeding & Catalogue Backup / Dry-Run Utilities
@@ -131,11 +131,11 @@ Volume seeding/teardown examples below are for disposable targets, not persisten
 ## 4. Known Broken / Retired / Excluded Test Scripts
 
 1. **Scripts excluded from `npm run test:all` (audited in Task `11.1`, 2026-12-07):**
-   - **`test-task-4-1b.mjs`, `test-task-4-2.mjs`, `test-task-4-2b.mjs`, `test-task-5-2.mjs`, `verify-task-5-2b.mjs`, `test-task-6-1.mjs`, `test-task-6-1b.mjs`:** Task `11.2a` moved the safety guard and snapshot out of `waitForServer()` into the suite scope before server start and cleanup, making the snapshot available to the final comparison. These scripts remain excluded pending staging integration verification. `6-1` and `6-1b` also depend on `/tmp/pw-env/bin/python3` Playwright.
-   - **`test-task-6-2.mjs`, `test-task-6-3.mjs`:** `serviceClient` init-order bug fixed in Task `11.1` (all API/SSR/teardown steps pass), but excluded from `test:all` because their Playwright step expects `/tmp/pw-env/bin/python3`.
-   - **`test-task-8-6.mjs`:** Excluded from `test:all` — fails `expected 401, got 200` assertion (flagged in Task `11.1` audit for follow-up).
-   - *(Note: legacy `scripts/test-task-4-1.mjs` is no longer present in `scripts/`; its upload/finalize/sweep coverage lives in `4-1b`, `8-3`, and `8-4`.)*
-2. **Pre-Task-8.7 cleanup pattern (Retired in Task `8.3b`):** All active `scripts/test-task-*.mjs` and `scripts/verify-task-5-2b.mjs` were updated in `8.3b` and `8.7` to use `cleanupVerifiedTestFixtures` and `assertSafeToRunTests`/`captureRealDataSnapshot`/`assertRealDataUnchanged`.
+   - **`paper-upload-security-and-audit.mjs`, `paper-publication-and-visibility.mjs`, `paper-audit-and-admin-list-scope.mjs`, `admin-catalogue-crud-and-scope.mjs`, `admin-role-scoping-denials.mjs`, `catalogue-ui-navigation-and-screenshots.mjs`, `university-college-selection.mjs`:** Task `11.2a` moved the safety guard and snapshot out of `waitForServer()` into the suite scope before server start and cleanup, making the snapshot available to the final comparison. These scripts remain excluded pending staging integration verification. `6-1` and `6-1b` also depend on `/tmp/pw-env/bin/python3` Playwright.
+   - **`subject-paper-listing-funnel.mjs`, `saved-papers-ui-and-bookmark-migration.mjs`:** `serviceClient` init-order bug fixed in Task `11.1` (all API/SSR/teardown steps pass), but excluded from `test:all` because their Playwright step expects `/tmp/pw-env/bin/python3`.
+   - **`admin-dashboard-audit-health-and-account.mjs`:** Excluded from `test:all` — fails `expected 401, got 200` assertion (flagged in Task `11.1` audit for follow-up).
+   - *(Note: the legacy upload harness is no longer present; its upload/finalize/sweep coverage lives in `tests/integration/`.)*
+2. **Pre-Task-8.7 cleanup pattern (Retired in Task `8.3b`):** All active `tests/integration/*.mjs` and `tests/integration/admin-role-scoping-denials.mjs` were updated in `8.3b` and `8.7` to use `cleanupVerifiedTestFixtures` and `assertSafeToRunTests`/`captureRealDataSnapshot`/`assertRealDataUnchanged`.
 
 
 The isolated development demo is seeded without deletion by `scripts/seed-development-demo.mjs` with securely supplied environment values and `AI_PROCESSING_ENABLED=false`. It uses deterministic fixture IDs and TEST_ labels, refuses Storage overwrites and preserves a completed demo on repeat. It creates one fictional PDF and course funnel only. Broad legacy test teardown can discover TEST_ rows across the development project; run routine integration suites on disposable local CI instead. If running against persistent dev, set exact fixture discovery/cleanup options and preserve the demo IDs. Never run mutating suites against production or retained legacy.
