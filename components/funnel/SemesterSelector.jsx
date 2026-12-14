@@ -15,24 +15,34 @@ export default function SemesterSelector({
   hrefBuilder = null,
   topSlot = null,
   bottomSlot = null,
+  titleOverride = null,
+  kickerOverride = null,
+  summaryText = null,
 }) {
   const steps = getBreadcrumbSteps({ university, uniRecord, collegeRecord, courseRecord });
   const backUrl = getBackUrl({ university, uniRecord, collegeRecord, courseRecord });
   const activeInstCode = collegeRecord?.code || uniRecord?.code || university;
+  const HeadingTag = showShell !== false ? 'h1' : 'h2';
 
   const panel = (
     <div className="glass-panel">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
         <div>
           <span style={{ fontSize: '0.78rem', color: 'var(--accent-cyan)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            {collegeRecord ? collegeRecord.name : uniRecord?.name || university}
+            {kickerOverride || (collegeRecord ? collegeRecord.name : uniRecord?.name || university)}
           </span>
-          <h2 style={{ fontSize: '1.45rem', marginTop: '0.2rem', fontWeight: 700 }}>
-            {courseRecord?.name || courseRecord?.display_name || courseRecord?.code}
-          </h2>
+          <HeadingTag style={{ fontSize: '1.45rem', marginTop: '0.2rem', fontWeight: 700 }}>
+            {titleOverride || courseRecord?.name || courseRecord?.display_name || courseRecord?.code}
+          </HeadingTag>
         </div>
         {topSlot}
       </div>
+
+      {summaryText && (
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', marginBottom: '1.25rem' }}>
+          {summaryText}
+        </p>
+      )}
 
       <div style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
         {semesters && semesters.length > 0 ? (
@@ -40,9 +50,11 @@ export default function SemesterSelector({
             const isObj = typeof semItem === 'object' && semItem !== null;
             const semNum = isObj ? semItem.semester_number : String(semItem).replace(/\D+/g, '') || String(idx + 1);
             const semLabel = isObj ? semItem.name || `Semester ${semItem.semester_number}` : String(semItem);
-            const subtitle = isObj && semItem.subjectCount != null
-              ? `${semItem.subjectCount} subject(s) in archive`
-              : 'Previous Year Question Papers';
+            const subtitle = isObj && semItem.subtitle
+              ? semItem.subtitle
+              : isObj && semItem.subjectCount != null
+                ? `${semItem.subjectCount} subject(s) in archive`
+                : 'Previous Year Question Papers';
             const href = hrefBuilder
               ? hrefBuilder(semItem)
               : `/institutions/${activeInstCode}/${courseRecord.code}/${semNum}`;

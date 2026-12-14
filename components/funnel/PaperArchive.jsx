@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import Header from '../Header';
 import PaperRow from '../PaperRow';
@@ -24,6 +25,12 @@ export default function PaperArchive({
   years = [],
   activeCategory = 'regular',
   aiEnabled = false,
+  showShell = true,
+  titleOverride = null,
+  kickerOverride = null,
+  summaryText = null,
+  alternateAvailabilityNotice = null,
+  bottomSlot = null,
 }) {
   const searchParams = useSearchParams();
   const filterType = searchParams?.get('type');
@@ -61,6 +68,13 @@ export default function PaperArchive({
 
   const steps = getBreadcrumbSteps({ university, uniRecord, collegeRecord, courseRecord, selectedSemester, semesterNumber, selectedSubject });
   const backUrl = getBackUrl({ university, uniRecord, collegeRecord, courseRecord, selectedSemester, semesterNumber, selectedSubject });
+  const HeadingTag = showShell !== false ? 'h1' : 'h2';
+  const showAlternateNotice = Boolean(
+    viewState.mode === 'empty_category' &&
+      alternateAvailabilityNotice &&
+      alternateAvailabilityNotice.count > 0 &&
+      currentCategory !== alternateAvailabilityNotice.targetCategory
+  );
 
   return (
     <main className="container animate-fade-in">
@@ -72,17 +86,23 @@ export default function PaperArchive({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
           <div>
             <span style={{ fontSize: '0.78rem', color: 'var(--accent-cyan)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              {selectedSemester} &bull; {selectedSubject}
+              {kickerOverride || `${selectedSemester} \u2022 ${selectedSubject}`}
             </span>
-            <h2 style={{ fontSize: '1.45rem', marginTop: '0.2rem', fontWeight: 700 }}>
-              Question Papers
-            </h2>
+            <HeadingTag style={{ fontSize: '1.45rem', marginTop: '0.2rem', fontWeight: 700 }}>
+              {titleOverride || `${selectedSubject} Question Papers`}
+            </HeadingTag>
           </div>
         </div>
 
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', marginBottom: '1.75rem', lineHeight: '1.5' }}>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', marginBottom: summaryText ? '0.6rem' : '1.75rem', lineHeight: '1.5' }}>
           Please select both Exam Type and PYQ Year from the dropdowns below, then click &quot;See Papers&quot; to search and view the archives.
         </p>
+
+        {summaryText && (
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', marginBottom: '1.5rem', lineHeight: '1.5' }}>
+            {summaryText}
+          </p>
+        )}
 
         <PapersFilterBar examTypes={examTypes} years={years} />
 
@@ -118,11 +138,26 @@ export default function PaperArchive({
               </svg>
             </div>
             <p style={{ color: 'var(--text-primary)', fontSize: '0.98rem', fontWeight: 700 }}>
-              {viewState.title}
+              {showAlternateNotice ? alternateAvailabilityNotice.title : viewState.title}
             </p>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', maxWidth: '46ch', lineHeight: 1.5 }}>
-              {viewState.description}
+              {showAlternateNotice ? alternateAvailabilityNotice.description : viewState.description}
             </p>
+            {showAlternateNotice && alternateAvailabilityNotice.href && (
+              <Link
+                href={alternateAvailabilityNotice.href}
+                rel={alternateAvailabilityNotice.nofollow ? 'nofollow' : undefined}
+                style={{
+                  marginTop: '0.35rem',
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  color: 'var(--accent-cyan)',
+                  textDecoration: 'underline',
+                }}
+              >
+                {alternateAvailabilityNotice.linkLabel || 'View available papers'}
+              </Link>
+            )}
           </div>
         ) : showPapers ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
@@ -174,6 +209,8 @@ export default function PaperArchive({
             </p>
           </div>
         )}
+
+        {bottomSlot}
       </div>
     </main>
   );
