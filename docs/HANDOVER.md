@@ -1,7 +1,17 @@
 # CollegePapers — Session Handover Guide
 
 
-## Current release status — 2026-12-12: LIVE, retired-key rejection verified
+## Current integration checkpoint — 2026-12-14
+
+This checkpoint supersedes older release and PRO-2 status statements below. Production main is `95583ec152e7077be8c57f37e9d66359fcf81561`. Production workflow [49239314004](https://github.com/omsahuhai/collegepapers/actions/runs/49239314004) passed both jobs, and apex and www point to READY deployment `dpl_JBqur7BEfC8QhaiQWTzYpKMxEydv` built from that SHA. Apex returned 308 to www and the public homepage returned 200. The independent development hostname remains protected and returned a Vercel sign-in redirect.
+
+PRO-2's five migrations are already applied to production. A read-only production ledger check found 41 entries with head `20261213144713`, no missing, unknown or changed reviewed migration content, and 873 covered schema objects with fingerprint `f298ba692d2f1677946154ad6dfdfb85820ea2735350791731d39d1ca8c78bd3`, matching the reviewed development fingerprint. The schema baseline records that verified state. The read-only inventory showed seven published papers and seven objects in the private papers bucket with no missing Storage links. These are point-in-time observations and legitimate additions remain valid.
+
+PRO-9 PR #12 feature head `5af87d71fcce1793530b8091a715ee0482fcd5ed` passed hosted isolated CI, 230 independent unit tests, 85 synthetic HTTP assertions and Reviewer SHIP. The founder approved its integration into develop and its standard protected Development workflow. Fresh checks and review apply to the final integration candidate. The SEO changes are not yet live. Production merge, release workflow, promotion and Search Console submission remain pending explicit founder release approval. Domain ownership in Search Console is already verified. After approved release, follow [Search Console setup](runbooks/search-console.md). Preserve all papers and Storage objects, including new uploads.
+
+
+
+## Historical release status — 2026-12-12: LIVE, retired-key rejection verified
 
 - PR#7 approved head `0d3b315` merged as **`da9eede7c6527cf7d1fb137bcac3492572a0ea64`** (same tree). Production workflow [48989112986](https://github.com/omsahuhai/collegepapers/actions/runs/48989112986) passed. Apex/www remain on **`dpl_2iSq7irPEtptExYyGobvkpHmEC5s`**; no redeployment or alias change occurred during the focused revocation investigation. AI remains paused, no student accounts or paid services added.
 - Only `20261211160142_restrict_audit_sequence_browser_access.sql` was added (production ledger35→36). All866 covered DDL objects retain the reviewed fingerprint. All public-table fingerprints and full paper/Storage/Auth snapshots are unchanged. Fresh live and recovery checks after effective denial passed all7 PDF hashes, admin401, AI503 and dev-demo404; live signed Testing Mode analytics202/accepted0/no visitor cookie/no auth grant and indexable homepage200 passed.
@@ -391,3 +401,7 @@ Summary of key open categories:
 ## PRO-2 advisor checkpoint — 2026-12-13
 
 PRO-2 applied four advisor-hardening migrations to development and passed the original independent Tester checks. Reviewer found a repeated exclusive-lock issue in the partition creator; a fifth forward-only lock guard migration is now applied on development with independent rollback-scoped Tester PASS and Reviewer SHIP on 2026-12-14. Production remains unchanged and needs exact SQL approval. See [database advisor runbook](runbooks/database-advisor-pro2.md).
+
+## PRO-9 search discovery candidate
+
+PRO-9 adds request-aware robots and sitemap endpoints, canonical metadata and structured data for the public academic funnel. Public discovery is restricted to the canonical production host and the sitemap uses the existing student visibility reader. The independent Tester passed 230 unit tests and 85 synthetic HTTP assertions, and the Reviewer issued SHIP for founder sign-off. Founder approved implementation on 2026-12-14. The feature branch is aligned with the merged PRO-1 and PRO-2 baseline. Hosted verification, production release approval and Search Console submission remain pending. See [Search Console setup](runbooks/search-console.md) for the release checks and the catalogue completeness limitation.

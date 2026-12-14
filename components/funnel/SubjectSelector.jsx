@@ -4,6 +4,7 @@ import SelectorList from '../SelectorList';
 import BackButton from '../BackButton';
 import BreadcrumbNav from '../BreadcrumbNav';
 import { getBreadcrumbSteps, getBackUrl } from '../../lib/navigation';
+import { safeSubjectSlug } from '../../lib/seo/shared.mjs';
 
 export default function SubjectSelector({
   university,
@@ -60,7 +61,11 @@ export default function SubjectSelector({
             const subtitle = isObj
               ? `${code || 'Subject'}${sub.is_local ? ' · Local Elective' : ''}`
               : 'Subject Archives';
-            const subSlug = encodeURIComponent(code || title);
+            const dotCode = code === '.' || code === '..';
+            const slug = dotCode
+              ? safeSubjectSlug({ subjects }, semSeg, sub) || code
+              : code || title;
+            const subSlug = encodeURIComponent(slug);
             const href = hrefBuilder
               ? hrefBuilder(sub)
               : `/institutions/${activeInstCode}/${courseRecord.code}/${semSeg}/${subSlug}`;

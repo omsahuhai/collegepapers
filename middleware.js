@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { isPublicSearchHost } from './lib/seo/shared.mjs';
 import {
   developmentAccessGate,
   developmentRequestHeaders,
@@ -195,7 +196,13 @@ export async function middleware(request) {
   const response = pathname === '/admin' || pathname.startsWith('/admin/')
     ? await adminMiddleware(request)
     : NextResponse.next(developmentForwardOptions(request));
-  return isDevelopmentDeployment() ? protectDevelopmentResponse(response) : response;
+  if (isDevelopmentDeployment()) return protectDevelopmentResponse(response);
+  if (!isPublicSearchHost(request.headers.get('host')) ||
+      pathname === '/admin' || pathname.startsWith('/admin/') ||
+      pathname === '/api' || pathname.startsWith('/api/')) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
+  return response;
 }
 
 export const config = {
