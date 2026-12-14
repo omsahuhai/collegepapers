@@ -1,22 +1,14 @@
 # Phase 7 — AI Pipeline Audit & Design (`03-ai-pipeline-design.md`)
 
-**SEP-01 local change:** Student paper analysis, pass strategy and assistant
-endpoints check their individual server-side flags and the Previous-year Papers
-flag before reading paper data or invoking AI. The assistant also remains
-subject to the independent `AI_PROCESSING_ENABLED` pause. The student AI
-button retains its existing coming-soon presentation, and the Pass Strategy
-modal remains unmounted. This flag migration has not been applied or verified
-against a hosted project.
+## Current operation
 
-> **Task:** `7.0` — AI Pipeline Audit & Design (Read-only L1 Audit)  
-> **Branch:** `architecture/database-v2`  
-> **Target Dev Project:** `inwwoxirmmmhtjpdeflm` (`collegepapers-dev`) — *production `osdqszlyyhetdnlargrn` untouched*  
-> **Governing Decisions:** `D1`, `D1a`, `D5`, `D7` (`docs/HANDOVER.md#L24-L36`)  
-> **Constraint:** Free-tier infrastructure only (Supabase Free, Vercel Hobby, Gemini Free Tier); zero paid services without founder approval.
+The AI pipeline is implemented, and provider processing remains paused in production and protected Development. The student AI button displays a coming-soon message. The Assistant API is feature-gated and the student chat UI remains deferred. Read-only paper intelligence and pass strategy use stored outputs. Production release smoke verified the paused worker response.
+
+AI processing is separate from search discovery. Keep the extractor/historian/queue, quotas, Vault and cron configuration idle for PRO-10. Any re-enable requires a founder decision and the checks in [Future work](../FUTURE_WORK.md). The audit below describes Phase 7 on its original branch and historical environment. Use [Handover](../HANDOVER.md) for current project refs and approval boundaries.
 
 ---
 
-## 1. Current-State Findings (Audit A–C)
+## 1. Historical pre-implementation findings (Audit A–C)
 
 ### A. Current AI Code & UI Callers
 
@@ -104,7 +96,7 @@ Catalog check on dev `inwwoxirmmmhtjpdeflm` (`pg_available_extensions`):
 Analysis of the four transport questions:
 
 1. **Vercel Deployment Protection on Preview Deployments:**
-   - `docs/HANDOVER.md#L17` restricts deployments on `architecture/database-v2` to **Vercel Previews only** (`production` untouched until Phase 10).
+   - the Phase 7 handover restricts deployments on `architecture/database-v2` to **Vercel Previews only** (`production` untouched until Phase 10).
    - Whether Deployment Protection is currently enabled on this project's Vercel Preview deployments is **NOT FOUND** in checked-in repo files (no `vercel.json` or `.vercel/` directory in repo; Vercel MCP OAuth refresh token was invalid during this session).
    - Per Vercel Deployment Protection docs (`https://vercel.com/docs/deployment-protection` and `https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/protection-bypass-automation`), when Standard/Vercel Authentication protection is active on Previews, unauthenticated requests from Supabase `pg_net` receive a `401`/`403` protection challenge before reaching the Next.js route.
    - **Bypass mechanism:** Enable **Protection Bypass for Automation** in Vercel Project Settings -> Deployment Protection, which exposes `VERCEL_AUTOMATION_BYPASS_SECRET` to builds and accepts the secret via HTTP header `x-vercel-protection-bypass: <secret>` (or query param `?x-vercel-protection-bypass=<secret>`). *(Note: `x-vercel-trusted-oidc-idp-token` is for Vercel OIDC Trusted Sources in CLI/CI, not static `pg_net` requests.)*
@@ -247,7 +239,7 @@ flowchart TD
 
 ### I. Applying D1 / D1a / D5 to AI Outputs
 
-1. **Strict Isolation Requirement:** Under **D1** and **D1a** (`docs/HANDOVER.md#L26-L27`), `internal_exams` papers belong exclusively to `conducting_institution_id` and must never be exposed to any other institution. Under **D5** (`#L33`), `internal_exams` are `'regular'`-only. AI-extracted questions, summaries, and revision strategies for an internal paper carry the same confidential exam content and **must obey identical isolation**.
+1. **Strict Isolation Requirement:** Under **D1** and **D1a** (see [ADR-01 and ADR-02](02-adr-and-erd.md)), `internal_exams` papers belong exclusively to `conducting_institution_id` and must never be exposed to any other institution. Under **D5** (`#L33`), `internal_exams` are `'regular'`-only. AI-extracted questions, summaries, and revision strategies for an internal paper carry the same confidential exam content and **must obey identical isolation**.
 2. **Enforcement Architecture:**
    - Keep `paper_intelligence`, `paper_questions`, and `paper_processing_jobs` with **zero grants** to `anon`/`authenticated` and **zero permissive RLS policies** (`20261128145223_role_model_and_rls_policies.sql#L496-L500`).
    - All student-facing AI endpoints (`GET /api/ai/paper-analysis`, `POST /api/ai/pass-strategy`) MUST execute server-side (`service_role`) **only after** calling `supabase.rpc('is_paper_visible_to_institution', { p_paper_id, p_institution_id, p_student_category })` and receiving `true` (which enforces `is_published = true`, `paper_student_categories`, D5 `internal_exams` regular-only, D1/D1a `conducting_institution_id = p_institution_id`, manual exclude veto, and manual include / scheme adoption).

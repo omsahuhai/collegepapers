@@ -1,5 +1,7 @@
 # SEP-01 CollegePapers production and development separation
 
+> Historical verification report. Follow the [current handover](../HANDOVER.md) and [release runbook](production-development-cutover.md) before taking any operational action.
+
 **2026-12-09 · Local preparation and release audit · Partial**
 
 V1 code is preserved on GitHub and in a verified local bundle. Production served the same READY V1 deployment after the tag was published. The independent reviewer approved the local V2 feature-flag changes after a second test and review round. Production data preservation and the cutover are held at the founder approval gate.

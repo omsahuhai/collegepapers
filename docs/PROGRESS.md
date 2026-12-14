@@ -196,8 +196,20 @@ The one-time recovery override was cleared after no-active-release/current-live+
 
 | PRO-9 | Search discovery | Add public sitemap, indexing safeguards, metadata, structured data and Search Console guide | L2 | independent Tester PASS and Reviewer SHIP locally (230 unit tests and 85 synthetic HTTP assertions). Founder approved implementation on 2026-12-14. Production release approval and hosted verification pending | 2026-12-13 |
 
-## PRO-9 integration preparation — 2026-12-14
+## PRO-9 integration preparation — 2026-12-14 (historical gate)
 
 | Task ID | Phase | One-line description | Approval level | Outcome | Date |
 | --- | --- | --- | --- | --- | --- |
 | PRO-9 integration | Integration preparation | Record verified production schema baseline and current release evidence for the reviewed SEO candidate | L2 and read-only production verification | Preparation in progress. Production workflow 49239314004 passed for main `95583ec152e7077be8c57f37e9d66359fcf81561`, with READY deployment `dpl_JBqur7BEfC8QhaiQWTzYpKMxEydv`. Production ledger has 41 entries and head `20261213144713`; 873-object fingerprint matches development. Feature head `5af87d71fcce1793530b8091a715ee0482fcd5ed` passed hosted isolated CI and prior independent tests/review. Final candidate gates and develop integration remain pending. Production release needs founder approval. | 2026-12-14 |
+
+## Release and Antigravity handover — 2026-12-14
+
+| Work | Implemented and tested | Merge and deployment | Remaining |
+| --- | --- | --- | --- |
+| PRO-1 | Repo policy, docs, and test organization. Independent Tester/Reviewer and hosted fixture passed. | [PR #9](https://github.com/omsahuhai/collegepapers/pull/9) and [release PR #11](https://github.com/omsahuhai/collegepapers/pull/11), deployed by [49239314004](https://github.com/omsahuhai/collegepapers/actions/runs/49239314004). | Deferred proposals are in [Future work](FUTURE_WORK.md). |
+| PRO-2 | Five advisor migrations and admin identity correction. Independent checks covered role claims, analytics partition RLS/lock guard and rollup. | [PR #10](https://github.com/omsahuhai/collegepapers/pull/10) and PR #11. Both ledgers end at `20261213144713`. Verified 41 production / 35 development entries and matching 873-object schema digest. | Deferred advisor and coverage limitations remain in the [PRO-2 runbook](runbooks/database-advisor-pro2.md). |
+| PRO-9 | 230 unit tests, 85 synthetic SEO HTTP assertions, seven Preview checks, 21 release checks, independent review and hosted CI passed. | [PR #12](https://github.com/omsahuhai/collegepapers/pull/12) to develop `6309039`; [PR #13](https://github.com/omsahuhai/collegepapers/pull/13) to main `997b055`. [Production run 49250074303](https://github.com/omsahuhai/collegepapers/actions/runs/49250074303) succeeded with migration approval disabled. Apex/www serve READY `dpl_4eX2jm286gypuq5cEUqAz1zPjthN`. | Submission and indexing requests deferred until PRO-10 deployment and verification. |
+| PRO-10 | Planned Antigravity task. No repository implementation or tests found in inspected refs. | No PR or deployment verified. | Implement from founder-approved scope and verify independently. |
+| Handover | Docs-only reconciliation of remote Git, Actions, read-only Supabase/Vercel and live HTTP. | No app, database, workflow or infrastructure change in this task. | Review the docs PR for integration. |
+
+Live PRO-9 check covered all 14 unique sitemap URLs, including six published subject archives. Robots, apex redirect, canonicals, sharing metadata, WebSite/BreadcrumbList JSON-LD, mobile HTML, filtered and private cases, admin denial, and Development access protection passed. The sitemap took 3.8 seconds in one observation. This is a small live crawl, without load or field performance evidence. The read-only production paper digest matched the prior observation. Seven published papers had seven private linked objects with no missing links. Main and develop contained identical files, with main one release merge ahead.

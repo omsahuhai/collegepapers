@@ -64,3 +64,7 @@ Paths at the starting commit map to the current test paths. Database-connected i
 | `scripts/test-testing-mode-routes.test.mjs` | `tests/unit/developer-testing-mode-routes.test.mjs` |
 | `scripts/test-testing-mode.test.mjs` | `tests/unit/developer-testing-mode-cookie.test.mjs` |
 | `scripts/verify-task-5-2b.mjs` | `tests/integration/admin-role-scoping-denials.mjs` |
+
+## SEO HTTP fixture
+
+`node --test tests/unit/seo-shared.test.mjs` runs offline canonical, host-policy and slug tests. For route integration, build and start an isolated copy of the app with `tests/fixtures/pro9-supabase.cjs` preloaded through `NODE_OPTIONS`, placeholder V2 config bound to `http://127.0.0.1:65432`, a unique `PRO9_TEST_RUN_DIR`, and no inherited secrets or hosted access. The fixture rejects any other Supabase origin. Bind Next to loopback, then run `python3 tests/integration/seo-http.test.py <port>`. The harness sends synthetic canonical and noncanonical Host headers. Keep this separate from the hosted GitHub fixture and from live post-release smoke.

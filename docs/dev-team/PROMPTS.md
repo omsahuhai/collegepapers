@@ -27,7 +27,7 @@ Feature request:
 
 ## ChatGPT Work · four separate chats
 
-Start each chat with access to the same local checkout. Paste the shared header and then one role block. Start the next chat only after the previous handoff passes its gate. The same prompts also work in separate Codex chats targeted at the same checkout.
+Start each chat with access to the same local checkout. Paste the shared header and then one role block. Start the next chat only after the previous handoff passes its gate. The same prompts work in separate Antigravity or Codex agent sessions targeted at the same checkout. See [Antigravity setup](README.md#4-resume-in-antigravity).
 
 **Shared header**
 

@@ -2,25 +2,7 @@
 
 > Developer Testing Mode is checked only by analytics ingestion. Public cached pages do not read the testing cookie.
 
-**SEP-03 local compatibility update:** The five public catalogue pages with
-`revalidate = 60` opt into `fetchCache = 'default-cache'` to preserve
-their intended public-fetch cache behavior with Next.js 16. The subject
-archive remains dynamic, while the service-role client retains its explicit
-no-store fetch. Validate actual cache behavior in a protected deployment.
-
-**SEP-01 local change:** Flag-protected routes read the relevant
-`app_settings` keys through the server client on each request with no
-persistent flag cache. Flag administration bypasses both admin session
-caches for its API requests. Previously issued signed downloads retain their
-existing expiry. The feature flag migration and performance impact remain
-unverified in a hosted environment.
-Legacy bookmark resolution keeps transient failures retryable and checks for
-localStorage changes before committing an asynchronous migration result.
-
-Original Task 11.4 removes in-memory cache reseeding on signed-cookie hits, so a cookie hit cannot start another 15-second cache lifetime. The end-to-end revocation window remains to be verified.
-
-> **Purpose:** Canonical route-by-route reference for Vercel function colocation, Next.js ISR vs `force-dynamic` boundaries, `React.cache` data-layer narrowing, SQL batching RPCs, and the 15-second admin session cache with its security/revocation trade-offs.
-> **Origin:** Phase 10 (`Tasks 10.1`, `10.2`, `10.3`, plus `5222d8d`), verified against `vercel.json`, `middleware.js`, `app/layout.js`, `app/**/page.js`, `lib/data/catalogue.js`, `lib/data/papers.js`, `lib/supabase-public.js`, `lib/admin/session-cache.js`, `lib/admin/edge-auth.js`, `lib/admin/session.js`, `lib/admin/audit.js`, `lib/admin/curriculum-service.js`, `lib/admin/papers-service.js`, `lib/ai/assistant.js`, `lib/ai/extractor.js`, and migration `20261206122433_batch_visibility_and_curriculum_count_rpcs.sql`.
+The deployed Next.js 16 catalogue retains the 60-second public revalidation policy and `fetchCache = 'default-cache'` at its academic index levels. Subject archives and service-role reads remain dynamic. Feature flags are project-specific server reads, without a new persistent cross-request cache. The route matrix and original performance changes below provide implementation detail.
 
 ---
 
@@ -33,7 +15,7 @@ Original Task 11.4 removes in-memory cache reseeding on signed-cookie hits, so a
     "regions": ["bom1"]
   }
   ```
-- **Why `bom1`:** Dev Supabase (`inwwoxirmmmhtjpdeflm`) is hosted in `ap-south-1` (Mumbai). Pinning Vercel serverless functions to `bom1` (Mumbai) eliminates cross-continent round-trips on multi-query SSR pages and API routes (e.g. default `iad1` ↔ `ap-south-1` RTT).
+- **Why `bom1`:** Both active Supabase projects are hosted in `ap-south-1` (Mumbai). The live production ref is `inwwoxirmmmhtjpdeflm` and isolated development is `ezbssbftfoxedcgshpjn`. Pinning Vercel serverless functions to `bom1` (Mumbai) eliminates cross-continent round-trips on multi-query SSR pages and API routes (e.g. default `iad1` ↔ `ap-south-1` RTT).
 
 ---
 
@@ -55,11 +37,11 @@ Original Task 11.4 removes in-memory cache reseeding on signed-cookie hits, so a
 
 ### B. API Routes (`app/api/`)
 
-All API route handlers explicitly export `export const dynamic = 'force-dynamic'` and `export const runtime = 'nodejs'` (with most also exporting `export const fetchCache = 'force-no-store'`), ensuring zero stale caching for auth checks, signed Storage URLs (`GET /api/download`, `GET /api/admin/papers/[id]/pdf`), visibility evaluation, AI quotas, and analytics ingestion.
+Dynamic API routes covering these features export `export const dynamic = 'force-dynamic'` and `export const runtime = 'nodejs'` (with most also exporting `export const fetchCache = 'force-no-store'`), ensuring zero stale caching for auth checks, signed Storage URLs (`GET /api/download`, `GET /api/admin/papers/[id]/pdf`), visibility evaluation, AI quotas, and analytics ingestion.
 
 ### C. Admin Panel (`app/admin/`)
 
-All `/admin/*` pages export `export const dynamic = 'force-dynamic'` (`app/admin/(panel)/layout.js#L6` and every route page). Every admin section includes a Next.js `loading.js` boundary rendering `<AdminSectionSkeleton />` (`components/AdminSectionSkeleton.jsx`, `Task 10.3`) for immediate navigation feedback while SSR runs.
+The protected admin panel uses `force-dynamic` in `app/admin/(panel)/layout.js`. Major admin sections include a Next.js `loading.js` boundary rendering `<AdminSectionSkeleton />` (`components/AdminSectionSkeleton.jsx`, `Task 10.3`) for immediate navigation feedback while SSR runs.
 
 ---
 
@@ -123,3 +105,5 @@ Now:
 The sitemap and robots endpoints are request-aware and return `no-store` so a response for one host cannot be reused on another. The sitemap traverses existing catalogue readers and performs visibility checks sequentially. It has no long-lived discovery cache and returns a temporary error when the explicit feature-flag, catalogue or visibility checks fail. Existing subject loaders suppress some subject-query errors and remain subject to their configured response limits. See the [Search Console runbook](../runbooks/search-console.md).
 
 The academic index pages retain their 60-second revalidation and the subject archive remains dynamic. Subject metadata and content share a React request cache for the same institution, offering, subject and category, with eligibility calculated for the active request. Canonical paths exclude filter parameters and private-category responses are noindexed.
+
+The 2026-12-14 production crawl found 14 unique sitemap URLs including six subject archives. The sitemap returned in 3.8 seconds in one live sample. This does not establish a load or field performance baseline. Recheck eligibility coverage, response length, traversal cost and whether pagination or sitemap partitioning is warranted before expanding PRO-10. See the [search runbook](../runbooks/search-console.md).

@@ -1,6 +1,6 @@
 # Pilot Onboarding Playbook (1 University + 1 Course, < 50 Papers)
 
-> **Current environment rule:** Real academic content belongs only in production (`inwwoxirmmmhtjpdeflm`). Rehearse with fictional TEST_ data on protected `dev.collegepapers.site` (`ezbssbftfoxedcgshpjn`), never production copies. AI remains paused: skip the historical worker/extraction steps below and do not enable processing. Code releases and migrations require founder approval.
+> **Current environment rule:** Real academic content belongs only in production (`inwwoxirmmmhtjpdeflm`). Rehearse with fictional TEST_ data on protected `dev.collegepapers.site` (`ezbssbftfoxedcgshpjn`), never production copies. AI remains paused. Skip historical worker, extraction and provider verification steps for routine onboarding. Use the existing production admin upload flow for real papers. See [Handover](HANDOVER.md) for the current release. Code releases and migrations require founder approval.
 
 This guide walks you through adding your **first real university, course, subjects, and PDFs** using the Admin Panel (`/admin`). You do **not** need to touch Supabase SQL or code.
 
