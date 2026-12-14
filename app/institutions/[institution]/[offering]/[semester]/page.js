@@ -1,4 +1,6 @@
 import { notFound } from 'next/navigation';
+import { BreadcrumbData } from '@/lib/seo/structured-data';
+import { academicPath, pageMetadata } from '@/lib/seo/shared.mjs';
 import SubjectSelector from '../../../../../components/funnel/SubjectSelector';
 import {
   getInstitutionOfferingSemesterSubjects,
@@ -16,12 +18,17 @@ export async function generateMetadata({ params }) {
     semNum
   );
   const offering = (offerings || []).find((o) => o.code === offCode);
-  const name = offering?.display_name || offering?.academic_programs?.name || offCode;
-  return {
-    title: institution
-      ? `Semester ${semNum} · ${name} · ${institution.name} | CollegePapers`
-      : `Semester ${semNum} | CollegePapers`,
-  };
+  const semester = Number(semNum);
+  if (!institution || !offering || !Number.isFinite(semester) ||
+      !offering.subjects.some((subject) => Number(subject.semester?.semester_number) === semester)) {
+    return { robots: { index: false, follow: false } };
+  }
+  const name = offering.display_name || offering.academic_programs?.name || offering.code;
+  return pageMetadata(
+    `Semester ${semester} ${name} Papers · ${institution.name} | CollegePapers`,
+    `Browse semester ${semester} ${name} subjects and previous year papers at ${institution.name} on CollegePapers.`,
+    academicPath(institution.code, offering.code, semester)
+  );
 }
 
 export default async function SemesterSubjectsPage({ params }) {
@@ -64,14 +71,17 @@ export default async function SemesterSubjectsPage({ params }) {
   };
 
   return (
-    <SubjectSelector
-      university={uniRecord.code}
-      uniRecord={uniRecord}
-      collegeRecord={collegeRecord}
-      courseRecord={courseRecord}
-      selectedSemester={`Semester ${semNum}`}
-      semesterNumber={semNum}
-      subjects={subjects}
-    />
+    <>
+      <BreadcrumbData institution={institution} offering={offering} semester={semNum} parent={parentUniversity} />
+      <SubjectSelector
+        university={uniRecord.code}
+        uniRecord={uniRecord}
+        collegeRecord={collegeRecord}
+        courseRecord={courseRecord}
+        selectedSemester={`Semester ${semNum}`}
+        semesterNumber={semNum}
+        subjects={subjects}
+      />
+    </>
   );
 }

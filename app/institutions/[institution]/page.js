@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { BreadcrumbData } from '@/lib/seo/structured-data';
+import { academicPath, pageMetadata } from '@/lib/seo/shared.mjs';
 import { notFound } from 'next/navigation';
 import CourseSelector from '../../../components/funnel/CourseSelector';
 import {
@@ -12,11 +14,12 @@ export const fetchCache = 'default-cache';
 export async function generateMetadata({ params }) {
   const { institution: code } = await params;
   const { institution } = await getInstitutionOfferingsOverview(code);
-  return {
-    title: institution
-      ? `Programs at ${institution.name} | CollegePapers`
-      : 'Institution | CollegePapers',
-  };
+  if (!institution) return { robots: { index: false, follow: false } };
+  return pageMetadata(
+    `Previous Year Papers at ${institution.name} | CollegePapers`,
+    `Browse programmes and previous year question papers at ${institution.name} on CollegePapers.`,
+    academicPath(institution.code)
+  );
 }
 
 export default async function InstitutionPage({ params }) {
@@ -57,11 +60,14 @@ export default async function InstitutionPage({ params }) {
   }));
 
   return (
-    <CourseSelector
-      university={uniRecord.code}
-      uniRecord={uniRecord}
-      collegeRecord={collegeRecord}
-      courses={courses}
-    />
+    <>
+      <BreadcrumbData institution={institution} parent={parentUniversity} />
+      <CourseSelector
+        university={uniRecord.code}
+        uniRecord={uniRecord}
+        collegeRecord={collegeRecord}
+        courses={courses}
+      />
+    </>
   );
 }

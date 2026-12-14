@@ -1,4 +1,6 @@
 import { notFound } from 'next/navigation';
+import { BreadcrumbData } from '@/lib/seo/structured-data';
+import { academicPath, pageMetadata } from '@/lib/seo/shared.mjs';
 import CollegeSelector from '../../../../components/funnel/CollegeSelector';
 import { listAffiliatedColleges } from '../../../../lib/data/catalogue.js';
 
@@ -8,11 +10,12 @@ export const fetchCache = 'default-cache';
 export async function generateMetadata({ params }) {
   const { institution: code } = await params;
   const { university } = await listAffiliatedColleges(code);
-  return {
-    title: university
-      ? `Affiliated Colleges | ${university.name} | CollegePapers`
-      : 'Affiliated Colleges | CollegePapers',
-  };
+  if (!university) return { robots: { index: false, follow: false } };
+  return pageMetadata(
+    `Affiliated Colleges | ${university.name} | CollegePapers`,
+    `Browse affiliated colleges and previous year question papers for ${university.name} on CollegePapers.`,
+    academicPath(university.code) + '/colleges'
+  );
 }
 
 export default async function UniversityCollegesPage({ params }) {
@@ -54,10 +57,13 @@ export default async function UniversityCollegesPage({ params }) {
   };
 
   return (
-    <CollegeSelector
-      university={university.code}
-      uniRecord={uniRecord}
-      colleges={allColleges}
-    />
+    <>
+      <BreadcrumbData institution={university} directory />
+      <CollegeSelector
+        university={university.code}
+        uniRecord={uniRecord}
+        colleges={allColleges}
+      />
+    </>
   );
 }

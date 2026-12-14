@@ -116,3 +116,9 @@ Now:
 
 - Task 11.1 removed the Vercel Analytics and Speed Insights components pending consent review.
 - Note: Client-side event wiring to the first-party Phase 9 `POST /api/analytics/events` endpoint and DPDP consent gating (`visitor_consents`) are not yet wired (see `docs/FUTURE_WORK.md` §5).
+
+## PRO-9 search discovery
+
+The sitemap and robots endpoints are request-aware and return `no-store` so a response for one host cannot be reused on another. The sitemap traverses existing catalogue readers and performs visibility checks sequentially. It has no long-lived discovery cache and returns a temporary error when the explicit feature-flag, catalogue or visibility checks fail. Existing subject loaders suppress some subject-query errors and remain subject to their configured response limits. See the [Search Console runbook](../runbooks/search-console.md).
+
+The academic index pages retain their 60-second revalidation and the subject archive remains dynamic. Subject metadata and content share a React request cache for the same institution, offering, subject and category, with eligibility calculated for the active request. Canonical paths exclude filter parameters and private-category responses are noindexed.

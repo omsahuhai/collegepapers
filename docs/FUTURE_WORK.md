@@ -304,3 +304,7 @@ Nonblocking infrastructure follow-up is limited to full managed-service disaster
 - **Resolved 2026-12-13:** The founder confirmed Om Sahu as copyright holder, an all-rights-reserved license, proprietary ownership, and no open-source licensing for now.
 - Review app metadata, privacy and terms pages, not-found and error pages, favicon, robots and sitemap as a separate UI task.
 - Review Dependabot and whether a separate fast pull-request lint/build job adds value; the existing fixture already runs both checks.
+
+## PRO-9 candidate follow-up
+
+The local PRO-9 candidate addresses metadata, robots and sitemap from the PRO-1 proposal. Privacy, terms, error pages and favicon remain separate. Review public catalogue pagination and sitemap partitioning as the catalogue grows. The existing catalogue loader can suppress subject-query errors, which can make sitemap discovery incomplete during an upstream failure. See [Search Console setup](runbooks/search-console.md).

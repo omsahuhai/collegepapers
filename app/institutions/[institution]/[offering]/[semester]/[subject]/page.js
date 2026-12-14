@@ -6,19 +6,46 @@ import {
   getInstitutionOfferingSemesterSubjects,
   resolveParentUniversityForInstitution,
 } from '@/lib/data/catalogue.js';
-import { listVisiblePapersForStudent } from '@/lib/data/papers.js';
-import { readFeatureFlags } from '@/lib/feature-flags.js';
+import { subjectFeatureFlags, subjectPapers } from '@/lib/seo/subject.js';
+import { BreadcrumbData } from '@/lib/seo/structured-data';
+import { academicPath, findSubject, pageMetadata, safeSubjectSlug } from '@/lib/seo/shared.mjs';
 
 export const dynamic = 'force-dynamic';
 
 const VALID_CATEGORIES = new Set(['regular', 'private']);
 
-export async function generateMetadata({ params }) {
-  const { subject: subjCode, semester: semNum } = await params;
-  const decodedSubj = decodeURIComponent(subjCode || '');
-  return {
-    title: `${decodedSubj} (Semester ${semNum}) | CollegePapers`,
-  };
+export async function generateMetadata({ params, searchParams }) {
+  const { institution: code, offering: offeringCode, semester, subject: slug } = await params;
+  const query = await searchParams;
+  const category = String(query?.category || '').toLowerCase();
+  if (category === 'private') return { robots: { index: false, follow: false } };
+  try {
+    const flags = await subjectFeatureFlags();
+    if (!flags.previous_year_papers) return { robots: { index: false, follow: false } };
+    const result = await getInstitutionOfferingSemesterSubjects(code, offeringCode, semester);
+    const offering = result.offerings.find((item) => item.code === offeringCode);
+    const subject = findSubject(offering, semester, slug);
+    if (result.error || !result.institution || !offering || !subject) {
+      return { robots: { index: false, follow: false } };
+    }
+    const safeSlug = safeSubjectSlug(offering, semester, subject);
+    if (!safeSlug) return { robots: { index: false, follow: false } };
+    const visible = await subjectPapers(result.institution.id, offering.id, subject.id, 'regular');
+    if (visible.status !== 200 || !visible.papers.length) {
+      return { robots: { index: false, follow: false } };
+    }
+    const name = offering.display_name || offering.academic_programs?.name || offering.code;
+    const subjectLabel = subject.subject_code && subject.subject_code !== subject.subject_name
+      ? `${subject.subject_name} (${subject.subject_code})`
+      : subject.subject_name;
+    return pageMetadata(
+      `${subjectLabel} Semester ${Number(semester)} Papers · ${name} · ${result.institution.name} | CollegePapers`,
+      `Find ${subjectLabel} previous year question papers for semester ${Number(semester)} ${name} at ${result.institution.name} on CollegePapers.`,
+      academicPath(result.institution.code, offering.code, semester, { subject_code: safeSlug })
+    );
+  } catch {
+    return { robots: { index: false, follow: false } };
+  }
 }
 
 function SubjectArchiveSkeleton() {
@@ -43,12 +70,7 @@ function SubjectArchiveSkeleton() {
 
 async function SubjectArchiveContent({ institution, offering, subject, semesterNumber, category, aiEnabled }) {
   const [{ papers }, parentUniversity] = await Promise.all([
-    listVisiblePapersForStudent({
-      institutionId: institution.id,
-      offeringId: offering.id,
-      subjectId: subject.id,
-      studentCategory: category,
-    }),
+    subjectPapers(institution.id, offering.id, subject.id, category),
     institution.institution_type === 'affiliated_college'
       ? resolveParentUniversityForInstitution(institution.id)
       : Promise.resolve(null),
@@ -78,28 +100,30 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
   };
 
   return (
-    <PaperArchive
-      university={uniRecord.code}
-      uniRecord={uniRecord}
-      collegeRecord={collegeRecord}
-      courseRecord={courseRecord}
-      selectedSemester={`Semester ${semesterNumber}`}
-      semesterNumber={Number(semesterNumber)}
-      selectedSubject={subject.subject_name}
-      allPapers={papersWithNav}
-      examTypes={examTypes}
-      years={years}
-      activeCategory={category}
-      aiEnabled={aiEnabled}
-    />
+    <>
+      {category === 'regular' && papers.length > 0 && (
+        <BreadcrumbData institution={institution} offering={offering} semester={semesterNumber} subject={subject} parent={parentUniversity} />
+      )}
+      <PaperArchive
+        university={uniRecord.code}
+        uniRecord={uniRecord}
+        collegeRecord={collegeRecord}
+        courseRecord={courseRecord}
+        selectedSemester={`Semester ${semesterNumber}`}
+        semesterNumber={Number(semesterNumber)}
+        selectedSubject={subject.subject_name}
+        allPapers={papersWithNav}
+        examTypes={examTypes}
+        years={years}
+        activeCategory={category}
+        aiEnabled={aiEnabled}
+      />
+    </>
   );
 }
 
 export default async function SubjectPapersPage({ params, searchParams }) {
-  const flags = await readFeatureFlags(
-    ['previous_year_papers', 'ai_paper_intelligence'],
-    { optionalKeys: ['ai_paper_intelligence'] }
-  );
+  const flags = await subjectFeatureFlags();
   if (!flags.previous_year_papers) notFound();
   const {
     institution: institutionCode,
@@ -127,12 +151,7 @@ export default async function SubjectPapersPage({ params, searchParams }) {
     notFound();
   }
 
-  const decodedSubjectCode = decodeURIComponent(subjectCode || '');
-  const subject = (offering.subjects || []).find(
-    (s) =>
-      Number(s.semester?.semester_number) === Number(semesterNumber) &&
-      (s.subject_code === decodedSubjectCode || s.subject_name === decodedSubjectCode)
-  );
+  const subject = findSubject(offering, semesterNumber, subjectCode);
 
   if (!subject) {
     notFound();
