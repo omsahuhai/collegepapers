@@ -62,7 +62,7 @@ Deploying guarded code before applying the flag migration makes gated routes una
 
 ## 9. Manual steps required from the founder
 
-Perform the encrypted V1 backup under existing production access, including application DB and Auth, Storage bytes and checksums, and recoverable Vercel/Supabase/Hostinger configuration, using [Step 1 of the cutover runbook](production-development-cutover.md#1-preserve-v1). Supply the non-secret backup manifest with project ref, timestamps, counts, checksums and available free project capacity. Keep credentials and raw backup contents in the founder-controlled secure location. Approve migration and release with the source and target refs after the recovery and delta rehearsals produce a go/no-go packet.
+Perform the encrypted V1 backup under existing production access, including application DB and Auth, Storage bytes and checksums, and recoverable Vercel/Supabase/Hostinger configuration, using the historical preservation procedure linked under [Recovery and historical evidence](production-development-cutover.md#recovery-and-historical-evidence). Supply the non-secret backup manifest with project ref, timestamps, counts, checksums and available free project capacity. Keep credentials and raw backup contents in the founder-controlled secure location. Approve migration and release with the source and target refs after the recovery and delta rehearsals produce a go/no-go packet.
 
 ## 10. Acceptance criteria: each one marked MET / NOT MET / NOT VERIFIED, with evidence
 

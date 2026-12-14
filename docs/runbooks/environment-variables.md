@@ -45,6 +45,7 @@ Names are listed without values. Conditional requirements depend on environment,
 | `PGPASSWORD` | `tests/unit/release-migration-automation.test.mjs` (fixture); defined for child processes in `.github/scripts/migrate-environment.py` | CI / tooling | conditionally required by the delegated database operation | server / CI only |
 | `PRODUCTION_ROLLBACK_DEPLOYMENT_ID` | `.github/scripts/deploy-environment.mjs` | CI / tooling | optional or platform-provided | server / CI only |
 | `RELEASE_RECORD` | `.github/scripts/deploy-environment.mjs` | CI / tooling | optional or platform-provided | server / CI only |
+| `PRO9_TEST_RUN_DIR` | `tests/fixtures/pro9-supabase.cjs` | local synthetic SEO fixture | optional fixture state and query-log directory | tooling only |
 | `RELEASE_SHA` | `.github/scripts/deploy-environment.mjs` | CI / tooling | optional or platform-provided | server / CI only |
 | `RUNNER_OS` | `.github/scripts/v2-ci-fixture.sh` | CI / tooling | optional or platform-provided | server / CI only |
 | `RUNNER_TEMP` | `.github/scripts/v2-ci-fixture.sh` | CI / tooling | optional or platform-provided | server / CI only |
