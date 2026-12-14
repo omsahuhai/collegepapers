@@ -232,14 +232,26 @@ export async function cleanupVerifiedTestFixtures(
   const verifiedSchemeIds = (schemeRows || []).map((r) => r.id);
 
   // 4. Resolve synthetic TEST_ auth users & admin_roles ONLY for those users
-  const { data: authList } = await client.auth.admin.listUsers({ page: 1, perPage: 1000 });
   const explicitUserSet = new Set(userIds);
-  const targetUsers = (authList?.users || []).filter((u) => {
-    if (explicitUserSet.has(u.id)) return true;
-    return discoverByTestPrefixes && includeEmailPrefixes.some((prefix) =>
-      String(u.email || '').toLowerCase().startsWith(prefix.toLowerCase())
-    );
-  });
+  let targetUsers;
+  if (discoverByTestPrefixes) {
+    const { data: authList } = await client.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    targetUsers = (authList?.users || []).filter((u) => {
+      if (explicitUserSet.has(u.id)) return true;
+      return includeEmailPrefixes.some((prefix) =>
+        String(u.email || '').toLowerCase().startsWith(prefix.toLowerCase())
+      );
+    });
+  } else {
+    // Persistent development cleanup reads only the accounts this run created.
+    targetUsers = [];
+    for (const id of explicitUserSet) {
+      const { data, error } = await client.auth.admin.getUserById(id);
+      if (error) throw error;
+      if (!data?.user) throw new Error(`[SAFE CLEANUP ABORTED] Created auth user ${id} was not found.`);
+      targetUsers.push(data.user);
+    }
+  }
   const verifiedUserIds = targetUsers.map((u) => u.id);
 
   let targetAdminRoles = [];

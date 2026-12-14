@@ -59,19 +59,34 @@ test('All ADMIN_NAV_ITEMS are live and canRoleAccessAdminPath enforces strict Ta
 });
 
 test('resolveAdminEnvironmentBadge distinguishes DEVELOPMENT vs PRODUCTION vs UNKNOWN without leaking project ref', () => {
-  const devBadge = resolveAdminEnvironmentBadge('https://inwwoxirmmmhtjpdeflm.supabase.co');
+  const devUrl = 'https://ezbssbftfoxedcgshpjn.supabase.co';
+  const prodUrl = 'https://inwwoxirmmmhtjpdeflm.supabase.co';
+  const badge = (serverUrl, publicUrl, productionSelected) =>
+    resolveAdminEnvironmentBadge({ serverUrl, publicUrl, productionSelected });
+  const devBadge = badge(devUrl, devUrl, false);
   assert.equal(devBadge.key, 'development');
   assert.equal(devBadge.label, 'DEVELOPMENT');
-  assert.equal(JSON.stringify(devBadge).includes('inwwoxirmmmhtjpdeflm'), false);
+  assert.equal(JSON.stringify(devBadge).includes('ezbssbftfoxedcgshpjn'), false);
 
-  const simulatedOther = resolveAdminEnvironmentBadge('https://abcdefghijklmnop.supabase.co');
-  assert.equal(simulatedOther.key, 'production');
-  assert.equal(simulatedOther.label, 'PRODUCTION');
-  assert.equal(JSON.stringify(simulatedOther).includes('abcdefghijklmnop'), false);
+  const prodBadge = badge(prodUrl, prodUrl, true);
+  assert.equal(prodBadge.key, 'production');
+  assert.equal(prodBadge.label, 'PRODUCTION');
+  assert.equal(JSON.stringify(prodBadge).includes('inwwoxirmmmhtjpdeflm'), false);
 
-  const unknownBadge = resolveAdminEnvironmentBadge('');
-  assert.equal(unknownBadge.key, 'unknown');
-  assert.equal(unknownBadge.label, 'UNKNOWN');
+  for (const [serverUrl, publicUrl, productionSelected] of [
+    [devUrl, devUrl, true], // misleading production environment label
+    [prodUrl, prodUrl, false], // misleading development environment label
+    [devUrl, prodUrl, false], // authenticated server and public clients disagree
+    ['https://osdqszlyyhetdnlargrn.supabase.co', 'https://osdqszlyyhetdnlargrn.supabase.co', false],
+    ['https://abcdefghijklmnop.supabase.co', 'https://abcdefghijklmnop.supabase.co', false],
+    ['', '', false],
+    [`${devUrl}/rest/v1`, devUrl, false],
+  ]) {
+    const unknownBadge = badge(serverUrl, publicUrl, productionSelected);
+    assert.equal(unknownBadge.key, 'unknown');
+    assert.equal(unknownBadge.label, 'UNKNOWN');
+    assert.equal(JSON.stringify(unknownBadge).includes('supabase'), false);
+  }
 });
 
 test('resolveAuditScope enforces institution and self-actor boundaries server-side', () => {

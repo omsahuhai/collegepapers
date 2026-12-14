@@ -38,6 +38,9 @@ loadEnvFile(path.join(process.cwd(), '.env.local'));
 if (!assertDevEnv(process.env, process.cwd())) {
   process.exit(1);
 }
+if (!process.env.DEV_ACCESS_PASSWORD || process.env.DEV_ACCESS_PASSWORD.length < 32) {
+  throw new Error('Development access gate credential is required for this hosted suite');
+}
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_SECRET_KEY =
@@ -50,6 +53,15 @@ const serviceClient = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
 const PORT = 3025;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// The deployment gate authenticates access to this local development server;
+// route cookies below still authenticate each admin independently.
+async function fetch(url, options = {}) {
+  if (!String(url).startsWith(`${BASE_URL}/`)) return globalThis.fetch(url, options);
+  const headers = new Headers(options.headers);
+  headers.set('x-collegepapers-development-access', process.env.DEV_ACCESS_PASSWORD);
+  return globalThis.fetch(url, { ...options, headers });
+}
 
 async function waitForServer(url, timeoutMs = 30000) {
   const start = Date.now();
@@ -92,7 +104,7 @@ async function loginCookie(email, password) {
 async function run() {
   console.log('====================================================');
   console.log('TASK 8.3b ACADEMIC CURRICULUM STRUCTURE SUITE');
-  console.log('Target: Local Next.js server + Dev Ref inwwoxirmmmhtjpdeflm');
+  console.log(`Target: Local Next.js server + Dev Ref ${process.env.COLLEGEPAPERS_DEV_SUPABASE_REF}`);
   console.log('====================================================\n');
 
   const nonce = `${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
@@ -655,8 +667,19 @@ async function run() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({}),
     });
-    assert.ok(aiRes.status < 500);
-    console.log('  ✓ Public homepage and Phase 7 AI endpoint unaffected.\n');
+    assert.notEqual(process.env.AI_PROCESSING_ENABLED, 'true', 'Local AI processing must remain paused');
+    assert.match(aiRes.headers.get('cache-control') || '', /no-store/);
+    if (aiRes.status === 404) {
+      // requireFeatures runs before the pause gate. A disabled prerequisite
+      // returns this exact response without reaching AI processing.
+      assert.deepEqual(await aiRes.json(), { error: 'Feature unavailable.' });
+    } else {
+      assert.equal(aiRes.status, 503, 'Enabled assistant must remain paused');
+      const body = await aiRes.json();
+      assert.equal(body.ok, false);
+      assert.equal(body.paused, true);
+    }
+    console.log('  ✓ Public homepage available and AI request blocked by feature or pause gate.\n');
     console.log('ALL TASK 8.3b INTEGRATION TESTS PASSED!');
   } finally {
     console.log('\n[CLEANUP] Running verified TEST_-only cleanup (audit_logs & founder account preserved)...');

@@ -304,3 +304,12 @@ Nonblocking infrastructure follow-up is limited to full managed-service disaster
 - **Resolved 2026-12-13:** The founder confirmed Om Sahu as copyright holder, an all-rights-reserved license, proprietary ownership, and no open-source licensing for now.
 - Review app metadata, privacy and terms pages, not-found and error pages, favicon, robots and sitemap as a separate UI task.
 - Review Dependabot and whether a separate fast pull-request lint/build job adds value; the existing fixture already runs both checks.
+
+
+## PRO-2 advisor checkpoint — 2026-12-13
+
+PRO-2: the first four migrations passed independent development role, partition/rollup, cron, trigger, advisor, ledger and integration checks. Reviewer found an unnecessary exclusive lock on existing analytics leaves; a fifth guarded forward migration is on development with independent rollback-scoped Tester PASS and Reviewer SHIP on 2026-12-14. Review production-specific drift, lock impact and exact SQL before any approved release. Defer pg_net relocation and retain the founder-managed leaked-password setting. See [advisor runbook](runbooks/database-advisor-pro2.md).
+
+### PRO-2 verification prerequisite — 2026-12-13
+
+The local development-only environment inputs remain in an ignored private `.env`. Prior independent Tester used legitimate signed development Auth claims and completed the original PRO-2 development checks; the fifth migration passed the independent existing-leaf lock, new-leaf RLS/rollup, hosted ledger and fingerprint tests and follow-up review. Two unsafe retention scripts remain replaced by founder-approved rollback-scoped probes. The fixed-value budget row was verified in a rollback-only probe, while its application KPI case remains unverified; the committed-worker green/red/green app transition is also unverified. No production apply is authorized. See the PRO-2 runbook and archived handoffs; do not repeat applied development migrations or delete audit logs.
