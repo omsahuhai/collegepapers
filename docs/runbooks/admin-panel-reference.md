@@ -2,12 +2,9 @@
 
 > **Developer Testing Mode:** A super-admin can enable a two-hour browser cookie under My Account. It survives admin logout and suppresses custom analytics ingestion without granting access. Production and development require separate `TESTING_MODE_SIGNING_SECRET` values.
 
-**SEP-03 local compatibility update:** Next.js request cookies, dynamic
-route parameters and server-page query parameters are awaited before access.
-Existing session verification, role checks and CSRF behavior remain in place.
-Hosted authentication and runtime compatibility require separate verification.
+## Current authentication and feature controls
 
-## Feature flags prepared in SEP-01
+The deployed app uses awaited Next.js request cookies and dynamic parameters. The isolated release integration and hosted admin denial smoke passed. See [Future work](../FUTURE_WORK.md) for revocation and application-scenario coverage that remains open.
 
 The Dashboard links super administrators to `/admin/feature-flags`. The API
 `GET/PATCH /api/admin/feature-flags` verifies a fresh admin session and accepts
@@ -15,9 +12,7 @@ only a named flag and a boolean on updates. The service-role-only
 `set_feature_flag` function checks and locks the active global role and commits
 the setting change and append-only audit record together.
 
-Flags are stored per database project in `app_settings`. The proposed seed
-enables Previous-year Papers, AI Paper Intelligence and Pass Strategy, and
-disables AI Student Assistant and Experimental Features. Missing, malformed or
+Flags are stored per database project in `app_settings`. The read-only production snapshot on 2026-12-14 found Previous-year Papers, AI Paper Intelligence and Pass Strategy enabled, with AI Student Assistant and Experimental Features disabled. These mutable values can differ across environments. Missing, malformed or
 unreadable flags close the student routes. The AI processing pause is separate
 and continues to prevent provider calls when active. A previously signed
 download URL may remain usable until its existing 60-second expiry.

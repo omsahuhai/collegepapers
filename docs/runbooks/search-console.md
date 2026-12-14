@@ -1,14 +1,16 @@
-# Search Console setup
+# Search discovery and Search Console
 
-The `collegepapers.site` Domain property ownership is already verified. Retain the existing DNS verification record. After the founder approves the PRO-9 production release and it is promoted, use the Google account that administers CollegePapers.
+PRO-9 is live on [www.collegepapers.site](https://www.collegepapers.site/). The `collegepapers.site` Domain property's ownership is already verified. Retain the existing DNS record. **The founder deferred manual sitemap submission and indexing requests until PRO-10 is deployed and verified.** Domain verification, site crawlability and Google's indexing decisions are separate.
 
-1. Confirm that the apex redirects to `https://www.collegepapers.site/`, the public homepage loads without authentication, and `https://www.collegepapers.site/robots.txt` identifies `https://www.collegepapers.site/sitemap.xml`. Open the sitemap and confirm its entries are public canonical HTML pages.
-2. Submit `https://www.collegepapers.site/sitemap.xml` in the Sitemaps report. Review processing errors after Google fetches it.
-3. Use URL Inspection's live test for the homepage and one to three published academic pages from the sitemap. Check access, indexing directives, declared canonical and rendered content. Request indexing for important pages and monitor Page Indexing and Sitemaps.
-4. Review Performance and Core Web Vitals when field data becomes available. Inspect representative mobile pages and check development and administrative pages remain protected.
+## Live SEO verification
 
-Google chooses whether and when to crawl and index pages. A sitemap submission and indexing request do not guarantee a search result or a date.
+- Confirm apex 308 to www, public robots advertising the [XML sitemap](https://www.collegepapers.site/sitemap.xml), and a successful parse of only canonical HTTPS academic URLs. Compare discovery coverage against eligible public catalogue content. No private pages, API or PDF URLs, filter parameters, or signed URLs belong in the sitemap.
+- Fetch representative institution, offering, semester and subject pages with desktop and mobile crawler user agents. Check HTTP status, unique metadata, canonical equivalence, Open Graph/Twitter card, homepage WebSite JSON-LD, and academic BreadcrumbList JSON-LD. Check that private/empty archives and admin routes remain noindex and that Development discovery endpoints stay access-protected.
+- For PRO-10, define approved page types, stable path and collision rules, and minimum eligible content. Test exclusions and canonical uniqueness using synthetic fixtures. Preserve existing paper authorization and publish rules. Measure representative sitemap and route performance and plan pagination or sitemap partitioning if the eligible catalogue warrants it. [Caching and search discovery](../architecture/04-caching-and-performance.md).
 
-The public sitemap is generated from currently reachable catalogue entries and the default regular student's published, institution-eligible papers. Empty or private-only subject archives are excluded and noindexed. The sitemap uses the existing catalogue readers and their current response limits. Large catalogues can require pagination or sitemap partitioning before all routes can be enumerated. An unavailable visibility service returns a temporary sitemap error. Existing catalogue readers can return an empty subject list on a subject-query error, so sitemap completeness should be monitored against the public catalogue.
+## After PRO-10 verification
 
-Google references: [ownership verification](https://support.google.com/webmasters/answer/9008080), [sitemap submission](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap), [URL Inspection](https://support.google.com/webmasters/answer/9012289/), [site names](https://developers.google.com/search/docs/appearance/site-names), and [breadcrumbs](https://developers.google.com/search/docs/appearance/structured-data/breadcrumb).
+1. Submit `https://www.collegepapers.site/sitemap.xml` in the existing Domain property's Sitemaps report.
+2. Use URL Inspection's live test and request indexing for the homepage and priority verified academic pages. Monitor processing errors, Page Indexing and Core Web Vitals as data becomes available.
+
+Google decides whether and when to crawl and index pages. [Google sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) · [URL Inspection](https://support.google.com/webmasters/answer/9012289/)
