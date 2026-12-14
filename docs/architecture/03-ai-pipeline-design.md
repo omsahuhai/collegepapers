@@ -338,3 +338,8 @@ flowchart TD
 - **Processed-Paper Delete & Unpublish Group Recompute (`Task 8.10`, `ac8e668`):** `POST/DELETE /api/papers/delete` now removes `paper_questions`/`paper_intelligence`/`paper_processing_jobs`, Storage PDF, and `papers` row, then forces `enqueue_group_analysis_job(..., true)`. `POST /api/papers/unpublish` also forces `enqueue_group_analysis_job(..., true)` when the paper has `paper_intelligence`.
 - **Phase 10 Performance & Batched Visibility (`Tasks 10.2`–`10.3`, `4134b05`, `a162e00`):** `lib/ai/assistant.js` now uses `filter_visible_papers_for_institution` (1 RPC instead of N+1 peer checks) and lazy-imports `@google/genai` (alongside lazy `unpdf`/`@google/genai` in `lib/ai/extractor.js`).
 - **Temporary AI Pause Gate (`2026-12-09`):** Live Gemini calls and publish-time auto-enqueueing are paused via `isAiPaused()` in [lib/ai/pause-state.js](../../lib/ai/pause-state.js) (`AI_PROCESSING_ENABLED !== 'true'`) following upstream `503` high-demand errors (`0` output tokens). Existing AI routes, RPCs, and schemas remain intact for future resumption, while [ExamIntelligenceModal.jsx](../../components/ExamIntelligenceModal.jsx) displays the student coming-soon notice. See [docs/FUTURE_WORK.md](../FUTURE_WORK.md).
+
+
+## PRO-2 advisor checkpoint — 2026-12-13
+
+PRO-2 defers pg_net relocation because the scheduled AI worker uses it; no worker call or extension change was made. See [advisor runbook](../runbooks/database-advisor-pro2.md).

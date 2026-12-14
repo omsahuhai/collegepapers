@@ -46,7 +46,7 @@ Original Task 11.4 adds a forward migration to restrict browser-role writes to s
   - `requireApiAdminSession()` accepts either `Authorization: Bearer <jwt>` or same-origin `cp_admin_access_token` cookies.
   - Explicit `Authorization` headers never fall back to cookies. Cookie-authenticated API requests must pass `verifyCookieCsrf()` (`Sec-Fetch-Site !== 'cross-site'`, matching `Origin` or `Referer` against `x-forwarded-host` / `host`).
 - **Environment Safety Indicator (`AdminShell.jsx`, `lib/admin/constants.js#L35-L58`):**
-  - `resolveAdminEnvironmentBadge()` derives the badge purely from `NEXT_PUBLIC_SUPABASE_URL`: `DEVELOPMENT` for `inwwoxirmmmhtjpdeflm`, `PRODUCTION` for other valid refs, or `UNKNOWN` otherwise—never exposing the raw project ref or credentials in the DOM.
+  - `resolveAdminEnvironmentBadge()` compares the actual server admin Supabase client's target with the selected public Auth target and the exact known development (`ezbssbftfoxedcgshpjn`) or production (`inwwoxirmmmhtjpdeflm`) ref. A mismatched target, misleading environment selector, legacy ref, malformed URL or unknown ref displays `UNKNOWN`; the badge never exposes a raw ref or credential in the DOM.
 
 ---
 
@@ -74,7 +74,7 @@ Unrecognized `/admin/*` sub-routes fail closed to `super_admin` only (`canRoleAc
 | `/admin/audit` | `super_admin`, `institution_admin`, `paper_editor` | `Dashboard` (`Audit Logs` / `Full Audit Log ->`) | Redacted keyset-paginated audit viewer (`AuditLogsViewer.jsx`) + `super_admin`-only CSV export. |
 | `/admin/health` | `super_admin` only | `Dashboard` (`System Health`) | `public.admin_worker_health()` telemetry: `pg_cron` heartbeat, `pg_net` HTTP response statuses, Vault secret presence, required env var presence, and queue stall thresholds (`SystemHealthView.jsx`). |
 | `/admin/roles` | `super_admin` only | `Dashboard` (`Admins & Roles`) | Admin provisioning (temporary password), role/institution assignment, soft revoke/reactivate, and password reset (`RolesManager.jsx`). |
-| `/admin/account` | `super_admin`, `institution_admin`, `paper_editor` | `Dashboard` (`My Account`) | Voluntary password change and `Revoke Other Sessions` (`revoke_user_auth_sessions` RPC). |
+| `/admin/account` | `super_admin`, `institution_admin`, `paper_editor` | `Dashboard` (`My Account`) | Voluntary password change and `Revoke Other Sessions` (`auth.admin.signOut(jwt, 'others')`; other refresh tokens are revoked, while issued access JWTs may work until expiry). |
 | `/admin/change-password` | Any authenticated admin | Middleware/guard redirect | Mandatory password rotation screen when `must_change_password = true`. |
 
 ---
