@@ -553,3 +553,8 @@ All three open questions originally raised in Task `1.1` (`2026-11-26`) have bee
 1. **Storage Key Layout for Local Electives:** Resolved in Task `1.2` — uses the conducting/authority institution code (`question-papers/{code}/{program-code}/{scheme-code}/semester-{n}/{subject-code}/...`).
 2. **UI Funnel Display Names:** Resolved in Task `1.2` / `6.1` — primary offering display title uses `institution_course_offerings.display_name` (falling back to `academic_programs.name`).
 3. **Role Scoping for Local Electives:** Resolved in Task `1.2` / `3.1` / `5.2` / `8.3b` — `institution_admin` manages `offering_local_subjects` for their assigned institution, while `super_admin` manages shared `scheme_subjects`.
+
+
+## PRO-2 advisor checkpoint — 2026-12-13
+
+PRO-2 development-only advisor migrations wrap the six self-owned policies in initplans, enable RLS on private analytics partitions including future partitions, add selected FK indexes, and restrict trigger function EXECUTE. A forward follow-up checks that an existing private analytics leaf is attached and already protected before deciding whether to run the RLS ALTER, avoiding a recurring exclusive lock on the normal daily ensure path. New leaves still receive RLS atomically. Production remains unchanged; see [advisor runbook](../runbooks/database-advisor-pro2.md).

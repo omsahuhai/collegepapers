@@ -112,7 +112,7 @@ After uploading and waiting for the queue to drain:
 ## 5. Do / Don't Rules
 
 - **DO** retain private verified backups; use the cutover runbook for authorized production backup. `export:catalogue` is guarded for development only.
-- **DON'T** run automated test suites (`scripts/test-task-*.mjs`) while real `paper_processing_jobs` are pending or processing (the new test guard will block it).
+- **DON'T** run automated test suites (`tests/integration/*.mjs`) while real `paper_processing_jobs` are pending or processing (the new test guard will block it).
 - **DON'T** run tests against production `inwwoxirmmmhtjpdeflm` or legacy `osdqszlyyhetdnlargrn`, copy real data into dev, or release `main` without approval.
 
 ---

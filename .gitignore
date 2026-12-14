@@ -12,6 +12,7 @@ out/
 .env.development.local
 .env.test.local
 .env.production.local
+!.env.example
 
 # OS files
 .DS_Store
@@ -19,25 +20,19 @@ Thumbs.db
 
 # Workspace notes
 .agents/
-*.md
-!README.md
-!docs/architecture/**/*.md
-!docs/runbooks/**/*.md
-!docs/decisions/**/*.md
-!docs/PROGRESS.md
-!docs/PILOT_ONBOARDING.md
-!docs/EXPORT_FORMAT.md
-!docs/baseline/dev-schema-catalog-PRE-BASELINE-REPLACEMENT.md
 backups/
 backups/dryrun/
 local-samples/
 Online Hackathon Themes & Guidelines.docx
 
 # Four-agent development workflow
-!docs/dev-team/*.md
 
 # Supabase CLI local cache
 supabase/.temp/
 
 # Temporary, non-secret staged release evidence
 .collegepapers-release.json
+
+# Local Codex attachments and private session notes
+.codex-attachments/
+/session.md

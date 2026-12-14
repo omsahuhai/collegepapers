@@ -70,7 +70,7 @@ All `/admin/*` pages export `export const dynamic = 'force-dynamic'` (`app/admin
 - **Fix (`20261206122433_batch_visibility_and_curriculum_count_rpcs.sql`):**
   - Added `public.filter_visible_papers_for_institution(p_paper_ids uuid[], p_institution_id uuid, p_student_category public.student_category_code)` (`SECURITY DEFINER`, `SET search_path = ''`, granted to `service_role` only).
   - Evaluates `public.is_paper_visible_to_institution(candidate_id, p_institution_id, p_student_category)` inside PostgreSQL over `unnest(p_paper_ids)` in **1 RPC round-trip**.
-  - Used by both `listVisiblePapersForStudent` (`lib/data/papers.js#L145-L152`) and `retrieveAssistantEvidence` (`lib/ai/assistant.js`, verified in `scripts/test-task-10-2.mjs`).
+  - Used by both `listVisiblePapersForStudent` (`lib/data/papers.js#L145-L152`) and `retrieveAssistantEvidence` (`lib/ai/assistant.js`, verified in `tests/integration/catalogue-rendering-and-cache-invalidation.mjs`).
 
 ### B. Per-Request `React.cache` & Narrowed Catalogue Loaders (`lib/data/catalogue.js`)
 - Previously, `generateMetadata` and the page component both called `getInstitutionWithOfferings()`, fetching every offering, scheme, semester, and subject across the whole institution twice per SSR render.
@@ -108,6 +108,7 @@ Now:
 
 ### Explicit Security & Revocation Trade-Off
 - **Trust Window:** The cache TTL is 15 seconds, capped by token expiry. Original Task 11.4 prevents a cookie hit from reseeding a Node cache entry. Actual end-to-end revocation timing, including the behavior of fresh Supabase Auth verification, remains unverified.
+- **Other-device sign-out:** `auth.admin.signOut(jwt, 'others')` revokes the other sessions' refresh tokens. An already-issued access JWT can remain valid until its expiry under Supabase Auth's documented contract. The 15-second local cache ceiling does not bound that JWT lifetime. Verify other-device refresh denial and preservation of the current device; report any immediate route access separately.
 - **No unsigned JWT trust:** Client JWT claims are never trusted without prior server verification (`verifySignedAdminSessionCookie` requires a valid server HMAC signature and matches the SHA-256 digest of `cp_admin_access_token`).
 
 ---
