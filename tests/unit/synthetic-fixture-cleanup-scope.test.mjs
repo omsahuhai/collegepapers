@@ -101,6 +101,7 @@ function fixtures(supabaseUrl = developmentUrl) {
     storage: { from: bucket => ({ remove: async paths => { removedStorage.push({ bucket, paths }); return { error: null }; } }) },
     auth: { admin: {
       listUsers: async () => { remoteCalls.push('auth:listUsers'); return { data: { users: [...users] } }; },
+      getUserById: async id => { remoteCalls.push(`auth:getUserById:${id}`); return { data: { user: users.find(user => user.id === id) || null }, error: null }; },
       deleteUser: async id => { const index = users.findIndex(user => user.id === id); if (index >= 0) users.splice(index, 1); return { error: null }; },
     } },
   };
@@ -118,6 +119,8 @@ test('exact-root cleanup preserves unrelated persistent TEST_ demo schemes, pape
     assert.deepEqual(fixture.tables[table].map(row => row.id), [`demo-${name}`], table);
   }
   assert.deepEqual(fixture.users.map(user => user.id), ['demo-user']);
+  assert.equal(fixture.remoteCalls.includes('auth:listUsers'), false);
+  assert.ok(fixture.remoteCalls.includes('auth:getUserById:run-user'));
   assert.deepEqual(fixture.removedStorage, [{ bucket: 'papers', paths: ['test-papers/run.pdf'] }]);
 });
 

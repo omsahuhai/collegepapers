@@ -108,6 +108,7 @@ Now:
 
 ### Explicit Security & Revocation Trade-Off
 - **Trust Window:** The cache TTL is 15 seconds, capped by token expiry. Original Task 11.4 prevents a cookie hit from reseeding a Node cache entry. Actual end-to-end revocation timing, including the behavior of fresh Supabase Auth verification, remains unverified.
+- **Other-device sign-out:** `auth.admin.signOut(jwt, 'others')` revokes the other sessions' refresh tokens. An already-issued access JWT can remain valid until its expiry under Supabase Auth's documented contract. The 15-second local cache ceiling does not bound that JWT lifetime. Verify other-device refresh denial and preservation of the current device; report any immediate route access separately.
 - **No unsigned JWT trust:** Client JWT claims are never trusted without prior server verification (`verifySignedAdminSessionCookie` requires a valid server HMAC signature and matches the SHA-256 digest of `cp_admin_access_token`).
 
 ---
