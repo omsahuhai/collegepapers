@@ -145,6 +145,8 @@ Abandon the cutover if the data delta does not reconcile, a real-data integrity 
 Rehearse reverse-delta capture for real V2 writes before they are allowed, or keep writes frozen until the founder makes a forward-recovery decision. A Vercel rollback changes the application deployment and routing. Data, storage and post-cutover writes have separate recovery steps. Validate the code tag/deployment, V1 app/database binding, data counts, hashes, sign-in and student download, then record measured downtime, RTO and RPO. At SEP-01, the Git code bundle is restorable. V1 DB, Auth, Storage, deployment rollback exercise, and the post-cutover delta are pending.
 
 
-## PRO-2 advisor checkpoint — 2026-12-13
+## PRO-2 advisor checkpoint — 2026-12-13 (historical)
+
+**Current status, 2026-12-14:** Production workflow [49239314004](https://github.com/omsahuhai/collegepapers/actions/runs/49239314004) succeeded. Read-only reconciliation verified production migration head `20261213144713` and the 873-object schema fingerprint matching development, with no pending SQL. PRO-9 PR #12 integration into develop is approved, while its production release remains held for founder approval. Preserve existing papers and Storage objects.
 
 PRO-2 development has five applied advisor-hardening migrations, including the partition creator's existing-leaf lock guard; no production apply is authorized. Development baseline head is `20261213144713` for 873 covered objects; the production baseline remains unchanged. All five passed independent development testing and review, including the fifth migration lock regression on 2026-12-14. Follow [advisor runbook](database-advisor-pro2.md) and review exact migration checksums, lock impact and drift before seeking founder approval.
