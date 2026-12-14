@@ -1,4 +1,6 @@
 import React from 'react';
+import { WebsiteData } from '../lib/seo/structured-data';
+import { pageMetadata } from '../lib/seo/shared.mjs';
 import Header from '../components/Header';
 import SelectionCard from '../components/SelectionCard';
 import { listInstitutions } from '../lib/data/catalogue.js';
@@ -7,11 +9,18 @@ import styles from '../styles/components/cards.module.css';
 export const revalidate = 60;
 export const fetchCache = 'default-cache';
 
+export const metadata = pageMetadata(
+  'CollegePapers | Previous Year Question Papers',
+  'Find previous year question papers by institution, programme, semester and subject on CollegePapers.',
+  '/'
+);
+
 export default async function HomePage() {
   const { data: institutions, error } = await listInstitutions();
 
   return (
     <main className="container animate-fade-in">
+      <WebsiteData />
       <Header isLanding={true} />
       <section className="glass-panel">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>

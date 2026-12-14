@@ -1,9 +1,11 @@
 import '../styles/globals.css';
 import { ThemeProvider } from '../components/ThemeProvider';
+import { SITE_ORIGIN } from '../lib/seo/shared.mjs';
 
 export const metadata = {
-  title: 'Previous Year Question Papers | Chhattisgarh Academic Portal',
-  description: 'Download Previous Year Question Papers (PYQs) for Pt. Ravishankar Shukla University (PRSU), CSVTU, Amity University, and Kalinga University instantly.',
+  metadataBase: new URL(SITE_ORIGIN),
+  title: 'CollegePapers | Previous Year Question Papers',
+  description: 'Find previous year question papers by institution, programme, semester and subject on CollegePapers.',
 };
 
 export const viewport = {
