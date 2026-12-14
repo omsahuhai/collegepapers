@@ -1,12 +1,11 @@
 # Search Console setup
 
-After the founder approves integration and release of PRO-9, use the Google account that will administer CollegePapers.
+The `collegepapers.site` Domain property ownership is already verified. Retain the existing DNS verification record. After the founder approves the PRO-9 production release and it is promoted, use the Google account that administers CollegePapers.
 
-1. Add a Domain property for `collegepapers.site` in Search Console. Add the Google-provided DNS TXT record with the domain provider and complete ownership verification. Keep the record in DNS.
-2. Confirm that the apex redirects to `https://www.collegepapers.site/`, the public homepage loads without authentication, and `https://www.collegepapers.site/robots.txt` identifies `https://www.collegepapers.site/sitemap.xml`. Open the sitemap and confirm its entries are public canonical HTML pages.
-3. Submit `https://www.collegepapers.site/sitemap.xml` in the Sitemaps report. Review processing errors after Google fetches it.
-4. Use URL Inspection's live test for the homepage and one to three published academic pages from the sitemap. Check access, indexing directives, declared canonical and rendered content. Request indexing for important pages and monitor Page Indexing and Sitemaps.
-5. Review Performance and Core Web Vitals when field data becomes available. Inspect representative mobile pages and check development and administrative pages remain protected.
+1. Confirm that the apex redirects to `https://www.collegepapers.site/`, the public homepage loads without authentication, and `https://www.collegepapers.site/robots.txt` identifies `https://www.collegepapers.site/sitemap.xml`. Open the sitemap and confirm its entries are public canonical HTML pages.
+2. Submit `https://www.collegepapers.site/sitemap.xml` in the Sitemaps report. Review processing errors after Google fetches it.
+3. Use URL Inspection's live test for the homepage and one to three published academic pages from the sitemap. Check access, indexing directives, declared canonical and rendered content. Request indexing for important pages and monitor Page Indexing and Sitemaps.
+4. Review Performance and Core Web Vitals when field data becomes available. Inspect representative mobile pages and check development and administrative pages remain protected.
 
 Google chooses whether and when to crawl and index pages. A sitemap submission and indexing request do not guarantee a search result or a date.
 

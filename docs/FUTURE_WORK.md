@@ -1,6 +1,8 @@
 # CollegePapers — Future Work & Deferred Items Register
 
-> **Infrastructure update:** V2 is live. A separate development Supabase project, development hostname protection, release workflow, and credential rotation remain in progress. Historical V1 import work is superseded by the founder's V2-only release decision.
+> **Current PRO-2 and PRO-9 status, 2026-12-14.** PRO-2’s five migrations are applied to production and the production ledger and covered schema were reconciled read-only through head `20261213144713`. Earlier development-only and pending-production statements below are historical checkpoints. PRO-9 integration into develop is approved and being prepared. Its production release and Search Console submission remain pending. Domain ownership is already verified. See [Handover](HANDOVER.md) for the current release boundary.
+
+> **Historical infrastructure update (superseded by the 2026-12-14 Handover checkpoint):** V2 is live. A separate development Supabase project, development hostname protection, release workflow, and credential rotation remain in progress. Historical V1 import work is superseded by the founder's V2-only release decision.
 
 > **Maintenance Rule for Future Sessions:**
 > This file is the single running register of every task, fix, decision, or follow-up that has been identified but is **not** being implemented in the current phase. **Update (append to) this file — never recreate it — at the end of every future task** whenever that task's report raises an item in its *Open Questions*, *Manual Steps*, or *Recommended Next Task* sections that is not acted on immediately, rather than letting it live only in a chat transcript. Do not editorialize about priority here; prioritization belongs to the founder.

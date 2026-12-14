@@ -195,3 +195,9 @@ The one-time recovery override was cleared after no-active-release/current-live+
 | PRO-2 | Database advisor hardening | Apply advisor candidates and partition lock follow-up to isolated development | L3 | partial: original four passed independent development Tester; Reviewer found repeated exclusive leaf lock; fifth forward migration applied to dev; independent lock/rollup Tester PASS and Reviewer SHIP on 2026-12-14; hosted integration and production gates pending | 2026-12-13 |
 
 | PRO-9 | Search discovery | Add public sitemap, indexing safeguards, metadata, structured data and Search Console guide | L2 | independent Tester PASS and Reviewer SHIP locally (230 unit tests and 85 synthetic HTTP assertions). Founder approved implementation on 2026-12-14. Production release approval and hosted verification pending | 2026-12-13 |
+
+## PRO-9 integration preparation — 2026-12-14
+
+| Task ID | Phase | One-line description | Approval level | Outcome | Date |
+| --- | --- | --- | --- | --- | --- |
+| PRO-9 integration | Integration preparation | Record verified production schema baseline and current release evidence for the reviewed SEO candidate | L2 and read-only production verification | Preparation in progress. Production workflow 49239314004 passed for main `95583ec152e7077be8c57f37e9d66359fcf81561`, with READY deployment `dpl_JBqur7BEfC8QhaiQWTzYpKMxEydv`. Production ledger has 41 entries and head `20261213144713`; 873-object fingerprint matches development. Feature head `5af87d71fcce1793530b8091a715ee0482fcd5ed` passed hosted isolated CI and prior independent tests/review. Final candidate gates and develop integration remain pending. Production release needs founder approval. | 2026-12-14 |

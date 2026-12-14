@@ -1,5 +1,8 @@
 # PRO-2 development advisor changes
 
+> **Current production status, 2026-12-14.** All five PRO-2 migrations are applied to production. Production workflow [49239314004](https://github.com/omsahuhai/collegepapers/actions/runs/49239314004) passed, and read-only reconciliation found 41 ledger entries through `20261213144713`, no missing, unknown or changed reviewed migration content, and the same 873-object fingerprint as development. Earlier development-only and pending-production statements below record the preceding checkpoint. This evidence does not authorize future SQL or a PRO-9 production release.
+
+
 Status: five forward migrations applied to isolated development only on 2026-12-13. The original four passed independent development testing, but Reviewer found a routine partition lock issue; the fifth follow-up passed independent rollback-scoped testing and review on 2026-12-14. Production SQL requires explicit founder approval of exact migration files.
 
 Development before checks found six auth RLS initplan notices, sixteen unindexed foreign keys, six private analytics leaves without RLS, and seven trigger functions with browser EXECUTE. The covered development schema matched the recorded production fingerprint before the change; automatic leaves and live production drift are outside that fingerprint. Development migration head advanced from `20261211160142` to `20261213144713`; the current development fingerprint is `f298ba692d2f1677946154ad6dfdfb85820ea2735350791731d39d1ca8c78bd3` for 873 covered objects. Production baseline was not changed.
