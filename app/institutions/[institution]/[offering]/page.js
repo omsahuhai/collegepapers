@@ -13,7 +13,8 @@ import { getOfferingEligibilitySummary } from '@/lib/seo/discovery.js';
 import SemesterSelector from '../../../../components/funnel/SemesterSelector';
 import CrossLinks from '../../../../components/funnel/CrossLinks';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
+export const fetchCache = 'default-cache';
 
 export async function generateMetadata({ params }) {
   const { institution: instCode, offering: offCode } = await params;

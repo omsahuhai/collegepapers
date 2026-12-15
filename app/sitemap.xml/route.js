@@ -8,14 +8,15 @@ import {
 export const dynamic = 'force-dynamic';
 
 export async function GET(request) {
-  if (!isPublicSearchHost(request.headers.get('host'))) {
+  const host = request.headers.get('host');
+  if (!isPublicSearchHost(host)) {
     return new Response('Not found', {
       status: 404,
       headers: { 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' },
     });
   }
   try {
-    const locations = await sitemapLocations();
+    const locations = await sitemapLocations({ host });
     const { xml } = resolveSitemapXmlResponse({
       locations,
       segment: null,

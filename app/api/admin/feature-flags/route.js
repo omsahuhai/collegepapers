@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireApiAdminSession } from '@/lib/admin/session.js';
 import { FEATURE_FLAGS, readFeatureFlags } from '@/lib/feature-flags.js';
 import { supabase } from '@/lib/supabase.js';
+import { revalidatePublicCatalogue } from '@/lib/cache/public-cache.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -50,6 +51,7 @@ export async function PATCH(request) {
     });
     if (error?.code === 'P0403') return response({ error: 'Forbidden.' }, 403);
     if (error || typeof data !== 'boolean') return response({ error: 'Feature flags unavailable.' }, 503);
+    await revalidatePublicCatalogue({ includeFeatureFlags: true });
     return response({ key: body.key, enabled: data });
   } catch {
     return response({ error: 'Feature flags unavailable.' }, 503);

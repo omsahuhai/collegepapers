@@ -41,6 +41,15 @@ export default function SubjectSelector({
   const activeInstCode = collegeRecord?.code || uniRecord?.code || university;
   const semSeg = semesterNumber != null ? String(semesterNumber) : String(selectedSemester).replace(/\D+/g, '');
   const HeadingTag = showShell !== false ? 'h1' : 'h2';
+  const normalizedSubjects = Array.isArray(subjects)
+    ? subjects.map((s) =>
+        s && typeof s === 'object'
+          ? s.semester
+            ? s
+            : { ...s, semester: { semester_number: Number(semSeg) } }
+          : s
+      )
+    : [];
 
   const panel = (
     <div className="glass-panel">
@@ -63,8 +72,8 @@ export default function SubjectSelector({
       )}
 
       <div style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-        {subjects && subjects.length > 0 ? (
-          subjects.map((sub, idx) => {
+        {normalizedSubjects.length > 0 ? (
+          normalizedSubjects.map((sub, idx) => {
             const isObj = typeof sub === 'object' && sub !== null;
             const title = isObj ? sub.subject_name : String(sub);
             const code = isObj ? sub.subject_code : null;
@@ -73,14 +82,19 @@ export default function SubjectSelector({
               : isObj
                 ? `${code || 'Subject'}${sub.is_local ? ' · Local Elective' : ''}`
                 : 'Subject Archives';
-            const dotCode = code === '.' || code === '..';
-            const slug = dotCode
-              ? safeSubjectSlug({ subjects }, semSeg, sub) || code
-              : code || title;
-            const subSlug = encodeURIComponent(slug);
+            const safeSlug = isObj
+              ? safeSubjectSlug({ subjects: normalizedSubjects }, semSeg, sub)
+              : null;
+            const fallbackSlug =
+              (code && code !== '.' && code !== '..' ? code : null) ||
+              (title && title !== '.' && title !== '..' ? title : null);
+            const slug = safeSlug || fallbackSlug || '';
+            const subSlug = slug ? encodeURIComponent(slug) : '';
             const href = hrefBuilder
               ? hrefBuilder(sub)
-              : `/institutions/${activeInstCode}/${courseRecord.code}/${semSeg}/${subSlug}`;
+              : subSlug
+                ? `/institutions/${activeInstCode}/${courseRecord.code}/${semSeg}/${subSlug}`
+                : '#';
             const stepNum = (idx + 1).toString().padStart(2, '0');
             return (
               <SelectorList

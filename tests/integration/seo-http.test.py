@@ -11,8 +11,19 @@ import xml.etree.ElementTree as ET
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 43191
 PARTITIONED_MODE = '--partitioned' in sys.argv[2:]
+MODE = None
+for idx, arg in enumerate(sys.argv[2:]):
+    if arg.startswith('--mode='):
+        MODE = arg.split('=', 1)[1]
+    elif arg == '--mode' and idx + 3 < len(sys.argv):
+        MODE = sys.argv[idx + 3]
+
+if MODE not in (None, 'flag-off', 'flag-error', 'visibility-error', 'no-mode-checks'):
+    raise SystemExit(f'Unsupported --mode value: {MODE}')
+
 RUN_DIR = os.environ.get('PRO9_TEST_RUN_DIR', '')
 MODE_FILE = os.path.join(RUN_DIR, 'pro9-fixture-mode') if RUN_DIR else ''
+QUERY_LOG_FILE = os.path.join(RUN_DIR, 'pro9-fixture-queries.log') if RUN_DIR else ''
 
 HOST = 'www.collegepapers.site'
 BASE = '/institutions/TEST_college/TEST_program/1/'
@@ -57,7 +68,64 @@ def count_h1(markup):
     return len(re.findall(r'<h1\b', markup))
 
 
+def count_query_log_lines(prefix):
+    if not QUERY_LOG_FILE or not os.path.exists(QUERY_LOG_FILE):
+        return None
+    with open(QUERY_LOG_FILE, 'r', encoding='utf-8') as fh:
+        return sum(1 for line in fh if line.startswith(prefix))
+
+
+def run_flag_off_checks():
+    if MODE_FILE:
+        set_fixture_mode('flag-off')
+    f_status, _, f_data = request('/sitemap.xml')
+    f_tree = ET.fromstring(f_data)
+    f_locs = [el.text for el in f_tree.findall('sm:url/sm:loc', NS)]
+    check(f_status == 200 and f_locs == ['https://www.collegepapers.site/'], 'flag-off sitemap returns only homepage')
+    for ancestor in (
+        '/institutions/TEST_univ/colleges',
+        '/institutions/TEST_college',
+        '/institutions/TEST_college/TEST_program',
+        '/institutions/TEST_college/TEST_program/1',
+    ):
+        a_status, _, a_body = request(ancestor)
+        a_html = a_body.decode('utf-8')
+        check(a_status == 200 and re.search(r'<meta name="robots" content="[^"]*noindex', a_html), 'flag-off ancestor is noindex: ' + ancestor)
+    l_status, _, _ = request(BASE + 'TEST_normal')
+    check(l_status == 404, 'flag-off subject leaf returns 404')
+
+
+def run_error_mode_checks(err_mode):
+    if MODE_FILE:
+        set_fixture_mode(err_mode)
+    e_status, e_headers, _ = request('/sitemap.xml')
+    check(
+        e_status == 503
+        and e_headers.get('retry-after') == '60'
+        and 'no-store' in e_headers.get('cache-control', ''),
+        f'{err_mode} fails closed with 503 + Retry-After: 60 on /sitemap.xml',
+    )
+    if PARTITIONED_MODE and err_mode == 'visibility-error':
+        s_status, s_headers, _ = request('/sitemap/1.xml')
+        check(
+            s_status == 503
+            and s_headers.get('retry-after') == '60'
+            and 'no-store' in s_headers.get('cache-control', ''),
+            'visibility-error fails closed with 503 + Retry-After: 60 on /sitemap/1.xml',
+        )
+    for ancestor in ('/institutions/TEST_univ/colleges', '/institutions/TEST_college'):
+        a_status, _, a_body = request(ancestor)
+        a_html = a_body.decode('utf-8')
+        check(
+            a_status == 200
+            and 'Directory temporarily unavailable' in a_html
+            and re.search(r'<meta name="robots" content="[^"]*noindex', a_html),
+            f'{err_mode} ancestor renders unavailable + noindex: {ancestor}',
+        )
+
+
 def run_partitioned_checks():
+    before_inst_scans = count_query_log_lines('institutions ')
     status, headers, data = request('/sitemap.xml')
     check(
         status == 200
@@ -93,6 +161,14 @@ def run_partitioned_checks():
     check(len(all_urls) == len(set(all_urls)) and len(all_urls) > 10, 'union of partitioned sitemaps is unique and complete')
     check(any(u.endswith('/TEST_private') for u in all_urls), 'partitioned union includes private-only eligible subject')
 
+    after_inst_scans = count_query_log_lines('institutions ')
+    if before_inst_scans is not None and after_inst_scans is not None:
+        scan_delta = after_inst_scans - before_inst_scans
+        check(
+            scan_delta <= 1,
+            f'partitioned sitemapindex + {len(child_locs)} segments executed <= 1 discovery scan ({scan_delta})',
+        )
+
     for bad_seg in ('/sitemap/999.xml', '/sitemap/0.xml', '/sitemap/foo.xml'):
         b_status, b_headers, _ = request(bad_seg)
         check(
@@ -105,7 +181,7 @@ def run_partitioned_checks():
     h_status, h_headers, _ = request('/sitemap/1.xml', host='other.example', headers={'X-Forwarded-Host': HOST})
     check(h_status == 404 and 'noindex' in h_headers.get('x-robots-tag', ''), 'non-public host rejected on /sitemap/1.xml')
 
-    if MODE_FILE:
+    if MODE_FILE and MODE != 'no-mode-checks':
         try:
             set_fixture_mode('visibility-error')
             e_status, e_headers, _ = request('/sitemap/1.xml')
@@ -156,9 +232,13 @@ def run_full_checks():
     check(any('%E0%A4' in location for location in locations), 'non-ASCII subject in sitemap')
     check(any(location.endswith('/TEST_DotSafe') for location in locations), 'dot code uses safe name in sitemap')
     check(any(location.endswith('/TEST_private') for location in locations), 'PRO-10 private-only eligible subject in sitemap')
+    check(any(location.endswith('/TEST_shared') for location in locations), 'PRO-10 shared eligible subject in sitemap')
     check(any(location.endswith('/TEST_hist_sub') for location in locations), 'D4 historical scheme subject in sitemap')
     check(any(location.endswith('/TEST_univ/colleges') for location in locations), 'eligible university directory in sitemap')
     check(any(location.endswith('/TEST_aff_college/TEST_aff_prog/1/TEST_aff_sub') for location in locations), 'D1 internal exam subject eligible for conducting college')
+    check(any(location.endswith('/TEST_orphan_college/TEST_orphan_prog/1/TEST_orphan_sub') for location in locations), 'B2 orphaned active affiliated_college included in sitemap')
+    check(not any(location.endswith('/TEST_orphan_college/colleges') for location in locations), 'B2 orphaned affiliated_college has no /colleges URL in sitemap')
+    check(not any(location.endswith('/TEST_college/colleges') or location.endswith('/TEST_aff_college/colleges') for location in locations), 'B1 non-university /colleges URLs absent from sitemap')
     check(not any(location.endswith('/.') or location.endswith('/..') for location in locations), 'sitemap excludes dot segments')
     check(not any('TEST_draft' in location for location in locations), 'unpublished subject is excluded')
     check(
@@ -181,6 +261,16 @@ def run_full_checks():
         ),
         'hidden, empty ancestors, and peer-isolated internal subjects are excluded',
     )
+
+    # Host isolation check AFTER /sitemap.xml cache is warm for canonical host
+    for bad_host in ('other.example', 'dev.collegepapers.site'):
+        bh_status, bh_headers, _ = request('/sitemap.xml', host=bad_host, headers={'X-Forwarded-Host': HOST})
+        check(
+            bh_status == 404
+            and 'noindex' in bh_headers.get('x-robots-tag', '')
+            and 'no-store' in bh_headers.get('cache-control', ''),
+            f'warm sitemap cache still rejects non-public host {bad_host} with 404',
+        )
 
     # 100% parity between /sitemap.xml and SSR responses across every listed URL
     for location in locations:
@@ -216,6 +306,18 @@ def run_full_checks():
         check('<meta property="og:' not in markup and '<meta name="twitter:card"' not in markup, 'empty/ineligible omits OG/Twitter: ' + empty_path)
         check('BreadcrumbList' not in markup and 'CollectionPage' not in markup, 'empty/ineligible omits JSON-LD: ' + empty_path)
 
+    # B1: Non-university /colleges routes return 404 + noindex and omit canonical/OG/JSON-LD
+    for non_uni_colleges in (
+        '/institutions/TEST_college/colleges',
+        '/institutions/TEST_aff_college/colleges',
+        '/institutions/TEST_orphan_college/colleges',
+    ):
+        status, headers, body = request(non_uni_colleges)
+        markup = body.decode('utf-8')
+        check(status == 404, 'B1 non-university /colleges returns 404: ' + non_uni_colleges)
+        check(bool(re.search(r'<meta name="robots" content="[^"]*noindex', markup)), 'B1 non-university /colleges has noindex: ' + non_uni_colleges)
+        check('<link rel="canonical"' not in markup and '<meta property="og:' not in markup and 'CollectionPage' not in markup, 'B1 non-university /colleges omits canonical/OG/JSON-LD: ' + non_uni_colleges)
+
     # Private-only clean URL vs ?category=private
     status, headers, body = request(BASE + 'TEST_private')
     priv_clean = body.decode('utf-8')
@@ -245,6 +347,15 @@ def run_full_checks():
     check(breadcrumb['itemListElement'][1]['name'] == 'TEST_College <example>', 'breadcrumb JSON escaping round trips unsafe labels')
     check(len(breadcrumb['itemListElement']) == 5, 'breadcrumb contains the correct hierarchy')
     check('<script type="application/ld+json">' in markup and 'TEST_College <example>' not in re.search(r'<script type="application/ld\+json">(.*?)</script>', markup).group(1), 'JSON-LD escapes markup delimiters')
+    check('3 verified papers (2023\u20132025)' in markup and '2 Regular / 2 Private' in markup, 'B3 mixed leaf reports combined regular+private+shared deduplicated count and year range')
+
+    status, headers, shared_data = request(BASE + 'TEST_shared')
+    shared_markup = shared_data.decode('utf-8')
+    check(status == 200 and '1 verified paper (2025)' in shared_markup and '1 Regular / 1 Private' in shared_markup, 'B3 shared leaf deduplicates single shared paper as 1 paper (1 Regular / 1 Private)')
+
+    status, headers, local_data = request(BASE + 'TEST_local')
+    local_markup = local_data.decode('utf-8')
+    check(status == 200 and '1 verified paper (2025)' in local_markup and 'Regular /' not in local_markup and 'Private category only' not in local_markup, 'B3 regular-only leaf reports 1 verified paper without private breakdown')
 
     status, headers, body = request(BASE + 'TEST_Normal?year=2025&category=regular')
     alias = body.decode()
@@ -252,7 +363,13 @@ def run_full_checks():
     status, headers, body = request(BASE + 'TEST_not_found')
     check(b'noindex' in body or status == 404, 'invalid subject is not indexable')
     status, headers, body = request('/institutions/TEST_college/TEST_program/1')
-    check(b'href="/institutions/TEST_college/TEST_program/1/TEST_normal"' in body, 'academic navigation is server-rendered as a link')
+    sem_html = body.decode('utf-8')
+    check('href="/institutions/TEST_college/TEST_program/1/TEST_normal"' in sem_html, 'academic navigation is server-rendered as a link')
+    check('href="/institutions/TEST_college/TEST_program/1/TEST_Normal%20duplicate"' in sem_html, 'duplicate subject_code resolves to distinct safe slug link in SubjectSelector')
+    check('href="/institutions/TEST_college/TEST_program/1/."' not in sem_html and 'href="/institutions/TEST_college/TEST_program/1/.."' not in sem_html, 'SubjectSelector never emits dot-only links')
+    check('TEST_normal \u00b7 3 papers' in sem_html, 'B3 mixed leaf card on semester page reflects deduplicated regular+private+shared count (3 papers)')
+    check('TEST_shared \u00b7 1 paper' in sem_html, 'B3 shared leaf card on semester page reflects deduplicated count (1 paper)')
+    check('TEST_local \u00b7 Local Elective \u00b7 1 paper' in sem_html, 'B3 regular-only leaf card on semester page reflects 1 paper')
     status, headers, body = request(BASE + 'TEST_DotSafe')
     dot_page = body.decode()
     check(status == 200 and '<link rel="canonical" href="https://www.collegepapers.site' + BASE + 'TEST_DotSafe"' in dot_page, 'dot code has safe canonical')
@@ -288,34 +405,20 @@ def run_full_checks():
     status, headers, image = request(image_path)
     check(status == 200 and headers.get('content-type', '').startswith('image/') and 0 < len(image) < 1000000, 'public sharing image has an image MIME type and bounded size')
 
-    if MODE_FILE:
+    if MODE_FILE and MODE != 'no-mode-checks':
         try:
-            set_fixture_mode('flag-off')
-            f_status, _, f_data = request('/sitemap.xml')
-            f_tree = ET.fromstring(f_data)
-            f_locs = [el.text for el in f_tree.findall('sm:url/sm:loc', NS)]
-            check(f_status == 200 and f_locs == ['https://www.collegepapers.site/'], 'flag-off sitemap returns only homepage')
-            for ancestor in ('/institutions/TEST_univ/colleges', '/institutions/TEST_college', '/institutions/TEST_college/TEST_program', '/institutions/TEST_college/TEST_program/1'):
-                a_status, _, a_body = request(ancestor)
-                a_html = a_body.decode('utf-8')
-                check(a_status == 200 and re.search(r'<meta name="robots" content="[^"]*noindex', a_html), 'flag-off ancestor is noindex: ' + ancestor)
-            l_status, _, _ = request(BASE + 'TEST_normal')
-            check(l_status == 404, 'flag-off subject leaf returns 404')
-
+            run_flag_off_checks()
             for err_mode in ('flag-error', 'visibility-error'):
-                set_fixture_mode(err_mode)
-                e_status, e_headers, _ = request('/sitemap.xml')
-                check(
-                    e_status == 503
-                    and e_headers.get('retry-after') == '60'
-                    and 'no-store' in e_headers.get('cache-control', ''),
-                    f'{err_mode} fails closed with 503 + Retry-After: 60',
-                )
+                run_error_mode_checks(err_mode)
         finally:
             set_fixture_mode('')
 
 
-if PARTITIONED_MODE:
+if MODE == 'flag-off':
+    run_flag_off_checks()
+elif MODE in ('flag-error', 'visibility-error'):
+    run_error_mode_checks(MODE)
+elif PARTITIONED_MODE:
     run_partitioned_checks()
 else:
     run_full_checks()

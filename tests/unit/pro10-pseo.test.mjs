@@ -104,11 +104,13 @@ const {
   formatYearRange,
   institutionDisplayLabel,
   noIndexMetadata,
+  safeSubjectSlug,
 } = await import('../../lib/seo/shared.mjs');
 
 const {
   DEFAULT_SITEMAP_PAGE_SIZE,
   MAX_SITEMAP_XML_BYTES,
+  MAX_TOTAL_SITEMAP_LOCATIONS,
   buildSitemapIndexXml,
   buildUrlsetXml,
   escapeXml,
@@ -120,7 +122,23 @@ const {
 const {
   discoverEligibleCatalogue,
   evaluateInstitutionVisibility,
+  getInstitutionEligibilitySummary,
+  getOfferingEligibilitySummary,
+  getSemesterEligibilitySummary,
+  getSubjectSiblingEligibility,
+  getUniversityDirectoryEligibility,
 } = await import('../../lib/seo/discovery.js');
+
+const {
+  MAX_SITEMAP_CACHE_HOSTS,
+  invalidateSitemapCache,
+  normalizeSitemapHostKey,
+  sitemapLocations,
+} = await import('../../lib/seo/sitemap.js');
+
+const { revalidatePublicCatalogue, runWithPublicDataCache } = await import('../../lib/cache/public-cache.js');
+const { GET: sitemapIndexGet } = await import('../../app/sitemap.xml/route.js');
+const { GET: sitemapSegmentGet } = await import('../../app/sitemap/[segment]/route.js');
 
 const { listVisiblePapersForStudent } = await import('../../lib/data/papers.js');
 
@@ -820,4 +838,599 @@ test('listVisiblePapersForStudent paginates >1,000 candidates, chunks RPC by 500
   const fail = await listVisiblePapersForStudent({ institutionId: instUuid, studentCategory: 'regular' });
   assert.equal(fail.status, 500);
   assert.deepEqual(fail.papers, []);
+});
+
+// ============================================================================
+// 6. PRO-10 Remediation Tests (B1, B2, B3, B4, B5, Duplicate Subject Slugs)
+// ============================================================================
+
+test('B1: listAffiliatedColleges and resolveParentUniversityForInstitution enforce university institution_type', async () => {
+  const autoCol = { id: 'auto-1', code: 'TEST_auto', name: 'TEST_Auto', institution_type: 'autonomous_college', is_active: true };
+  const affCol = { id: 'aff-1', code: 'TEST_aff', name: 'TEST_Aff', institution_type: 'affiliated_college', is_active: true };
+  const uni = { id: 'uni-1', code: 'TEST_uni', name: 'TEST_Uni', institution_type: 'university', is_active: true };
+
+  // Mock enforces .eq('institution_type', ...)
+  let observedTypeEq = null;
+  testState.fromHandler = (_client, table) =>
+    makeQueryBuilder(table, (ctx) => {
+      if (table === 'institutions') {
+        const typeEq = ctx.eqs.find(([c]) => c === 'institution_type')?.[1] || null;
+        observedTypeEq = typeEq;
+        const codeEq = ctx.eqs.find(([c]) => c === 'code')?.[1];
+        const row = [autoCol, affCol, uni].find((r) => r.code === codeEq && (!typeEq || r.institution_type === typeEq)) || null;
+        return { data: row, error: null };
+      }
+      return { data: [], error: null };
+    });
+
+  const autoRes = await listAffiliatedColleges('TEST_auto');
+  assert.equal(observedTypeEq, 'university');
+  assert.equal(autoRes.university, null);
+  assert.match(autoRes.error.message, /not found/i);
+
+  const uniRes = await listAffiliatedColleges('TEST_uni');
+  assert.equal(uniRes.error, null);
+  assert.equal(uniRes.university.id, 'uni-1');
+
+  // Even if a mock ignores .eq('institution_type', 'university'), JS check still rejects non-university
+  testState.fromHandler = (_client, table) =>
+    makeQueryBuilder(table, () => ({ data: affCol, error: null }));
+  const bypassRes = await listAffiliatedColleges('TEST_aff');
+  assert.equal(bypassRes.university, null);
+  assert.match(bypassRes.error.message, /not found/i);
+
+  // resolveParentUniversityForInstitution rejects non-university parent
+  testState.fromHandler = (_client, table) =>
+    makeQueryBuilder(table, () => ({ data: { parent: autoCol }, error: null }));
+  assert.equal(await resolveParentUniversityForInstitution('aff-1'), null);
+
+  testState.fromHandler = (_client, table) =>
+    makeQueryBuilder(table, () => ({ data: { parent: uni }, error: null }));
+  assert.deepEqual(await resolveParentUniversityForInstitution('aff-1'), uni);
+});
+
+test('B2: discoverEligibleCatalogue includes orphaned active affiliated_college without /colleges URL and deduplicates directories', async () => {
+  const uni = { id: 'u1', code: 'TEST_u1', name: 'TEST_U1', institution_type: 'university', district: 'Raipur', state: 'CG' };
+  const linkedAff = { id: 'a1', code: 'TEST_linked', name: 'TEST_Linked', institution_type: 'affiliated_college', district: 'Durg', state: 'CG' };
+  const orphanAff = { id: 'a2', code: 'TEST_orphan', name: 'TEST_Orphan', institution_type: 'affiliated_college', district: 'Korba', state: 'CG' };
+  const orphanEmpty = { id: 'a3', code: 'TEST_orphan_empty', name: 'TEST_Orphan_Empty', institution_type: 'affiliated_college', district: 'Korba', state: 'CG' };
+
+  const rels = [
+    { id: 'r1', parent_institution_id: 'u1', child_institution_id: 'a1', relationship_type: 'affiliated_to' },
+    { id: 'r2', parent_institution_id: 'u1', child_institution_id: 'a1', relationship_type: 'affiliated_to' },
+  ];
+  const offs = [
+    { id: 'o-linked', institution_id: 'a1', academic_program_id: 'p1', code: 'TEST_prog', display_name: 'TEST_Prog' },
+    { id: 'o-orphan', institution_id: 'a2', academic_program_id: 'p1', code: 'TEST_prog', display_name: 'TEST_Prog' },
+  ];
+  const adoptions = [
+    { id: 'ad1', institution_course_offering_id: 'o-linked', academic_scheme_id: 's1', is_current: true },
+    { id: 'ad2', institution_course_offering_id: 'o-orphan', academic_scheme_id: 's1', is_current: true },
+  ];
+  const subs = [
+    { id: 'sub1', academic_scheme_id: 's1', semester_id: 'sem1', subject_code: 'CS101', subject_name: 'CS 101', semester: { id: 'sem1', semester_number: 1 } },
+  ];
+  const papers = [
+    {
+      id: 'paper-1',
+      academic_program_id: 'p1',
+      academic_scheme_id: 's1',
+      semester_id: 'sem1',
+      scheme_subject_id: 'sub1',
+      offering_local_subject_id: null,
+      examination_year: 2025,
+      examination_category: { category_code: 'semester_exam', display_name: 'Semester Exam' },
+      assessment_type: { name: 'End Sem' },
+      paper_student_categories: [{ student_category: 'regular' }],
+    },
+  ];
+
+  testState.flagsHandler = async () => ({ previous_year_papers: true });
+  testState.fromHandler = (_client, table) =>
+    makeQueryBuilder(table, (ctx) => {
+      const dataByTable = {
+        institutions: [uni, linkedAff, orphanAff, orphanEmpty],
+        institution_relationships: rels,
+        institution_course_offerings: offs,
+        offering_scheme_adoptions: adoptions,
+        scheme_subjects: subs,
+        offering_local_subjects: [],
+        papers,
+      };
+      return { data: sliceForRange(dataByTable[table] || [], ctx.rangeArgs), error: null };
+    });
+  testState.rpcHandler = async (_name, payload) => ({
+    data: payload.p_paper_ids.map((id) => ({ paper_id: id })),
+    error: null,
+  });
+
+  const result = await discoverEligibleCatalogue();
+  assert.equal(result.enabled, true);
+  assert.ok(result.locations.includes(`${SITE_ORIGIN}/institutions/TEST_u1/colleges`));
+  assert.ok(result.locations.includes(`${SITE_ORIGIN}/institutions/TEST_linked/TEST_prog/1/CS101`));
+  assert.ok(result.locations.includes(`${SITE_ORIGIN}/institutions/TEST_orphan`));
+  assert.ok(result.locations.includes(`${SITE_ORIGIN}/institutions/TEST_orphan/TEST_prog/1/CS101`));
+  assert.equal(result.locations.includes(`${SITE_ORIGIN}/institutions/TEST_orphan/colleges`), false);
+  assert.equal(result.locations.includes(`${SITE_ORIGIN}/institutions/TEST_orphan_empty`), false);
+  assert.equal(result.locations.length, new Set(result.locations).size);
+});
+
+test('B3: evaluateInstitutionVisibility deduplicates shared, regular-only, private-only, and mixed leaf papers by ID', async () => {
+  const inst = { id: 'inst-mix', code: 'TEST_mix', name: 'TEST_Mix', institution_type: 'autonomous_college' };
+  const off = { id: 'off-mix', institution_id: 'inst-mix', academic_program_id: 'prog-mix', code: 'TEST_p', display_name: 'TEST_P', is_active: true };
+  const adoptions = [{ id: 'ad-mix', institution_course_offering_id: 'off-mix', academic_scheme_id: 'sch-mix', is_current: true }];
+  const sem1 = { id: 'sem-1', semester_number: 1 };
+  const schemeSubjects = [
+    { id: 'sub-reg', academic_scheme_id: 'sch-mix', semester_id: 'sem-1', subject_code: 'REG', subject_name: 'RegOnly', semester: sem1, is_active: true },
+    { id: 'sub-priv', academic_scheme_id: 'sch-mix', semester_id: 'sem-1', subject_code: 'PRIV', subject_name: 'PrivOnly', semester: sem1, is_active: true },
+    { id: 'sub-shared', academic_scheme_id: 'sch-mix', semester_id: 'sem-1', subject_code: 'SHARED', subject_name: 'SharedOnly', semester: sem1, is_active: true },
+    { id: 'sub-mixed', academic_scheme_id: 'sch-mix', semester_id: 'sem-1', subject_code: 'MIXED', subject_name: 'MixedLeaf', semester: sem1, is_active: true },
+  ];
+  const papers = [
+    {
+      id: 'p-reg-1',
+      academic_program_id: 'prog-mix',
+      scheme_subject_id: 'sub-reg',
+      examination_year: 2025,
+      examination_category: { category_code: 'semester_exam', display_name: 'Semester Exam' },
+      assessment_type: { name: 'End Sem' },
+      paper_student_categories: [{ student_category: 'regular' }],
+      is_published: true,
+    },
+    {
+      id: 'p-priv-1',
+      academic_program_id: 'prog-mix',
+      scheme_subject_id: 'sub-priv',
+      examination_year: 2023,
+      examination_category: { category_code: 'semester_exam', display_name: 'Semester Exam' },
+      assessment_type: { name: 'Annual' },
+      paper_student_categories: [{ student_category: 'private' }],
+      is_published: true,
+    },
+    {
+      id: 'p-shared-1',
+      academic_program_id: 'prog-mix',
+      scheme_subject_id: 'sub-shared',
+      examination_year: 2024,
+      examination_category: { category_code: 'semester_exam', display_name: 'Semester Exam' },
+      assessment_type: { name: 'End Sem' },
+      paper_student_categories: [{ student_category: 'regular' }, { student_category: 'private' }],
+      is_published: true,
+    },
+    // Mixed leaf: R1 (2025, regular), S1 (2024, shared), P1 (2022, private)
+    {
+      id: 'p-mix-r1',
+      academic_program_id: 'prog-mix',
+      scheme_subject_id: 'sub-mixed',
+      examination_year: 2025,
+      examination_category: { category_code: 'semester_exam', display_name: 'Semester Exam' },
+      assessment_type: { name: 'End Sem' },
+      paper_student_categories: [{ student_category: 'regular' }],
+      is_published: true,
+    },
+    {
+      id: 'p-mix-s1',
+      academic_program_id: 'prog-mix',
+      scheme_subject_id: 'sub-mixed',
+      examination_year: 2024,
+      examination_category: { category_code: 'semester_exam', display_name: 'Semester Exam' },
+      assessment_type: { name: 'End Sem' },
+      paper_student_categories: [{ student_category: 'regular' }, { student_category: 'private' }],
+      is_published: true,
+    },
+    {
+      id: 'p-mix-p1',
+      academic_program_id: 'prog-mix',
+      scheme_subject_id: 'sub-mixed',
+      examination_year: 2022,
+      examination_category: { category_code: 'semester_exam', display_name: 'Semester Exam' },
+      assessment_type: { name: 'Annual' },
+      paper_student_categories: [{ student_category: 'private' }],
+      is_published: true,
+    },
+  ];
+
+  const rpcCalls = [];
+  const res = await evaluateInstitutionVisibility({
+    institutionsById: new Map([['inst-mix', inst]]),
+    offerings: [off],
+    adoptions,
+    schemeSubjects,
+    localSubjects: [],
+    papers,
+    rpcClient: {
+      async rpc(_name, payload) {
+        rpcCalls.push(payload);
+        const visible = [];
+        for (const id of payload.p_paper_ids) {
+          const p = papers.find((row) => row.id === id);
+          if (p?.paper_student_categories.some((c) => c.student_category === payload.p_student_category)) {
+            visible.push({ paper_id: id });
+          }
+        }
+        return { data: visible, error: null };
+      },
+    },
+  });
+
+  const stats = res.get('inst-mix');
+  assert.equal(stats.paperIds.size, 6);
+  assert.deepEqual([...stats.years].sort(), ['2022', '2023', '2024', '2025']);
+  const leaves = stats.eligibleOfferings.get('off-mix').eligibleSemesters.get(1).eligibleLeaves;
+  const byCode = Object.fromEntries(leaves.map((l) => [l.safeSlug, l]));
+
+  assert.deepEqual(
+    { reg: byCode.REG.regularCount, priv: byCode.REG.privateCount, total: byCode.REG.paperCount, years: byCode.REG.years },
+    { reg: 1, priv: 0, total: 1, years: ['2025'] }
+  );
+  assert.deepEqual(
+    { reg: byCode.PRIV.regularCount, priv: byCode.PRIV.privateCount, total: byCode.PRIV.paperCount, years: byCode.PRIV.years },
+    { reg: 0, priv: 1, total: 1, years: ['2023'] }
+  );
+  assert.deepEqual(
+    { reg: byCode.SHARED.regularCount, priv: byCode.SHARED.privateCount, total: byCode.SHARED.paperCount, years: byCode.SHARED.years },
+    { reg: 1, priv: 1, total: 1, years: ['2024'] }
+  );
+  assert.deepEqual(
+    {
+      reg: byCode.MIXED.regularCount,
+      priv: byCode.MIXED.privateCount,
+      total: byCode.MIXED.paperCount,
+      years: byCode.MIXED.years,
+      types: byCode.MIXED.examTypes,
+    },
+    { reg: 2, priv: 2, total: 3, years: ['2022', '2024', '2025'], types: ['Annual', 'End Sem'] }
+  );
+
+  // Already regular-visible papers are not re-sent to the private RPC
+  const privateRpc = rpcCalls.find((c) => c.p_student_category === 'private');
+  assert.deepEqual(privateRpc.p_paper_ids.sort(), ['p-mix-p1', 'p-priv-1']);
+});
+
+test('B4: ancestor discovery loaders narrow by academic_scheme_id and getSubjectSiblingEligibility eliminates full-semester scans', async () => {
+  const uni = { id: 'u1', code: 'TEST_u', name: 'TEST_U', institution_type: 'university', is_active: true };
+  const off = {
+    id: 'off-1',
+    institution_id: 'u1',
+    code: 'TEST_prog',
+    display_name: 'TEST_Prog',
+    is_active: true,
+    academic_program_id: 'prog-1',
+    academic_programs: { name: 'TEST_Prog', code: 'TP', award_name: 'BCA', degree_level: 'UG' },
+    adoptions: [{ id: 'ad-1', is_current: true, batch_start: 2023, academic_scheme_id: 'sch-1', academic_schemes: { id: 'sch-1', name: 'S1', code: 'S1' } }],
+  };
+  const sem1 = { id: 'sem-1', semester_number: 1, name: 'Semester 1' };
+  const sub1 = { id: 'sub-1', academic_scheme_id: 'sch-1', semester_id: 'sem-1', subject_code: 'CS101', subject_name: 'Sub 1', semester: sem1, is_active: true };
+  const sub2 = { id: 'sub-2', academic_scheme_id: 'sch-1', semester_id: 'sem-1', subject_code: 'CS102', subject_name: 'Sub 2', semester: sem1, is_active: true };
+  const paper1 = {
+    id: 'p-1',
+    academic_program_id: 'prog-1',
+    academic_scheme_id: 'sch-1',
+    semester_id: 'sem-1',
+    scheme_subject_id: 'sub-1',
+    offering_local_subject_id: null,
+    examination_year: 2025,
+    examination_category: { category_code: 'semester_exam', display_name: 'Semester Exam' },
+    assessment_type: { name: 'End Sem' },
+    paper_student_categories: [{ student_category: 'regular' }],
+  };
+
+  let queries = [];
+  testState.flagsHandler = async () => ({ previous_year_papers: true });
+  testState.fromHandler = (_client, table) =>
+    makeQueryBuilder(table, (ctx) => {
+      queries.push({ table, ins: ctx.ins, eqs: ctx.eqs });
+      if (table === 'institutions') return { data: uni, error: null };
+      if (table === 'institution_relationships') return { data: [], error: null };
+      if (table === 'institution_course_offerings') return { data: [off], error: null };
+      if (table === 'semesters') return { data: [sem1], error: null };
+      if (table === 'scheme_subjects') return { data: [sub1, sub2], error: null };
+      if (table === 'offering_local_subjects') return { data: [], error: null };
+      if (table === 'papers') return { data: [paper1], error: null };
+      return { data: [], error: null };
+    });
+  testState.rpcHandler = async (_name, payload) => ({
+    data: payload.p_paper_ids.map((id) => ({ paper_id: id })),
+    error: null,
+  });
+
+  // Single-subject semester -> 0 DB/RPC calls in getSubjectSiblingEligibility
+  queries = [];
+  const singleSibling = await getSubjectSiblingEligibility({
+    institution: uni,
+    offering: { ...off, subjects: [sub1] },
+    semesterNumber: 1,
+  });
+  assert.deepEqual(singleSibling, { subjects: [], subjectStatsById: {}, error: null });
+  assert.equal(queries.length, 0);
+
+  // Multi-subject semester -> only 1 narrowed `papers` query with academic_scheme_id + semester_id
+  queries = [];
+  const multiSibling = await getSubjectSiblingEligibility({
+    institution: uni,
+    offering: { ...off, subjects: [sub1, sub2] },
+    semesterNumber: 1,
+  });
+  assert.equal(multiSibling.error, null);
+  assert.equal(multiSibling.subjectStatsById['sub-1']?.paperCount, 1);
+  assert.equal(queries.length, 1);
+  assert.equal(queries[0].table, 'papers');
+  assert.deepEqual(queries[0].ins.find(([c]) => c === 'academic_scheme_id')?.[1], ['sch-1']);
+  assert.deepEqual(queries[0].ins.find(([c]) => c === 'semester_id')?.[1], ['sem-1']);
+
+  // Ancestor loaders also narrow papers by academic_scheme_id
+  for (const call of [
+    () => getUniversityDirectoryEligibility('TEST_u'),
+    () => getInstitutionEligibilitySummary('TEST_u'),
+    () => getOfferingEligibilitySummary('TEST_u', 'TEST_prog'),
+    () => getSemesterEligibilitySummary('TEST_u', 'TEST_prog', 1),
+  ]) {
+    queries = [];
+    const res = await call();
+    assert.equal(res.error, null);
+    const paperQuery = queries.find((q) => q.table === 'papers');
+    assert.ok(paperQuery, 'Expected papers query');
+    assert.deepEqual(paperQuery.ins.find(([c]) => c === 'academic_scheme_id')?.[1], ['sch-1']);
+  }
+});
+
+test('B5: sitemapLocations enforces host-keyed single-flight bounded cache, invalidation, and 100,000 pagination/sitemap cap alignment', async () => {
+  assert.equal(MAX_TOTAL_SITEMAP_LOCATIONS, DEFAULT_PAGE_SIZE * DEFAULT_MAX_PAGES);
+  assert.equal(MAX_TOTAL_SITEMAP_LOCATIONS, 100000);
+  assert.equal(MAX_SITEMAP_CACHE_HOSTS, 4);
+  assert.equal(normalizeSitemapHostKey('WWW.COLLEGEPAPERS.SITE:443'), 'www.collegepapers.site');
+  assert.equal(normalizeSitemapHostKey(''), null);
+
+  // Unpaginated mock safeguard in fetchAllPaginated rejects > pageSize * maxPages
+  await assert.rejects(
+    fetchAllPaginated(
+      async () => ({
+        data: Array.from({ length: 12 }, (_, i) => ({ id: i })),
+        error: null,
+      }),
+      { pageSize: 5, maxPages: 2, label: 'test.unpaginated' }
+    ),
+    /exceeded maximum pagination bound \(2 pages\)/
+  );
+
+  invalidateSitemapCache();
+  let scanCount = 0;
+  let releaseScan = null;
+  testState.flagsHandler = async () => {
+    scanCount += 1;
+    if (releaseScan) {
+      await releaseScan;
+    }
+    return { previous_year_papers: false };
+  };
+
+  // Single-flight coalescing across concurrent requests for same host
+  let resolveGate;
+  releaseScan = new Promise((resolve) => {
+    resolveGate = resolve;
+  });
+  const p1 = sitemapLocations({ host: 'www.collegepapers.site' });
+  const p2 = sitemapLocations({ host: 'www.collegepapers.site:443' });
+  await new Promise((r) => setTimeout(r, 10));
+  resolveGate();
+  releaseScan = null;
+  const [r1, r2] = await Promise.all([p1, p2]);
+  assert.deepEqual(r1, [`${SITE_ORIGIN}/`]);
+  assert.deepEqual(r2, [`${SITE_ORIGIN}/`]);
+  assert.equal(scanCount, 1);
+
+  // Subsequent warm hit reuses cache without scanning
+  await sitemapLocations({ host: 'www.collegepapers.site' });
+  assert.equal(scanCount, 1);
+
+  // Bounded LRU eviction at MAX_SITEMAP_CACHE_HOSTS = 4
+  for (const h of ['h1.example', 'h2.example', 'h3.example', 'h4.example']) {
+    await sitemapLocations({ host: h });
+  }
+  assert.equal(scanCount, 5);
+  // Original host was evicted, so fetching it again triggers a fresh scan
+  await sitemapLocations({ host: 'www.collegepapers.site' });
+  assert.equal(scanCount, 6);
+
+  // revalidatePublicCatalogue invalidates sitemapCache
+  await revalidatePublicCatalogue();
+  await sitemapLocations({ host: 'www.collegepapers.site' });
+  assert.equal(scanCount, 7);
+
+  // Errors are NEVER cached
+  invalidateSitemapCache();
+  testState.flagsHandler = async () => {
+    scanCount += 1;
+    throw new Error('TEST_transient_sitemap_error');
+  };
+  await assert.rejects(sitemapLocations({ host: 'www.collegepapers.site' }), /TEST_transient_sitemap_error/);
+  testState.flagsHandler = async () => {
+    scanCount += 1;
+    return { previous_year_papers: false };
+  };
+  const recovered = await sitemapLocations({ host: 'www.collegepapers.site' });
+  assert.deepEqual(recovered, [`${SITE_ORIGIN}/`]);
+  assert.equal(scanCount, 9);
+
+  // Exceeding MAX_TOTAL_SITEMAP_LOCATIONS (e.g. 50,001 subjects shared across 2 institutions = 100,007 URLs) throws explicit error
+  const hugeInsts = [
+    { id: 'i1', code: 'TEST_huge_1', name: 'TEST_Huge_1', institution_type: 'autonomous_college' },
+    { id: 'i2', code: 'TEST_huge_2', name: 'TEST_Huge_2', institution_type: 'autonomous_college' },
+  ];
+  const hugeOffs = [
+    { id: 'o1', institution_id: 'i1', academic_program_id: 'p1', code: 'TEST_prog', display_name: 'TEST_Prog' },
+    { id: 'o2', institution_id: 'i2', academic_program_id: 'p1', code: 'TEST_prog', display_name: 'TEST_Prog' },
+  ];
+  const hugeAdopts = [
+    { id: 'a1', institution_course_offering_id: 'o1', academic_scheme_id: 's1', is_current: true },
+    { id: 'a2', institution_course_offering_id: 'o2', academic_scheme_id: 's1', is_current: true },
+  ];
+  const hugeSubs = Array.from({ length: 50001 }, (_, idx) => ({
+    id: `sub-${idx}`,
+    academic_scheme_id: 's1',
+    semester_id: 'sem1',
+    subject_code: `S_${idx}`,
+    subject_name: `Subject ${idx}`,
+    semester: { id: 'sem1', semester_number: 1 },
+  }));
+  const hugePapers = hugeSubs.map((s, idx) => ({
+    id: `hp-${idx}`,
+    academic_program_id: 'p1',
+    academic_scheme_id: 's1',
+    semester_id: 'sem1',
+    scheme_subject_id: s.id,
+    offering_local_subject_id: null,
+    examination_year: 2025,
+    examination_category: { category_code: 'semester_exam', display_name: 'Semester Exam' },
+    paper_student_categories: [{ student_category: 'regular' }],
+  }));
+  testState.flagsHandler = async () => ({ previous_year_papers: true });
+  testState.fromHandler = (_client, table) =>
+    makeQueryBuilder(table, () => {
+      const map = {
+        institutions: hugeInsts,
+        institution_relationships: [],
+        institution_course_offerings: hugeOffs,
+        offering_scheme_adoptions: hugeAdopts,
+        scheme_subjects: hugeSubs,
+        offering_local_subjects: [],
+        papers: hugePapers,
+      };
+      return { data: map[table] || [], error: null };
+    });
+  testState.rpcHandler = async (_name, payload) => ({
+    data: payload.p_paper_ids.map((id) => ({ paper_id: id })),
+    error: null,
+  });
+  await assert.rejects(
+    sitemapLocations({ host: 'www.collegepapers.site', bypassCache: true }),
+    /Sitemap exceeds supported size/
+  );
+  invalidateSitemapCache();
+});
+
+test('AC-DUP: safeSubjectSlug disambiguates duplicate subject_code links and rejects dot-only slugs', () => {
+  const subjects = [
+    { id: 's1', subject_code: 'CS101', subject_name: 'Data Structures', semester: { semester_number: 1 } },
+    { id: 's2', subject_code: 'CS101', subject_name: 'Algorithms', semester: { semester_number: 1 } },
+    { id: 's3', subject_code: '..', subject_name: '..', semester: { semester_number: 1 } },
+    { id: 's4', subject_code: '.', subject_name: 'Dot Safe Name', semester: { semester_number: 1 } },
+  ];
+  const offering = { subjects };
+  assert.equal(safeSubjectSlug(offering, 1, subjects[0]), 'CS101');
+  assert.equal(safeSubjectSlug(offering, 1, subjects[1]), 'Algorithms');
+  assert.equal(safeSubjectSlug(offering, 1, subjects[2]), null);
+  assert.equal(safeSubjectSlug(offering, 1, subjects[3]), 'Dot Safe Name');
+});
+
+test('B4/B5 route isolation: sitemap route handlers verify isPublicSearchHost before touching cache and runWithPublicDataCache never caches errors', async () => {
+  const prevVercelEnv = process.env.VERCEL_ENV;
+  const prevCpEnv = process.env.NEXT_PUBLIC_COLLEGEPAPERS_ENV;
+  const prevMaxUrls = process.env.SITEMAP_MAX_URLS;
+  process.env.VERCEL_ENV = 'production';
+  process.env.NEXT_PUBLIC_COLLEGEPAPERS_ENV = 'production';
+  process.env.SITEMAP_MAX_URLS = '2';
+
+  try {
+    invalidateSitemapCache();
+    let scans = 0;
+    const inst = { id: 'i1', code: 'TEST_host_iso', name: 'TEST_Host_Iso', institution_type: 'autonomous_college' };
+    const off = { id: 'o1', institution_id: 'i1', academic_program_id: 'p1', code: 'TEST_p', display_name: 'TEST_P' };
+    const adopt = { id: 'a1', institution_course_offering_id: 'o1', academic_scheme_id: 's1', is_current: true };
+    const sub = { id: 'sub1', academic_scheme_id: 's1', semester_id: 'sem1', subject_code: 'S1', subject_name: 'S1', semester: { id: 'sem1', semester_number: 1 } };
+    const paper = {
+      id: 'p1',
+      academic_program_id: 'p1',
+      academic_scheme_id: 's1',
+      semester_id: 'sem1',
+      scheme_subject_id: 'sub1',
+      offering_local_subject_id: null,
+      examination_year: 2025,
+      examination_category: { category_code: 'semester_exam', display_name: 'Semester Exam' },
+      paper_student_categories: [{ student_category: 'regular' }],
+    };
+
+    testState.flagsHandler = async () => {
+      scans += 1;
+      return { previous_year_papers: true };
+    };
+    testState.fromHandler = (_client, table) =>
+      makeQueryBuilder(table, () => {
+        const data = {
+          institutions: [inst],
+          institution_relationships: [],
+          institution_course_offerings: [off],
+          offering_scheme_adoptions: [adopt],
+          scheme_subjects: [sub],
+          offering_local_subjects: [],
+          papers: [paper],
+        };
+        return { data: data[table] || [], error: null };
+      });
+    testState.rpcHandler = async (_name, payload) => ({
+      data: payload.p_paper_ids.map((id) => ({ paper_id: id })),
+      error: null,
+    });
+
+    // 1. Warm public host sitemapindex + segment 1..3 -> only 1 scan
+    const idxRes = await sitemapIndexGet(
+      new Request('https://www.collegepapers.site/sitemap.xml', { headers: { host: 'www.collegepapers.site' } })
+    );
+    assert.equal(idxRes.status, 200);
+    assert.equal(idxRes.headers.get('cache-control'), 'no-store');
+    assert.match(await idxRes.text(), /<sitemapindex/);
+
+    const seg1Res = await sitemapSegmentGet(
+      new Request('https://www.collegepapers.site/sitemap/1.xml', { headers: { host: 'www.collegepapers.site' } }),
+      { params: Promise.resolve({ segment: '1.xml' }) }
+    );
+    assert.equal(seg1Res.status, 200);
+    assert.equal(seg1Res.headers.get('cache-control'), 'no-store');
+    assert.equal(scans, 1);
+
+    // 2. Non-public hosts MUST return 404 before reading or populating cache (even with X-Forwarded-Host spoof)
+    for (const badHost of ['dev.collegepapers.site', 'evil.example', '']) {
+      const badIdx = await sitemapIndexGet(
+        new Request('https://www.collegepapers.site/sitemap.xml', {
+          headers: { host: badHost, 'x-forwarded-host': 'www.collegepapers.site' },
+        })
+      );
+      assert.equal(badIdx.status, 404);
+      assert.match(badIdx.headers.get('x-robots-tag') || '', /noindex/);
+      assert.equal(badIdx.headers.get('cache-control'), 'no-store');
+
+      const badSeg = await sitemapSegmentGet(
+        new Request('https://www.collegepapers.site/sitemap/1.xml', {
+          headers: { host: badHost, 'x-forwarded-host': 'www.collegepapers.site' },
+        }),
+        { params: Promise.resolve({ segment: '1.xml' }) }
+      );
+      assert.equal(badSeg.status, 404);
+    }
+    assert.equal(scans, 1);
+
+    // 3. runWithPublicDataCache error propagation & non-caching fallback check
+    let attempts = 0;
+    await assert.rejects(
+      runWithPublicDataCache(['test-err'], ['public-catalogue'], 60, async () => {
+        attempts += 1;
+        throw new Error('TEST_transient_public_cache_err');
+      }),
+      /TEST_transient_public_cache_err/
+    );
+    const okVal = await runWithPublicDataCache(['test-err'], ['public-catalogue'], 60, async () => {
+      attempts += 1;
+      return { ok: true };
+    });
+    assert.deepEqual(okVal, { ok: true });
+    assert.equal(attempts, 2);
+  } finally {
+    invalidateSitemapCache();
+    if (prevVercelEnv === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = prevVercelEnv;
+    if (prevCpEnv === undefined) delete process.env.NEXT_PUBLIC_COLLEGEPAPERS_ENV;
+    else process.env.NEXT_PUBLIC_COLLEGEPAPERS_ENV = prevCpEnv;
+    if (prevMaxUrls === undefined) delete process.env.SITEMAP_MAX_URLS;
+    else process.env.SITEMAP_MAX_URLS = prevMaxUrls;
+  }
 });

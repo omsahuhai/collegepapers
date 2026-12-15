@@ -7,7 +7,7 @@ import {
   getInstitutionOfferingSemesterSubjects,
   resolveParentUniversityForInstitution,
 } from '@/lib/data/catalogue.js';
-import { getSemesterEligibilitySummary } from '@/lib/seo/discovery.js';
+import { getSubjectSiblingEligibility } from '@/lib/seo/discovery.js';
 import { subjectFeatureFlags, subjectPapers } from '@/lib/seo/subject.js';
 import { BreadcrumbData, CollectionPageData } from '@/lib/seo/structured-data';
 import {
@@ -116,13 +116,13 @@ function SubjectArchiveSkeleton() {
 }
 
 async function SubjectArchiveContent({ institution, offering, subject, semesterNumber, category, aiEnabled }) {
-  const [regularResult, privateResult, parentUniversity, semesterEligibility] = await Promise.all([
+  const [regularResult, privateResult, parentUniversity, siblingEligibility] = await Promise.all([
     subjectPapers(institution.id, offering.id, subject.id, 'regular'),
     subjectPapers(institution.id, offering.id, subject.id, 'private'),
     institution.institution_type === 'affiliated_college'
       ? resolveParentUniversityForInstitution(institution.id)
       : Promise.resolve(null),
-    getSemesterEligibilitySummary(institution.code, offering.code, semesterNumber).catch(() => null),
+    getSubjectSiblingEligibility({ institution, offering, semesterNumber }).catch(() => null),
   ]);
 
   const activeResult = category === 'private' ? privateResult : regularResult;
@@ -228,10 +228,10 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
   }
 
   const siblingLinks = [];
-  if (semesterEligibility && !semesterEligibility.error) {
-    for (const sub of semesterEligibility.subjects || []) {
+  if (siblingEligibility && !siblingEligibility.error) {
+    for (const sub of siblingEligibility.subjects || []) {
       if (sub.id === subject.id) continue;
-      const stats = semesterEligibility.subjectStatsById?.[sub.id];
+      const stats = siblingEligibility.subjectStatsById?.[sub.id];
       if (!stats?.isEligible || !stats.safeSlug) continue;
       siblingLinks.push({
         href: academicPath(institution.code, offering.code, semesterNumber, {

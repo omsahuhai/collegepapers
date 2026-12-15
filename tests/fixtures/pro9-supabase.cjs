@@ -13,6 +13,7 @@ const allSemesters = [
   { ...sem2, academic_scheme_id: uuid(34) },
   { ...sem1, academic_scheme_id: uuid(40) },
   { ...sem1, academic_scheme_id: uuid(205) },
+  { ...sem1, academic_scheme_id: uuid(234) },
   { ...sem1, academic_scheme_id: uuid(304) },
 ];
 
@@ -75,6 +76,16 @@ const institutions = [
     institution_type: 'university',
     district: null,
     state: null,
+    is_active: true,
+  },
+  {
+    id: uuid(230),
+    code: 'TEST_orphan_college',
+    name: 'TEST_Orphan_College',
+    short_name: 'TOC',
+    institution_type: 'affiliated_college',
+    district: 'Korba',
+    state: 'Chhattisgarh',
     is_active: true,
   },
 ];
@@ -149,6 +160,14 @@ const adoptions = [
     batch_start: 2023,
     academic_schemes: { id: uuid(304), name: 'TEST_EmptyInstScheme', code: 'TEIS' },
   },
+  {
+    id: uuid(233),
+    institution_course_offering_id: uuid(231),
+    academic_scheme_id: uuid(234),
+    is_current: true,
+    batch_start: 2023,
+    academic_schemes: { id: uuid(234), name: 'TEST_OrphanScheme', code: 'TOS' },
+  },
 ];
 
 const offerings = [
@@ -212,6 +231,16 @@ const offerings = [
     academic_programs: { name: 'TEST_Empty_Inst_Prog', code: 'TEIP', award_name: 'BBA', degree_level: 'UG' },
     adoptions: [adoptions[5]],
   },
+  {
+    id: uuid(231),
+    institution_id: uuid(230),
+    code: 'TEST_orphan_prog',
+    display_name: 'TEST_Orphan_Prog',
+    is_active: true,
+    academic_program_id: uuid(232),
+    academic_programs: { name: 'TEST_Orphan_Prog', code: 'TOP', award_name: 'B.Sc.', degree_level: 'UG' },
+    adoptions: [adoptions[6]],
+  },
 ];
 
 const pro9Subjects = [
@@ -230,6 +259,7 @@ const pro9Subjects = [
   { id: uuid(22), subject_code: 'TEST_pair_A', subject_name: 'TEST_SameLabel', academic_scheme_id: uuid(3) },
   { id: uuid(23), subject_code: 'TEST_pair_B', subject_name: 'TEST_SameLabel', academic_scheme_id: uuid(3) },
   { id: uuid(24), subject_code: 'TEST_collision', subject_name: 'TEST_AExisting', academic_scheme_id: uuid(3) },
+  { id: uuid(25), subject_code: 'TEST_shared', subject_name: 'TEST_Shared', academic_scheme_id: uuid(3) },
 ].map((s) => ({ ...s, semester_id: sem1.id, semester: sem1, is_active: true }));
 
 const extraSubjects = [
@@ -269,6 +299,15 @@ const extraSubjects = [
     semester: sem1,
     is_active: true,
   },
+  {
+    id: uuid(235),
+    subject_code: 'TEST_orphan_sub',
+    subject_name: 'TEST_Orphan_Sub',
+    academic_scheme_id: uuid(234),
+    semester_id: sem1.id,
+    semester: sem1,
+    is_active: true,
+  },
 ];
 
 const subjects = [...pro9Subjects, ...extraSubjects];
@@ -285,7 +324,9 @@ const regularVisibleIds = new Set([
   uuid(112),
   uuid(113),
   uuid(114),
+  uuid(115),
   uuid(135),
+  uuid(191),
 ]);
 
 const papers = [
@@ -298,7 +339,7 @@ const papers = [
             title: `TEST_Paper_${s.subject_name}`,
             conducting_institution_id: uuid(1),
             academic_program_id: uuid(5),
-            academic_scheme_id: s.isLocal ? null : uuid(3),
+            academic_scheme_id: s.academic_scheme_id || uuid(3),
             semester_id: sem1.id,
             scheme_subject_id: s.isLocal ? null : s.id,
             offering_local_subject_id: s.isLocal ? s.id : null,
@@ -311,9 +352,12 @@ const papers = [
             examination_category: { category_code: 'semester_exam', display_name: 'TEST_Exam' },
             assessment_type: { name: 'End Sem' },
             academic_scheme: { name: 'TEST_Scheme', code: 'TS' },
-            paper_student_categories: [
-              { student_category: s.subject_code === 'TEST_private' ? 'private' : 'regular' },
-            ],
+            paper_student_categories:
+              s.subject_code === 'TEST_private'
+                ? [{ student_category: 'private' }]
+                : s.subject_code === 'TEST_shared'
+                  ? [{ student_category: 'regular' }, { student_category: 'private' }]
+                  : [{ student_category: 'regular' }],
           }
     )
     .filter(Boolean),
@@ -357,6 +401,66 @@ const papers = [
     academic_scheme: { name: 'TEST_AffScheme', code: 'TAS' },
     paper_student_categories: [{ student_category: 'regular' }],
   },
+  {
+    id: uuid(190),
+    title: 'TEST_Mixed_Private_Normal_2023',
+    conducting_institution_id: uuid(1),
+    academic_program_id: uuid(5),
+    academic_scheme_id: uuid(3),
+    semester_id: sem1.id,
+    scheme_subject_id: uuid(10),
+    offering_local_subject_id: null,
+    examination_year: 2023,
+    examination_session: 'May 2023',
+    file_size_bytes: 1200,
+    is_published: true,
+    scheme_subject: { subject_name: 'TEST_Normal', subject_code: 'TEST_normal' },
+    offering_local_subject: null,
+    examination_category: { category_code: 'semester_exam', display_name: 'TEST_Exam' },
+    assessment_type: { name: 'Annual' },
+    academic_scheme: { name: 'TEST_Scheme', code: 'TS' },
+    paper_student_categories: [{ student_category: 'private' }],
+  },
+  {
+    id: uuid(191),
+    title: 'TEST_Mixed_Shared_Normal_2024',
+    conducting_institution_id: uuid(1),
+    academic_program_id: uuid(5),
+    academic_scheme_id: uuid(3),
+    semester_id: sem1.id,
+    scheme_subject_id: uuid(10),
+    offering_local_subject_id: null,
+    examination_year: 2024,
+    examination_session: 'Nov-Dec 2024',
+    file_size_bytes: 1300,
+    is_published: true,
+    scheme_subject: { subject_name: 'TEST_Normal', subject_code: 'TEST_normal' },
+    offering_local_subject: null,
+    examination_category: { category_code: 'semester_exam', display_name: 'TEST_Exam' },
+    assessment_type: { name: 'End Sem' },
+    academic_scheme: { name: 'TEST_Scheme', code: 'TS' },
+    paper_student_categories: [{ student_category: 'regular' }, { student_category: 'private' }],
+  },
+  {
+    id: uuid(236),
+    title: 'TEST_Orphan_College_Paper',
+    conducting_institution_id: uuid(230),
+    academic_program_id: uuid(232),
+    academic_scheme_id: uuid(234),
+    semester_id: sem1.id,
+    scheme_subject_id: uuid(235),
+    offering_local_subject_id: null,
+    examination_year: 2025,
+    examination_session: 'Nov-Dec 2025',
+    file_size_bytes: 1400,
+    is_published: true,
+    scheme_subject: { subject_name: 'TEST_Orphan_Sub', subject_code: 'TEST_orphan_sub' },
+    offering_local_subject: null,
+    examination_category: { category_code: 'semester_exam', display_name: 'Semester Exam' },
+    assessment_type: { name: 'End Sem' },
+    academic_scheme: { name: 'TEST_OrphanScheme', code: 'TOS' },
+    paper_student_categories: [{ student_category: 'regular' }],
+  },
 ];
 
 function parseIn(param) {
@@ -381,7 +485,9 @@ globalThis.fetch = async function (input, options = {}) {
     throw new Error('Unexpected outbound fetch ' + url.origin);
   }
   const resource = url.pathname.split('/').pop();
-  const mode = fs.existsSync(modePath) ? fs.readFileSync(modePath, 'utf8').trim() : '';
+  const mode = fs.existsSync(modePath)
+    ? fs.readFileSync(modePath, 'utf8').trim()
+    : String(process.env.PRO9_FIXTURE_MODE || '').trim();
 
   if (
     (mode === 'flag-error' && resource === 'app_settings') ||
@@ -410,11 +516,13 @@ globalThis.fetch = async function (input, options = {}) {
   } else if (resource === 'institutions') {
     const codeEq = parseEq(query.get('code'));
     const idEq = parseEq(query.get('id'));
+    const typeEq = parseEq(query.get('institution_type'));
     const typeIn = parseIn(query.get('institution_type'));
     rows = institutions.filter(
       (i) =>
         (!codeEq || i.code === codeEq) &&
         (!idEq || i.id === idEq) &&
+        (!typeEq || i.institution_type === typeEq) &&
         (!typeIn || typeIn.has(i.institution_type))
     );
   } else if (resource === 'institution_relationships') {
@@ -474,10 +582,14 @@ globalThis.fetch = async function (input, options = {}) {
   } else if (resource === 'papers') {
     const progEq = parseEq(query.get('academic_program_id'));
     const progIn = parseIn(query.get('academic_program_id'));
+    const schemeIn = parseIn(query.get('academic_scheme_id'));
+    const semIn = parseIn(query.get('semester_id'));
     const orExpr = query.get('or') || '';
     rows = papers.filter((p) => {
       if (progEq && p.academic_program_id !== progEq) return false;
       if (progIn && !progIn.has(p.academic_program_id)) return false;
+      if (schemeIn && !schemeIn.has(p.academic_scheme_id)) return false;
+      if (semIn && !semIn.has(p.semester_id)) return false;
       if (orExpr) {
         return (
           (p.scheme_subject_id && orExpr.includes(p.scheme_subject_id)) ||
@@ -494,10 +606,15 @@ globalThis.fetch = async function (input, options = {}) {
     for (const id of body.p_paper_ids || []) {
       if (instId === uuid(1)) {
         if (regularVisibleIds.has(id) && category === 'regular') visible.push({ paper_id: id });
-        if (id === uuid(102) && category === 'private') visible.push({ paper_id: id });
+        if ((id === uuid(102) || id === uuid(115) || id === uuid(190) || id === uuid(191)) && category === 'private') {
+          visible.push({ paper_id: id });
+        }
       } else if (instId === uuid(201)) {
         // D1 internal exam visible ONLY to conducting TEST_aff_college (uuid(201)) and regular
         if (id === uuid(250) && category === 'regular') visible.push({ paper_id: id });
+      } else if (instId === uuid(230)) {
+        // Orphaned active affiliated_college with regular published paper
+        if (id === uuid(236) && category === 'regular') visible.push({ paper_id: id });
       }
     }
     rows = visible;
