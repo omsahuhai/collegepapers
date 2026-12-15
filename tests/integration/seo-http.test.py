@@ -329,16 +329,62 @@ def run_full_checks():
     check(f'<link rel="canonical" href="https://www.collegepapers.site{BASE}TEST_private"' in priv_query, '?category=private canonical points to clean URL')
     check('<meta property="og:' not in priv_query and 'BreadcrumbList' not in priv_query and 'CollectionPage' not in priv_query, '?category=private omits OG and JSON-LD')
 
-    # DB-driven non-Raipur location & CrossLinks checks
+    # Pre-PRO-10 UI parity: zero CrossLinks, zero visible SEO summaries, and semantic crawlable navigation
+    def visible_text(markup):
+        no_head = re.sub(r'<head\b[^>]*>.*?</head>', ' ', markup, flags=re.S)
+        no_code = re.sub(r'<(script|style)\b[^>]*>.*?</\1>', ' ', no_head, flags=re.S)
+        no_meta = re.sub(r'<meta\b[^>]*>', ' ', no_code, flags=re.S)
+        return re.sub(r'<[^>]+>', ' ', no_meta)
+
+    for ui_route in (
+        '/',
+        '/institutions/TEST_univ/colleges',
+        '/institutions/TEST_aff_college',
+        '/institutions/TEST_college/TEST_program',
+        '/institutions/TEST_college/TEST_program/1',
+        BASE + 'TEST_normal',
+    ):
+        ui_status, _, ui_body = request(ui_route)
+        ui_html = ui_body.decode('utf-8')
+        ui_visible = visible_text(ui_html)
+        check(ui_status == 200, 'UI parity route reachable: ' + ui_route)
+        for forbidden in (
+            'Directory Navigation',
+            'Related Directories',
+            'Other Programmes at',
+            'Other Semesters in',
+            'More Semester',
+            'verified papers (',
+            'verified paper (',
+        ):
+            check(forbidden not in ui_visible, f'pre-PRO-10 UI parity omits "{forbidden}" in visible HTML on {ui_route}')
+
+    # DB-driven non-Raipur location & existing breadcrumb crawlability
     status, headers, body = request('/institutions/TEST_aff_college')
     aff_markup = body.decode('utf-8')
     check(status == 200 and 'Bilaspur, TEST_State' in aff_markup, 'non-Raipur institution shows verified Bilaspur, TEST_State')
     check('Raipur' not in aff_markup and 'Chhattisgarh' not in aff_markup, 'non-Raipur institution does not invent Raipur or Chhattisgarh')
-    check('href="/institutions/TEST_univ/colleges"' in aff_markup, 'affiliated college renders crawlable CrossLink to parent directory')
+    check('href="/institutions/TEST_univ/colleges"' in aff_markup, 'affiliated college renders crawlable breadcrumb/back Link to parent directory')
 
-    status, headers, body = request('/institutions/TEST_college/TEST_program')
-    prog_markup = body.decode('utf-8')
-    check('href="/institutions/TEST_college/TEST_hist_prog"' in prog_markup, 'offering page renders crawlable sibling CrossLink')
+    # Real HTML link crawl from '/' discovers eligible university -> colleges -> institution -> offering -> semester -> subject links
+    def extract_hrefs(markup):
+        return [html.unescape(m) for m in re.findall(r'<a[^>]+href="([^"]+)"', markup)]
+
+    _, _, home_body = request('/')
+    home_hrefs = extract_hrefs(home_body.decode('utf-8'))
+    check('/institutions/TEST_univ/colleges' in home_hrefs and '/institutions/TEST_college' in home_hrefs, 'home renders crawlable <a href> links to university directory and autonomous college')
+
+    _, _, uni_dir_body = request('/institutions/TEST_univ/colleges')
+    uni_dir_hrefs = extract_hrefs(uni_dir_body.decode('utf-8'))
+    check('/institutions/TEST_aff_college' in uni_dir_hrefs, 'university directory renders crawlable <a href> link to affiliated college')
+
+    _, _, inst_body = request('/institutions/TEST_college')
+    inst_hrefs = extract_hrefs(inst_body.decode('utf-8'))
+    check('/institutions/TEST_college/TEST_program' in inst_hrefs and '/institutions/TEST_college/TEST_hist_prog' in inst_hrefs, 'institution page renders crawlable <a href> links to offerings')
+
+    _, _, prog_body = request('/institutions/TEST_college/TEST_program')
+    prog_hrefs = extract_hrefs(prog_body.decode('utf-8'))
+    check('/institutions/TEST_college/TEST_program/1' in prog_hrefs, 'offering page renders crawlable <a href> link to semester')
 
     status, headers, data = request(BASE + 'TEST_normal')
     markup = data.decode()
@@ -347,15 +393,15 @@ def run_full_checks():
     check(breadcrumb['itemListElement'][1]['name'] == 'TEST_College <example>', 'breadcrumb JSON escaping round trips unsafe labels')
     check(len(breadcrumb['itemListElement']) == 5, 'breadcrumb contains the correct hierarchy')
     check('<script type="application/ld+json">' in markup and 'TEST_College <example>' not in re.search(r'<script type="application/ld\+json">(.*?)</script>', markup).group(1), 'JSON-LD escapes markup delimiters')
-    check('3 verified papers (2023\u20132025)' in markup and '2 Regular / 2 Private' in markup, 'B3 mixed leaf reports combined regular+private+shared deduplicated count and year range')
+    check('3 verified papers (2023\u20132025)' in markup and 'verified papers (' not in visible_text(markup), 'B3 mixed leaf metadata captures deduplicated 3 papers (2023-2025) without altering visible UI')
 
     status, headers, shared_data = request(BASE + 'TEST_shared')
     shared_markup = shared_data.decode('utf-8')
-    check(status == 200 and '1 verified paper (2025)' in shared_markup and '1 Regular / 1 Private' in shared_markup, 'B3 shared leaf deduplicates single shared paper as 1 paper (1 Regular / 1 Private)')
+    check(status == 200 and '1 verified paper (2025)' in shared_markup and 'verified paper (' not in visible_text(shared_markup), 'B3 shared leaf metadata deduplicates single shared paper as 1 paper without altering visible UI')
 
     status, headers, local_data = request(BASE + 'TEST_local')
     local_markup = local_data.decode('utf-8')
-    check(status == 200 and '1 verified paper (2025)' in local_markup and 'Regular /' not in local_markup and 'Private category only' not in local_markup, 'B3 regular-only leaf reports 1 verified paper without private breakdown')
+    check(status == 200 and '1 verified paper (2025)' in local_markup and '(Private student category)' not in local_markup, 'B3 regular-only leaf metadata reports 1 verified paper without private note')
 
     status, headers, body = request(BASE + 'TEST_Normal?year=2025&category=regular')
     alias = body.decode()
@@ -367,9 +413,7 @@ def run_full_checks():
     check('href="/institutions/TEST_college/TEST_program/1/TEST_normal"' in sem_html, 'academic navigation is server-rendered as a link')
     check('href="/institutions/TEST_college/TEST_program/1/TEST_Normal%20duplicate"' in sem_html, 'duplicate subject_code resolves to distinct safe slug link in SubjectSelector')
     check('href="/institutions/TEST_college/TEST_program/1/."' not in sem_html and 'href="/institutions/TEST_college/TEST_program/1/.."' not in sem_html, 'SubjectSelector never emits dot-only links')
-    check('TEST_normal \u00b7 3 papers' in sem_html, 'B3 mixed leaf card on semester page reflects deduplicated regular+private+shared count (3 papers)')
-    check('TEST_shared \u00b7 1 paper' in sem_html, 'B3 shared leaf card on semester page reflects deduplicated count (1 paper)')
-    check('TEST_local \u00b7 Local Elective \u00b7 1 paper' in sem_html, 'B3 regular-only leaf card on semester page reflects 1 paper')
+    check('TEST_normal \u00b7 3 papers' not in sem_html and 'TEST_shared \u00b7 1 paper' not in sem_html, 'pre-PRO-10 UI parity keeps original subject card subtitles without paper counts')
     status, headers, body = request(BASE + 'TEST_DotSafe')
     dot_page = body.decode()
     check(status == 200 and '<link rel="canonical" href="https://www.collegepapers.site' + BASE + 'TEST_DotSafe"' in dot_page, 'dot code has safe canonical')

@@ -2,21 +2,17 @@ import React from 'react';
 import { notFound } from 'next/navigation';
 import Header from '@/components/Header';
 import PaperArchive from '@/components/funnel/PaperArchive';
-import CrossLinks from '@/components/funnel/CrossLinks';
 import {
   getInstitutionOfferingSemesterSubjects,
   resolveParentUniversityForInstitution,
 } from '@/lib/data/catalogue.js';
-import { getSubjectSiblingEligibility } from '@/lib/seo/discovery.js';
 import { subjectFeatureFlags, subjectPapers } from '@/lib/seo/subject.js';
 import { BreadcrumbData, CollectionPageData } from '@/lib/seo/structured-data';
 import {
   academicPath,
   buildSubjectMetadata,
   findSubject,
-  formatInstitutionLocation,
   formatYearRange,
-  institutionDisplayLabel,
   noIndexMetadata,
   safeSubjectSlug,
 } from '@/lib/seo/shared.mjs';
@@ -116,13 +112,12 @@ function SubjectArchiveSkeleton() {
 }
 
 async function SubjectArchiveContent({ institution, offering, subject, semesterNumber, category, aiEnabled }) {
-  const [regularResult, privateResult, parentUniversity, siblingEligibility] = await Promise.all([
+  const [regularResult, privateResult, parentUniversity] = await Promise.all([
     subjectPapers(institution.id, offering.id, subject.id, 'regular'),
     subjectPapers(institution.id, offering.id, subject.id, 'private'),
     institution.institution_type === 'affiliated_college'
       ? resolveParentUniversityForInstitution(institution.id)
       : Promise.resolve(null),
-    getSubjectSiblingEligibility({ institution, offering, semesterNumber }).catch(() => null),
   ]);
 
   const activeResult = category === 'private' ? privateResult : regularResult;
@@ -160,30 +155,10 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
     privateResult.status === 200 &&
     (regularResult.papers.length > 0 || privateResult.papers.length > 0);
   const summary = summarizeCombinedPapers(regularResult.papers, privateResult.papers);
-  const location = formatInstitutionLocation(institution);
-  const yearRange = formatYearRange(summary.years);
   const subjectLabel =
     subject.subject_code && subject.subject_code !== subject.subject_name
       ? `${subject.subject_name} (${subject.subject_code})`
       : subject.subject_name;
-
-  let summaryText = null;
-  if (isEligible) {
-    const parts = [
-      `${summary.totalCount} verified ${summary.totalCount === 1 ? 'paper' : 'papers'}${
-        yearRange ? ` (${yearRange})` : ''
-      }`,
-    ];
-    if (summary.examTypes.length > 0) {
-      parts.push(summary.examTypes.join(', '));
-    }
-    if (summary.regularCount === 0 && summary.privateCount > 0) {
-      parts.push('Private category only');
-    } else if (summary.regularCount > 0 && summary.privateCount > 0) {
-      parts.push(`${summary.regularCount} Regular / ${summary.privateCount} Private`);
-    }
-    summaryText = `${institutionDisplayLabel(institution)}${location ? ` (${location})` : ''} \u00b7 ${parts.join(' \u00b7 ')}.`;
-  }
 
   let alternateAvailabilityNotice = null;
   if (safeSlug && category === 'regular' && regularResult.papers.length === 0 && privateResult.papers.length > 0) {
@@ -225,22 +200,6 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
       }.`,
       linkLabel: 'View Regular papers',
     };
-  }
-
-  const siblingLinks = [];
-  if (siblingEligibility && !siblingEligibility.error) {
-    for (const sub of siblingEligibility.subjects || []) {
-      if (sub.id === subject.id) continue;
-      const stats = siblingEligibility.subjectStatsById?.[sub.id];
-      if (!stats?.isEligible || !stats.safeSlug) continue;
-      siblingLinks.push({
-        href: academicPath(institution.code, offering.code, semesterNumber, {
-          subject_code: stats.safeSlug,
-        }),
-        label: sub.subject_name,
-        meta: `${stats.paperCount} ${stats.paperCount === 1 ? 'paper' : 'papers'}`,
-      });
-    }
   }
 
   const collectionMeta = isEligible && category !== 'private'
@@ -289,17 +248,7 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
         years={years}
         activeCategory={category}
         aiEnabled={aiEnabled}
-        titleOverride={`${subjectLabel} Question Papers`}
-        summaryText={summaryText}
         alternateAvailabilityNotice={alternateAvailabilityNotice}
-        bottomSlot={
-          siblingLinks.length > 0 ? (
-            <CrossLinks
-              title={`More Semester ${Number(semesterNumber)} Subjects in ${offeringName}`}
-              links={siblingLinks.slice(0, 12)}
-            />
-          ) : null
-        }
       />
     </>
   );

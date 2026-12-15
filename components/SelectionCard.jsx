@@ -10,6 +10,9 @@ export default function SelectionCard({ name, logoUrl, href, metaText }) {
   const [isPending, startTransition] = useTransition();
 
   const handleClick = (e) => {
+    if (!href || href === '#' || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
     e.preventDefault();
     startTransition(() => {
       router.push(href);

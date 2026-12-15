@@ -4,14 +4,11 @@ import { BreadcrumbData, CollectionPageData } from '@/lib/seo/structured-data';
 import {
   academicPath,
   buildOfferingMetadata,
-  formatInstitutionLocation,
-  formatYearRange,
   institutionDisplayLabel,
   noIndexMetadata,
 } from '@/lib/seo/shared.mjs';
 import { getOfferingEligibilitySummary } from '@/lib/seo/discovery.js';
 import SemesterSelector from '../../../../components/funnel/SemesterSelector';
-import CrossLinks from '../../../../components/funnel/CrossLinks';
 
 export const revalidate = 60;
 export const fetchCache = 'default-cache';
@@ -32,7 +29,6 @@ export default async function OfferingSemestersPage({ params }) {
     institution,
     parentUniversity,
     offering,
-    siblingOfferings,
     semesterStatsByNumber,
     stats,
     error,
@@ -73,21 +69,9 @@ export default async function OfferingSemestersPage({ params }) {
     semesterMap.set(key, existing);
   }
 
-  const semesters = [...semesterMap.values()]
-    .sort((a, b) => a.semester_number - b.semester_number)
-    .map((sem) => {
-      const semStats = semesterStatsByNumber[sem.semester_number];
-      if (!semStats || semStats.paperCount <= 0) {
-        return sem;
-      }
-      const semYearRange = formatYearRange(semStats.years);
-      return {
-        ...sem,
-        subtitle: `${sem.subjectCount} subject(s) \u00b7 ${semStats.paperCount} ${
-          semStats.paperCount === 1 ? 'paper' : 'papers'
-        }${semYearRange ? ` (${semYearRange})` : ''}`,
-      };
-    });
+  const semesters = [...semesterMap.values()].sort(
+    (a, b) => a.semester_number - b.semester_number
+  );
 
   const offeringName = offering.display_name || offering.academic_programs?.name || offering.code;
   const courseRecord = {
@@ -96,17 +80,7 @@ export default async function OfferingSemestersPage({ params }) {
     name: offeringName,
   };
 
-  const location = formatInstitutionLocation(institution);
-  const yearRange = formatYearRange(stats?.years);
   const isIndexable = Boolean(enabled && stats?.isEligible);
-
-  const summaryText = stats?.isEligible
-    ? `${stats.paperCount} published ${stats.paperCount === 1 ? 'paper' : 'papers'} across ${
-        stats.semesterCount
-      } ${stats.semesterCount === 1 ? 'semester' : 'semesters'}${yearRange ? ` (${yearRange})` : ''}${
-        location ? ` at ${institutionDisplayLabel(institution)}, ${location}` : ''
-      }.`
-    : null;
 
   const eligibleCollectionItems = semesters
     .filter((sem) => semesterStatsByNumber[sem.semester_number]?.isEligible)
@@ -114,12 +88,6 @@ export default async function OfferingSemestersPage({ params }) {
       name: sem.name || `Semester ${sem.semester_number}`,
       path: academicPath(institution.code, offering.code, sem.semester_number),
     }));
-
-  const siblingLinks = (siblingOfferings || []).slice(0, 10).map((sib) => ({
-    href: academicPath(institution.code, sib.code),
-    label: sib.name,
-    meta: `${sib.paperCount} ${sib.paperCount === 1 ? 'paper' : 'papers'}`,
-  }));
 
   return (
     <>
@@ -140,20 +108,6 @@ export default async function OfferingSemestersPage({ params }) {
         collegeRecord={collegeRecord}
         courseRecord={courseRecord}
         semesters={semesters}
-        kickerOverride={
-          location
-            ? `${institutionDisplayLabel(institution)} \u00b7 ${location}`
-            : institutionDisplayLabel(institution)
-        }
-        summaryText={summaryText}
-        bottomSlot={
-          siblingLinks.length > 0 ? (
-            <CrossLinks
-              title={`Other Programmes at ${institution.short_name || institution.name}`}
-              links={siblingLinks}
-            />
-          ) : null
-        }
       />
     </>
   );
