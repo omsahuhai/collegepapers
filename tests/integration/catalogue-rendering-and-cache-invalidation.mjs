@@ -74,6 +74,25 @@ const anonClient = createClient(SUPABASE_URL, SUPABASE_PUB_KEY, {
 const PORT = 3037;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const IS_DEV_DEPLOYMENT =
+  process.env.VERCEL_ENV === 'preview' ||
+  process.env.NEXT_PUBLIC_COLLEGEPAPERS_ENV === 'development';
+
+if (
+  IS_DEV_DEPLOYMENT &&
+  (!process.env.DEV_ACCESS_PASSWORD || process.env.DEV_ACCESS_PASSWORD.length < 32)
+) {
+  throw new Error('Development access gate credential is required for this hosted suite');
+}
+
+async function fetch(url, options = {}) {
+  if (!String(url).startsWith(`${BASE_URL}/`) || !process.env.DEV_ACCESS_PASSWORD) {
+    return globalThis.fetch(url, options);
+  }
+  const headers = new Headers(options.headers);
+  headers.set('x-collegepapers-development-access', process.env.DEV_ACCESS_PASSWORD);
+  return globalThis.fetch(url, { ...options, headers });
+}
 
 async function waitForServer(url, timeoutMs = 30000) {
   const start = Date.now();
@@ -102,8 +121,8 @@ function parseSetCookies(res) {
 
 async function run() {
   console.log('====================================================');
-  console.log('TASK 10.2 VERIFICATION SUITE');
-  console.log('Target: Local Next.js server + Dev Ref inwwoxirmmmhtjpdeflm');
+  console.log('TASK 10.2 & PRO-10 CACHE INVALIDATION VERIFICATION SUITE');
+  console.log('Target: Local Next.js server + Dev Ref ezbssbftfoxedcgshpjn');
   console.log('====================================================\n');
 
   const nonce = `${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
@@ -704,7 +723,209 @@ async function run() {
     assert.ok(anonCurErr, 'Anon must not be allowed to execute admin_curriculum_dependency_counts');
     console.log(`  ✓ Curriculum dependency RPC, SSR /admin/curriculum & /admin/edit, anon lockdown, and >1000-row admin/list (total=${listJson.total}) passed!`);
 
-    console.log('\n[6/6] Cleaning up TEST_ fixtures & verifying real data guard...');
+    console.log('\n[6/7] Verifying ISR warm-cache & immediate post-mutation invalidation across paper lifecycle and feature flags...');
+    const adminHeaders = {
+      Cookie: cookie,
+      Origin: BASE_URL,
+      'Content-Type': 'application/json',
+    };
+
+    // Create a dedicated TEST_ subject via admin API (exercises lib/admin/audit.js invalidation)
+    const cacheSubRes = await fetch(`${BASE_URL}/api/admin/subjects`, {
+      method: 'POST',
+      headers: adminHeaders,
+      body: JSON.stringify({
+        academic_scheme_id: scheme.id,
+        semester_number: 1,
+        subject_code: `T102C-${nonce.slice(-4)}`,
+        subject_name: `TEST_ 10.2 Cache Subject ${nonce}`,
+        subject_type: 'theory',
+        credits: 4,
+      }),
+    });
+    assert.equal(cacheSubRes.status, 201, 'POST /api/admin/subjects must succeed for cache check');
+    const cacheSubJson = await cacheSubRes.json();
+    const subjCache = cacheSubJson.data;
+    assert.ok(subjCache?.id, 'Expected created cache subject id');
+
+    const { data: cachePaper, error: cpErr } = await serviceClient
+      .from('papers')
+      .insert({
+        conducting_institution_id: colB.id,
+        examination_category_id: semCatId,
+        assessment_type_id: null,
+        academic_program_id: prog.id,
+        academic_scheme_id: scheme.id,
+        semester_id: sem1.id,
+        scheme_subject_id: subjCache.id,
+        examination_session: 'May-Jun 2025',
+        examination_year: 2025,
+        title: `TEST_ 10.2 Cache Lifecycle Paper ${nonce}`,
+        storage_bucket: 'papers',
+        storage_path: `question-papers/test-102-${nonce}/cache-lifecycle.pdf`,
+        original_filename: `TEST_102_cache_${nonce}.pdf`,
+        mime_type: 'application/pdf',
+        file_size_bytes: 1024,
+        checksum_sha256: sha('cache_lifecycle'),
+        is_published: false,
+        published_at: null,
+      })
+      .select()
+      .single();
+    if (cpErr) throw cpErr;
+    createdPaperIds.push(cachePaper.id);
+
+    const { error: cpCatErr } = await serviceClient
+      .from('paper_student_categories')
+      .insert([{ paper_id: cachePaper.id, student_category: 'regular' }]);
+    if (cpCatErr) throw cpCatErr;
+
+    const colBSemUrl = `${BASE_URL}/institutions/${colB.code}/${offB.code}/1`;
+    const colBInstUrl = `${BASE_URL}/institutions/${colB.code}`;
+    const colBCacheSubjUrl = `${BASE_URL}/institutions/${colB.code}/${offB.code}/1/${subjCache.subject_code}`;
+
+    // Warm ISR ancestor routes before mutations
+    const warmSemHtml1 = await (await fetch(colBSemUrl)).text();
+    const warmSemHtml2 = await (await fetch(colBSemUrl)).text();
+    assert.ok(warmSemHtml1.includes(subjCache.subject_name), 'Warm semester SSR should render new subject');
+    assert.ok(warmSemHtml2.includes('across 1 subject'), 'Warm semester SSR should initially show 1 eligible subject');
+    await fetch(colBInstUrl);
+    await fetch(`${BASE_URL}/institutions/${uni.code}/colleges`);
+
+    // 1. POST /api/papers/publish -> immediate freshness
+    const pubRes = await fetch(`${BASE_URL}/api/papers/publish`, {
+      method: 'POST',
+      headers: adminHeaders,
+      body: JSON.stringify({ paper_id: cachePaper.id }),
+    });
+    assert.equal(pubRes.status, 200, 'POST /api/papers/publish must succeed');
+    const afterPubHtml = await (await fetch(colBSemUrl)).text();
+    assert.ok(afterPubHtml.includes('across 2 subjects'), 'Semester ISR route must immediately reflect 2 eligible subjects after publish');
+
+    // 2. POST /api/papers/eligibility -> immediate freshness on [subject] & ancestor
+    const eligBothRes = await fetch(`${BASE_URL}/api/papers/eligibility`, {
+      method: 'POST',
+      headers: adminHeaders,
+      body: JSON.stringify({ paper_id: cachePaper.id, student_categories: ['regular', 'private'] }),
+    });
+    assert.equal(eligBothRes.status, 200, 'POST /api/papers/eligibility (regular+private) must succeed');
+    const afterEligBothHtml = await (await fetch(colBCacheSubjUrl)).text();
+    assert.ok(afterEligBothHtml.includes('1 Regular / 1 Private'), 'Subject page must immediately reflect updated regular+private eligibility');
+
+    const eligPrivRes = await fetch(`${BASE_URL}/api/papers/eligibility`, {
+      method: 'POST',
+      headers: adminHeaders,
+      body: JSON.stringify({ paper_id: cachePaper.id, student_categories: ['private'] }),
+    });
+    assert.equal(eligPrivRes.status, 200, 'POST /api/papers/eligibility (private-only) must succeed');
+    const afterEligPrivHtml = await (await fetch(colBCacheSubjUrl)).text();
+    assert.ok(afterEligPrivHtml.includes('Private category only'), 'Subject page must immediately reflect private-only eligibility');
+
+    // 3. POST & DELETE /api/papers/visibility -> immediate freshness
+    await fetch(colBSemUrl); // warm before exclude
+    const visSetRes = await fetch(`${BASE_URL}/api/papers/visibility`, {
+      method: 'POST',
+      headers: adminHeaders,
+      body: JSON.stringify({
+        paper_id: cachePaper.id,
+        institution_id: colB.id,
+        decision: 'exclude',
+        reason: 'TEST_ cache invalidation check',
+      }),
+    });
+    assert.equal(visSetRes.status, 200, 'POST /api/papers/visibility must succeed');
+    const afterVisSetHtml = await (await fetch(colBSemUrl)).text();
+    assert.ok(afterVisSetHtml.includes('across 1 subject'), 'Semester ISR route must immediately exclude overridden paper');
+
+    const visDelRes = await fetch(`${BASE_URL}/api/papers/visibility`, {
+      method: 'DELETE',
+      headers: adminHeaders,
+      body: JSON.stringify({ paper_id: cachePaper.id, institution_id: colB.id }),
+    });
+    assert.equal(visDelRes.status, 200, 'DELETE /api/papers/visibility must succeed');
+    const afterVisDelHtml = await (await fetch(colBSemUrl)).text();
+    assert.ok(afterVisDelHtml.includes('across 2 subjects'), 'Semester ISR route must immediately restore paper after override removal');
+
+    // 4. POST /api/papers/unpublish -> immediate freshness
+    const unpubRes = await fetch(`${BASE_URL}/api/papers/unpublish`, {
+      method: 'POST',
+      headers: adminHeaders,
+      body: JSON.stringify({ paper_id: cachePaper.id }),
+    });
+    assert.equal(unpubRes.status, 200, 'POST /api/papers/unpublish must succeed');
+    const afterUnpubHtml = await (await fetch(colBSemUrl)).text();
+    assert.ok(afterUnpubHtml.includes('across 1 subject'), 'Semester ISR route must immediately drop unpublished paper');
+
+    // 5. Re-publish then DELETE /api/papers/delete -> immediate freshness
+    const repubRes = await fetch(`${BASE_URL}/api/papers/publish`, {
+      method: 'POST',
+      headers: adminHeaders,
+      body: JSON.stringify({ paper_id: cachePaper.id }),
+    });
+    assert.equal(repubRes.status, 200, 'Re-publish before delete must succeed');
+    const warmBeforeDelHtml = await (await fetch(colBSemUrl)).text();
+    assert.ok(warmBeforeDelHtml.includes('across 2 subjects'), 'Warm semester SSR should show 2 subjects before delete');
+
+    const delRes = await fetch(`${BASE_URL}/api/papers/delete`, {
+      method: 'DELETE',
+      headers: adminHeaders,
+      body: JSON.stringify({
+        paper_id: cachePaper.id,
+        confirm: true,
+        confirm_name: cachePaper.title,
+      }),
+    });
+    assert.equal(delRes.status, 200, 'DELETE /api/papers/delete must succeed');
+    const afterDelHtml = await (await fetch(colBSemUrl)).text();
+    assert.ok(afterDelHtml.includes('across 1 subject'), 'Semester ISR route must immediately reflect deleted paper');
+
+    // 6. PATCH /api/admin/feature-flags -> immediate freshness + restore original flag in finally
+    const flagsGetRes = await fetch(`${BASE_URL}/api/admin/feature-flags`, {
+      headers: { Cookie: cookie },
+    });
+    assert.equal(flagsGetRes.status, 200, 'GET /api/admin/feature-flags must succeed');
+    const flagsJson = await flagsGetRes.json();
+    const originalPrevFlag = Boolean(flagsJson.flags?.previous_year_papers);
+    try {
+      const warmInstBeforeFlagHtml = await (await fetch(colBInstUrl)).text();
+      if (originalPrevFlag) {
+        assert.equal(
+          /<meta name="robots" content="[^"]*noindex/.test(warmInstBeforeFlagHtml),
+          false,
+          'Warm institution page must initially be indexable when flag is true'
+        );
+      }
+
+      const flagOffRes = await fetch(`${BASE_URL}/api/admin/feature-flags`, {
+        method: 'PATCH',
+        headers: adminHeaders,
+        body: JSON.stringify({ key: 'previous_year_papers', enabled: false }),
+      });
+      assert.equal(flagOffRes.status, 200, 'PATCH /api/admin/feature-flags (false) must succeed');
+      const instFlagOffHtml = await (await fetch(colBInstUrl)).text();
+      assert.ok(
+        /<meta name="robots" content="[^"]*noindex/.test(instFlagOffHtml),
+        'Institution ISR route must immediately render noindex when flag is disabled'
+      );
+    } finally {
+      const restoreFlagRes = await fetch(`${BASE_URL}/api/admin/feature-flags`, {
+        method: 'PATCH',
+        headers: adminHeaders,
+        body: JSON.stringify({ key: 'previous_year_papers', enabled: originalPrevFlag }),
+      });
+      assert.equal(restoreFlagRes.status, 200, 'Restoring previous_year_papers flag must succeed');
+      if (originalPrevFlag) {
+        const instRestoredHtml = await (await fetch(colBInstUrl)).text();
+        assert.equal(
+          /<meta name="robots" content="[^"]*noindex/.test(instRestoredHtml),
+          false,
+          'Institution ISR route must immediately restore indexability when flag is re-enabled'
+        );
+      }
+    }
+    console.log('  ✓ Warm-cache & post-mutation invalidation passed across publish, eligibility, visibility, unpublish, delete, and feature-flags.');
+
+    console.log('\n[7/7] Cleaning up TEST_ fixtures & verifying real data guard...');
   } finally {
     if (server) server.kill('SIGTERM');
     // Delete created papers in 200-row chunks first so PostgREST URL length never overflows on 1000+ rows
@@ -721,6 +942,7 @@ async function run() {
       schemeIds: createdSchemeIds,
       paperIds: [],
       userIds: createdUserIds,
+      discoverByTestPrefixes: false,
     });
     await assertRealDataUnchanged(serviceClient, __realDataSnapshot);
   }

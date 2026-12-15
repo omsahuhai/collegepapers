@@ -14,24 +14,34 @@ export default function CourseSelector({
   hrefBuilder = null,
   topSlot = null,
   bottomSlot = null,
+  titleOverride = null,
+  kickerOverride = null,
+  summaryText = null,
 }) {
   const steps = getBreadcrumbSteps({ university, uniRecord, collegeRecord });
   const backUrl = getBackUrl({ university, uniRecord, collegeRecord });
   const activeInstCode = collegeRecord?.code || uniRecord?.code || university;
+  const HeadingTag = showShell !== false ? 'h1' : 'h2';
 
   const panel = (
     <div className="glass-panel">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
         <div>
           <span style={{ fontSize: '0.78rem', color: 'var(--accent-cyan)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            Course &amp; Program Selection
+            {kickerOverride || 'Course & Program Selection'}
           </span>
-          <h2 style={{ fontSize: '1.45rem', marginTop: '0.2rem', fontWeight: 700 }}>
-            {collegeRecord ? collegeRecord.name : uniRecord?.name || university}
-          </h2>
+          <HeadingTag style={{ fontSize: '1.45rem', marginTop: '0.2rem', fontWeight: 700 }}>
+            {titleOverride || (collegeRecord ? collegeRecord.name : uniRecord?.name || university)}
+          </HeadingTag>
         </div>
         {topSlot}
       </div>
+
+      {summaryText && (
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', marginBottom: '1.25rem' }}>
+          {summaryText}
+        </p>
+      )}
 
       <div style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
         {courses && courses.length > 0 ? (

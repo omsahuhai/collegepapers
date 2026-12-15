@@ -7,6 +7,7 @@ import {
   canRoleManageInstitutionPaper,
   validateStudentCategoriesForExam,
 } from '../../../../lib/admin/paper-guards.js';
+import { revalidatePublicCatalogue } from '../../../../lib/cache/public-cache.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -101,6 +102,8 @@ async function handleUpdateEligibility(request) {
         return NextResponse.json({ error: mapped.error }, { status: mapped.status || 400 });
       }
     }
+
+    await revalidatePublicCatalogue();
 
     await writeAuditLog({
       actorUserId: userId,

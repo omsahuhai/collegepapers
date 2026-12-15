@@ -8,6 +8,7 @@ import {
   evaluatePaperDeletionSafety,
   parsePaperDeleteRequest,
 } from '../../../../lib/admin/paper-guards.js';
+import { revalidatePublicCatalogue } from '../../../../lib/cache/public-cache.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -178,6 +179,8 @@ async function handleDeletePaper(request) {
     if (delErr) {
       return NextResponse.json({ error: `Failed deleting paper: ${delErr.message}` }, { status: 500 });
     }
+
+    await revalidatePublicCatalogue();
 
     // (e) Force recompute of comparison_group analytics if applicable
     let groupRecompute = { enqueued: false, comparison_group_id: comparisonGroupId };

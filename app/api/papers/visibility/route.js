@@ -3,6 +3,7 @@ import { supabase } from '../../../../lib/supabase.js';
 import { writeAuditLog } from '../../../../lib/papers-storage.js';
 import { requireApiAdminSession } from '../../../../lib/admin/session.js';
 import { canRoleManageInstitutionPaper } from '../../../../lib/admin/paper-guards.js';
+import { revalidatePublicCatalogue } from '../../../../lib/cache/public-cache.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -97,6 +98,8 @@ export async function POST(request) {
     if (visErr) {
       return NextResponse.json({ error: visErr.message }, { status: 400 });
     }
+
+    await revalidatePublicCatalogue();
 
     // 5. Write audit log
     await writeAuditLog({
@@ -194,6 +197,8 @@ export async function DELETE(request) {
     if (delErr) {
       return NextResponse.json({ error: delErr.message }, { status: 400 });
     }
+
+    await revalidatePublicCatalogue();
 
     await writeAuditLog({
       actorUserId: userId,
