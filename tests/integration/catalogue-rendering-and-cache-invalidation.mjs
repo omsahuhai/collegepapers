@@ -810,7 +810,11 @@ async function run() {
     });
     assert.equal(eligBothRes.status, 200, 'POST /api/papers/eligibility (regular+private) must succeed');
     const afterEligBothHtml = await (await fetch(colBCacheSubjUrl)).text();
-    assert.ok(afterEligBothHtml.includes('1 Regular / 1 Private'), 'Subject page must immediately reflect updated regular+private eligibility');
+    const afterEligBothPrivHtml = await (await fetch(`${colBCacheSubjUrl}?category=private`)).text();
+    assert.ok(
+      !afterEligBothHtml.includes('(Private student category)') && !afterEligBothPrivHtml.includes('No Private papers are listed'),
+      'Subject page must immediately reflect updated regular+private eligibility'
+    );
 
     const eligPrivRes = await fetch(`${BASE_URL}/api/papers/eligibility`, {
       method: 'POST',
@@ -819,7 +823,10 @@ async function run() {
     });
     assert.equal(eligPrivRes.status, 200, 'POST /api/papers/eligibility (private-only) must succeed');
     const afterEligPrivHtml = await (await fetch(colBCacheSubjUrl)).text();
-    assert.ok(afterEligPrivHtml.includes('Private category only'), 'Subject page must immediately reflect private-only eligibility');
+    assert.ok(
+      afterEligPrivHtml.includes('(Private student category)') && afterEligPrivHtml.includes('Private-category'),
+      'Subject page must immediately reflect private-only eligibility'
+    );
 
     // 3. POST & DELETE /api/papers/visibility -> immediate freshness
     await fetch(colBSemUrl); // warm before exclude

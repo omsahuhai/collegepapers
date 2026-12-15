@@ -22,17 +22,6 @@ export async function generateMetadata() {
 export default async function HomePage() {
   const { data: institutions, error } = await listInstitutions();
   const activeInstitutions = !error && Array.isArray(institutions) ? institutions : [];
-  const locations = [];
-  const seenLocations = new Set();
-  for (const inst of activeInstitutions) {
-    const loc = formatInstitutionLocation(inst);
-    if (!loc) continue;
-    const key = loc.toLowerCase();
-    if (seenLocations.has(key)) continue;
-    seenLocations.add(key);
-    locations.push(loc);
-  }
-
   const collectionItems = activeInstitutions.map((inst) => ({
     name: institutionDisplayLabel(inst),
     path:
@@ -40,13 +29,6 @@ export default async function HomePage() {
         ? `${academicPath(inst.code)}/colleges`
         : academicPath(inst.code),
   }));
-
-  const summaryText =
-    activeInstitutions.length > 0
-      ? `${activeInstitutions.length} active ${
-          activeInstitutions.length === 1 ? 'institution' : 'institutions'
-        }${locations.length > 0 ? ` across ${locations.slice(0, 3).join('; ')}` : ''}.`
-      : null;
 
   return (
     <main className="container animate-fade-in">
@@ -69,11 +51,6 @@ export default async function HomePage() {
             <h2 style={{ fontSize: '1.5rem', marginTop: '0.25rem', fontWeight: 700 }}>
               Select Your University / Institute
             </h2>
-            {summaryText && (
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.35rem' }}>
-                {summaryText}
-              </p>
-            )}
           </div>
         </div>
         {error && (

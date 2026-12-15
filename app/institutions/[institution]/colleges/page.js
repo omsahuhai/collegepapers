@@ -5,13 +5,11 @@ import {
   academicPath,
   buildCollegesMetadata,
   formatInstitutionLocation,
-  formatYearRange,
   institutionDisplayLabel,
   noIndexMetadata,
 } from '@/lib/seo/shared.mjs';
 import { getUniversityDirectoryEligibility } from '@/lib/seo/discovery.js';
 import CollegeSelector from '../../../../components/funnel/CollegeSelector';
-import CrossLinks from '../../../../components/funnel/CrossLinks';
 
 export const revalidate = 60;
 export const fetchCache = 'default-cache';
@@ -54,10 +52,8 @@ export default async function UniversityCollegesPage({ params }) {
   }
 
   const location = formatInstitutionLocation(university);
-  const yearRange = formatYearRange(stats?.years);
 
   // If university has direct offerings, include an entry for the university itself
-  const campusStats = collegeStatsById[university.id];
   const campusCards = hasUniversityOfferings
     ? [
         {
@@ -67,12 +63,6 @@ export default async function UniversityCollegesPage({ params }) {
           short_name: university.short_name,
           logo_url: university.logo_url,
           district: location || 'Campus',
-          metaText: [
-            location || 'Campus',
-            campusStats?.paperCount > 0 ? `${campusStats.paperCount} papers` : null,
-          ]
-            .filter(Boolean)
-            .join(' \u00b7 '),
           href: `/institutions/${university.code}`,
         },
       ]
@@ -80,19 +70,7 @@ export default async function UniversityCollegesPage({ params }) {
 
   const collegeCards = (colleges || []).map((college) => {
     const colLoc = formatInstitutionLocation(college);
-    const colStats = collegeStatsById[college.id];
-    const metaText = [
-      colLoc || college.district,
-      colStats?.paperCount > 0
-        ? `${colStats.paperCount} ${colStats.paperCount === 1 ? 'paper' : 'papers'}`
-        : null,
-    ]
-      .filter(Boolean)
-      .join(' \u00b7 ');
-    return {
-      ...college,
-      metaText,
-    };
+    return colLoc ? { ...college, district: colLoc } : college;
   });
 
   const allColleges = [...campusCards, ...collegeCards];
@@ -107,27 +85,6 @@ export default async function UniversityCollegesPage({ params }) {
   };
 
   const isIndexable = Boolean(enabled && stats?.isEligible);
-  const descriptionParts = [];
-  if (stats?.isEligible) {
-    descriptionParts.push(
-      `${stats.collegeCount} eligible affiliated ${stats.collegeCount === 1 ? 'college' : 'colleges'}${
-        stats.hasUniversityOfferings ? ' and campus programmes' : ''
-      }`
-    );
-    if (stats.paperCount > 0) {
-      descriptionParts.push(
-        `${stats.paperCount} published ${stats.paperCount === 1 ? 'paper' : 'papers'}${
-          yearRange ? ` (${yearRange})` : ''
-        }`
-      );
-    }
-  }
-  const descriptionOverride =
-    descriptionParts.length > 0
-      ? `Browse ${descriptionParts.join(' with ')} under ${institutionDisplayLabel(university)}${
-          location ? ` in ${location}` : ''
-        }.`
-      : null;
 
   const eligibleCollectionItems = [
     ...(stats?.hasUniversityOfferings
@@ -158,15 +115,6 @@ export default async function UniversityCollegesPage({ params }) {
         university={university.code}
         uniRecord={uniRecord}
         colleges={allColleges}
-        kickerOverride={location || 'Affiliated Colleges'}
-        titleOverride={institutionDisplayLabel(university)}
-        descriptionOverride={descriptionOverride}
-        bottomSlot={
-          <CrossLinks
-            title="Directory Navigation"
-            links={[{ href: '/', label: 'All Universities & Autonomous Institutes' }]}
-          />
-        }
       />
     </>
   );
