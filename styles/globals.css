@@ -42,7 +42,7 @@
 
 [data-theme='dark'] {
   /* Solarized Dark Theme */
-  --bg-obsidian: #002b36;
+  --bg-obsidian: #232323;
   --bg-grid-pattern: radial-gradient(circle, rgba(147, 161, 161, 0.08) 2px, transparent 2px);
   
   --surface-card: #073642;
