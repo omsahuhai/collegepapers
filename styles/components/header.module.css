@@ -81,6 +81,10 @@
   box-shadow: 0 12px 24px rgba(38, 139, 210, 0.15);
 }
 
+:global([data-theme='dark']) .savedTrigger:hover {
+  box-shadow: var(--shadow-glow);
+}
+
 .savedBadge {
   background: var(--accent-primary);
   color: #ffffff;
