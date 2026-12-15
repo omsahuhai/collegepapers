@@ -7,44 +7,87 @@ import {
   resolveParentUniversityForInstitution,
 } from '@/lib/data/catalogue.js';
 import { subjectFeatureFlags, subjectPapers } from '@/lib/seo/subject.js';
-import { BreadcrumbData } from '@/lib/seo/structured-data';
-import { academicPath, findSubject, pageMetadata, safeSubjectSlug } from '@/lib/seo/shared.mjs';
+import { BreadcrumbData, CollectionPageData } from '@/lib/seo/structured-data';
+import {
+  academicPath,
+  buildSubjectMetadata,
+  findSubject,
+  formatYearRange,
+  noIndexMetadata,
+  safeSubjectSlug,
+} from '@/lib/seo/shared.mjs';
 
 export const dynamic = 'force-dynamic';
 
 const VALID_CATEGORIES = new Set(['regular', 'private']);
 
+function extractPaperYear(paper) {
+  return String(paper.examination_year || paper.examination_session?.match(/\d{4}/)?.[0] || '');
+}
+
+function summarizeCombinedPapers(regularPapers = [], privatePapers = []) {
+  const uniqueMap = new Map();
+  for (const p of [...regularPapers, ...privatePapers]) {
+    if (p?.id && !uniqueMap.has(p.id)) {
+      uniqueMap.set(p.id, p);
+    }
+  }
+  const combined = [...uniqueMap.values()];
+  const examTypes = [...new Set(combined.map((p) => p.exam_type).filter(Boolean))].sort();
+  const years = [...new Set(combined.map(extractPaperYear).filter(Boolean))].sort((a, b) =>
+    b.localeCompare(a)
+  );
+  return {
+    regularCount: regularPapers.length,
+    privateCount: privatePapers.length,
+    totalCount: combined.length,
+    examTypes,
+    years,
+  };
+}
+
 export async function generateMetadata({ params, searchParams }) {
   const { institution: code, offering: offeringCode, semester, subject: slug } = await params;
   const query = await searchParams;
-  const category = String(query?.category || '').toLowerCase();
-  if (category === 'private') return { robots: { index: false, follow: false } };
+  const category = VALID_CATEGORIES.has(String(query?.category || '').toLowerCase())
+    ? String(query.category).toLowerCase()
+    : 'regular';
   try {
     const flags = await subjectFeatureFlags();
-    if (!flags.previous_year_papers) return { robots: { index: false, follow: false } };
+    if (!flags.previous_year_papers) return noIndexMetadata();
     const result = await getInstitutionOfferingSemesterSubjects(code, offeringCode, semester);
     const offering = result.offerings.find((item) => item.code === offeringCode);
     const subject = findSubject(offering, semester, slug);
     if (result.error || !result.institution || !offering || !subject) {
-      return { robots: { index: false, follow: false } };
+      return noIndexMetadata();
     }
     const safeSlug = safeSubjectSlug(offering, semester, subject);
-    if (!safeSlug) return { robots: { index: false, follow: false } };
-    const visible = await subjectPapers(result.institution.id, offering.id, subject.id, 'regular');
-    if (visible.status !== 200 || !visible.papers.length) {
-      return { robots: { index: false, follow: false } };
-    }
-    const name = offering.display_name || offering.academic_programs?.name || offering.code;
-    const subjectLabel = subject.subject_code && subject.subject_code !== subject.subject_name
-      ? `${subject.subject_name} (${subject.subject_code})`
-      : subject.subject_name;
-    return pageMetadata(
-      `${subjectLabel} Semester ${Number(semester)} Papers · ${name} · ${result.institution.name} | CollegePapers`,
-      `Find ${subjectLabel} previous year question papers for semester ${Number(semester)} ${name} at ${result.institution.name} on CollegePapers.`,
-      academicPath(result.institution.code, offering.code, semester, { subject_code: safeSlug })
-    );
+    if (!safeSlug) return noIndexMetadata();
+
+    const [regularResult, privateResult] = await Promise.all([
+      subjectPapers(result.institution.id, offering.id, subject.id, 'regular'),
+      subjectPapers(result.institution.id, offering.id, subject.id, 'private'),
+    ]);
+
+    const isEligible =
+      Boolean(safeSlug) &&
+      regularResult.status === 200 &&
+      privateResult.status === 200 &&
+      (regularResult.papers.length > 0 || privateResult.papers.length > 0);
+
+    const summary = summarizeCombinedPapers(regularResult.papers, privateResult.papers);
+    return buildSubjectMetadata({
+      institution: result.institution,
+      offering,
+      semesterNumber: semester,
+      subject,
+      safeSlug,
+      category,
+      isEligible,
+      summary,
+    });
   } catch {
-    return { robots: { index: false, follow: false } };
+    return noIndexMetadata();
   }
 }
 
@@ -69,16 +112,21 @@ function SubjectArchiveSkeleton() {
 }
 
 async function SubjectArchiveContent({ institution, offering, subject, semesterNumber, category, aiEnabled }) {
-  const [{ papers }, parentUniversity] = await Promise.all([
-    subjectPapers(institution.id, offering.id, subject.id, category),
+  const [regularResult, privateResult, parentUniversity] = await Promise.all([
+    subjectPapers(institution.id, offering.id, subject.id, 'regular'),
+    subjectPapers(institution.id, offering.id, subject.id, 'private'),
     institution.institution_type === 'affiliated_college'
       ? resolveParentUniversityForInstitution(institution.id)
       : Promise.resolve(null),
   ]);
 
+  const activeResult = category === 'private' ? privateResult : regularResult;
+  const papers = activeResult.papers || [];
+
   const examTypes = [...new Set(papers.map((p) => p.exam_type).filter(Boolean))].sort();
-  const extractYear = (p) => String(p.examination_year || p.examination_session?.match(/\d{4}/)?.[0] || '');
-  const years = [...new Set(papers.map(extractYear).filter(Boolean))].sort((a, b) => b.localeCompare(a));
+  const years = [...new Set(papers.map(extractPaperYear).filter(Boolean))].sort((a, b) =>
+    b.localeCompare(a)
+  );
 
   const papersWithNav = papers.map((p) => ({
     ...p,
@@ -92,17 +140,100 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
 
   const uniRecord = parentUniversity || institution;
   const collegeRecord = parentUniversity ? institution : null;
+  const offeringName = offering.display_name || offering.academic_programs?.name || offering.code;
 
   const courseRecord = {
     id: offering.id,
     code: offering.code,
-    name: offering.display_name || offering.academic_programs?.name || offering.code,
+    name: offeringName,
   };
+
+  const safeSlug = safeSubjectSlug(offering, semesterNumber, subject);
+  const isEligible =
+    Boolean(safeSlug) &&
+    regularResult.status === 200 &&
+    privateResult.status === 200 &&
+    (regularResult.papers.length > 0 || privateResult.papers.length > 0);
+  const summary = summarizeCombinedPapers(regularResult.papers, privateResult.papers);
+  const subjectLabel =
+    subject.subject_code && subject.subject_code !== subject.subject_name
+      ? `${subject.subject_name} (${subject.subject_code})`
+      : subject.subject_name;
+
+  let alternateAvailabilityNotice = null;
+  if (safeSlug && category === 'regular' && regularResult.papers.length === 0 && privateResult.papers.length > 0) {
+    const privYears = formatYearRange(privateResult.papers.map(extractPaperYear));
+    const privTypes = [...new Set(privateResult.papers.map((p) => p.exam_type).filter(Boolean))].sort();
+    alternateAvailabilityNotice = {
+      targetCategory: 'private',
+      count: privateResult.papers.length,
+      href: `${academicPath(institution.code, offering.code, semesterNumber, {
+        subject_code: safeSlug,
+      })}?category=private`,
+      nofollow: true,
+      title: `${privateResult.papers.length} Private-category ${
+        privateResult.papers.length === 1 ? 'paper' : 'papers'
+      } available`,
+      description: `No Regular papers are listed for ${subject.subject_name}, while ${
+        privateResult.papers.length
+      } Private ${privateResult.papers.length === 1 ? 'paper is' : 'papers are'} available${
+        privYears ? ` (${privYears})` : ''
+      }${privTypes.length > 0 ? ` [${privTypes.join(', ')}]` : ''}.`,
+      linkLabel: 'View Private papers',
+    };
+  } else if (safeSlug && category === 'private' && privateResult.papers.length === 0 && regularResult.papers.length > 0) {
+    const regYears = formatYearRange(regularResult.papers.map(extractPaperYear));
+    alternateAvailabilityNotice = {
+      targetCategory: 'regular',
+      count: regularResult.papers.length,
+      href: academicPath(institution.code, offering.code, semesterNumber, {
+        subject_code: safeSlug,
+      }),
+      nofollow: false,
+      title: `${regularResult.papers.length} Regular-category ${
+        regularResult.papers.length === 1 ? 'paper' : 'papers'
+      } available`,
+      description: `No Private papers are listed for ${subject.subject_name}, while ${
+        regularResult.papers.length
+      } Regular ${regularResult.papers.length === 1 ? 'paper is' : 'papers are'} available${
+        regYears ? ` (${regYears})` : ''
+      }.`,
+      linkLabel: 'View Regular papers',
+    };
+  }
+
+  const collectionMeta = isEligible && category !== 'private'
+    ? buildSubjectMetadata({
+        institution,
+        offering,
+        semesterNumber,
+        subject,
+        safeSlug,
+        category,
+        isEligible,
+        summary,
+      })
+    : null;
 
   return (
     <>
-      {category === 'regular' && papers.length > 0 && (
-        <BreadcrumbData institution={institution} offering={offering} semester={semesterNumber} subject={subject} parent={parentUniversity} />
+      {isEligible && category !== 'private' && (
+        <>
+          <BreadcrumbData
+            institution={institution}
+            offering={offering}
+            semester={semesterNumber}
+            subject={subject}
+            parent={parentUniversity}
+          />
+          <CollectionPageData
+            name={`${subjectLabel} \u00b7 Semester ${Number(semesterNumber)} ${offeringName}`}
+            description={collectionMeta?.description}
+            path={academicPath(institution.code, offering.code, semesterNumber, {
+              subject_code: safeSlug,
+            })}
+          />
+        </>
       )}
       <PaperArchive
         university={uniRecord.code}
@@ -117,6 +248,7 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
         years={years}
         activeCategory={category}
         aiEnabled={aiEnabled}
+        alternateAvailabilityNotice={alternateAvailabilityNotice}
       />
     </>
   );

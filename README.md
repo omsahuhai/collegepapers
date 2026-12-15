@@ -2,6 +2,8 @@
 
 CollegePapers provides a catalogue of previous question papers organized by institution, course and subject. It includes an administration panel for managing catalogue data and papers. AI processing is paused in production.
 
+Start with the [current handover](docs/HANDOVER.md). The [public catalogue](https://www.collegepapers.site/) includes PRO-9 search discovery. PRO-10 programmatic SEO remains a separate planned task.
+
 ## Architecture and environments
 
 The application uses Next.js 16.5.1, Supabase for data and storage, Vercel for deployment, and Gemini through `@google/genai` for AI processing. Development and production use separate environments and databases.
@@ -14,7 +16,7 @@ Run `npm run dev` to start the development server. `npm run build` builds the ap
 
 ## Testing and operations
 
-`npm run test:unit` runs offline unit tests; `npm run test:env` checks the development environment guard. `npm run test:integration` runs the guarded database-connected integration sequence; `npm run test:all` adds unit tests to that sequence. Database-connected tests require the safety checks in the [testing runbook](docs/runbooks/testing-and-real-data-safety.md). The [test suite map](docs/runbooks/test-suite-map.md) maps historical script names to their current locations.
+`npm run test:unit` runs offline unit tests; `npm run test:env` checks the development environment guard. `npm run test:integration` runs the guarded database-connected integration sequence; `npm run test:all` adds unit tests to that sequence. These broad database suites are for disposable targets only. Use the [testing runbook](docs/runbooks/testing-and-real-data-safety.md). The [test suite map](docs/runbooks/test-suite-map.md) maps historical script names to their current locations.
 
 Other scripts include `check:env`, `check:clean`, `export:catalogue`, `extract:dryrun`, `seed:volume`, and `admin:create`. See [package.json](package.json) for their commands and the runbooks for their operating requirements.
 

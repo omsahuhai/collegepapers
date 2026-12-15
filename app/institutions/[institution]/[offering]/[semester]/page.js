@@ -1,33 +1,37 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { BreadcrumbData } from '@/lib/seo/structured-data';
-import { academicPath, pageMetadata } from '@/lib/seo/shared.mjs';
-import SubjectSelector from '../../../../../components/funnel/SubjectSelector';
+import { BreadcrumbData, CollectionPageData } from '@/lib/seo/structured-data';
 import {
-  getInstitutionOfferingSemesterSubjects,
-  resolveParentUniversityForInstitution,
-} from '../../../../../lib/data/catalogue.js';
+  academicPath,
+  buildSemesterMetadata,
+  institutionDisplayLabel,
+  noIndexMetadata,
+} from '@/lib/seo/shared.mjs';
+import { getSemesterEligibilitySummary } from '@/lib/seo/discovery.js';
+import SubjectSelector from '../../../../../components/funnel/SubjectSelector';
 
 export const revalidate = 60;
 export const fetchCache = 'default-cache';
 
 export async function generateMetadata({ params }) {
   const { institution: instCode, offering: offCode, semester: semNum } = await params;
-  const { institution, offerings } = await getInstitutionOfferingSemesterSubjects(
-    instCode,
-    offCode,
-    semNum
-  );
-  const offering = (offerings || []).find((o) => o.code === offCode);
-  const semester = Number(semNum);
-  if (!institution || !offering || !Number.isFinite(semester) ||
-      !offering.subjects.some((subject) => Number(subject.semester?.semester_number) === semester)) {
-    return { robots: { index: false, follow: false } };
+  const result = await getSemesterEligibilitySummary(instCode, offCode, semNum);
+  if (
+    !result.enabled ||
+    result.error ||
+    !result.institution ||
+    !result.offering ||
+    !Number.isFinite(result.semesterNumber) ||
+    result.subjects.length === 0 ||
+    !result.stats?.isEligible
+  ) {
+    return noIndexMetadata();
   }
-  const name = offering.display_name || offering.academic_programs?.name || offering.code;
-  return pageMetadata(
-    `Semester ${semester} ${name} Papers · ${institution.name} | CollegePapers`,
-    `Browse semester ${semester} ${name} subjects and previous year papers at ${institution.name} on CollegePapers.`,
-    academicPath(institution.code, offering.code, semester)
+  return buildSemesterMetadata(
+    result.institution,
+    result.offering,
+    result.semesterNumber,
+    result.stats
   );
 }
 
@@ -38,41 +42,81 @@ export default async function SemesterSubjectsPage({ params }) {
     semester: semesterNumber,
   } = await params;
 
-  const { institution, offerings, error } = await getInstitutionOfferingSemesterSubjects(
-    institutionCode,
-    offeringCode,
-    semesterNumber
-  );
-  if (error || !institution) notFound();
+  const {
+    enabled,
+    institution,
+    parentUniversity,
+    offering,
+    semesterNumber: semNum,
+    subjects,
+    subjectStatsById,
+    stats,
+    error,
+  } = await getSemesterEligibilitySummary(institutionCode, offeringCode, semesterNumber);
 
-  const offering = (offerings || []).find((o) => o.code === offeringCode);
-  if (!offering) notFound();
-
-  const semNum = Number(semesterNumber);
-  const subjects = (offering.subjects || []).filter(
-    (s) => Number(s.semester?.semester_number) === semNum
-  );
-  if (!Number.isFinite(semNum) || subjects.length === 0) {
+  if (!institution && (!error || /not found/i.test(String(error.message || '')))) {
     notFound();
   }
 
-  const parentUniversity =
-    institution.institution_type === 'affiliated_college'
-      ? await resolveParentUniversityForInstitution(institution.id)
-      : null;
+  if (error) {
+    return (
+      <main className="container">
+        <section className="glass-panel" style={{ padding: '2rem' }}>
+          <h1>Directory temporarily unavailable</h1>
+          <p>Please try again later.</p>
+          <Link href="/">Back to institutions</Link>
+        </section>
+      </main>
+    );
+  }
+
+  if (!offering || !Number.isFinite(semNum) || subjects.length === 0) {
+    notFound();
+  }
 
   const uniRecord = parentUniversity || institution;
   const collegeRecord = parentUniversity ? institution : null;
+  const offeringName = offering.display_name || offering.academic_programs?.name || offering.code;
 
   const courseRecord = {
     id: offering.id,
     code: offering.code,
-    name: offering.display_name || offering.academic_programs?.name || offering.code,
+    name: offeringName,
   };
+
+  const isIndexable = Boolean(enabled && stats?.isEligible);
+
+  const eligibleCollectionItems = subjects
+    .map((sub) => ({ sub, subStats: subjectStatsById[sub.id] }))
+    .filter(({ subStats }) => subStats?.isEligible && subStats.safeSlug)
+    .map(({ sub, subStats }) => ({
+      name:
+        sub.subject_code && sub.subject_code !== sub.subject_name
+          ? `${sub.subject_name} (${sub.subject_code})`
+          : sub.subject_name,
+      path: academicPath(institution.code, offering.code, semNum, {
+        subject_code: subStats.safeSlug,
+      }),
+    }));
 
   return (
     <>
-      <BreadcrumbData institution={institution} offering={offering} semester={semNum} parent={parentUniversity} />
+      {isIndexable && (
+        <>
+          <BreadcrumbData
+            institution={institution}
+            offering={offering}
+            semester={semNum}
+            parent={parentUniversity}
+          />
+          <CollectionPageData
+            name={`Semester ${semNum} ${offeringName} \u00b7 ${institutionDisplayLabel(institution)}`}
+            description={buildSemesterMetadata(institution, offering, semNum, stats).description}
+            path={academicPath(institution.code, offering.code, semNum)}
+            items={eligibleCollectionItems}
+          />
+        </>
+      )}
       <SubjectSelector
         university={uniRecord.code}
         uniRecord={uniRecord}

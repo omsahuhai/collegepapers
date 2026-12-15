@@ -1,32 +1,44 @@
 import Link from 'next/link';
-import { BreadcrumbData } from '@/lib/seo/structured-data';
-import { academicPath, pageMetadata } from '@/lib/seo/shared.mjs';
 import { notFound } from 'next/navigation';
-import CourseSelector from '../../../components/funnel/CourseSelector';
+import { BreadcrumbData, CollectionPageData } from '@/lib/seo/structured-data';
 import {
-  getInstitutionOfferingsOverview,
-  resolveParentUniversityForInstitution,
-} from '../../../lib/data/catalogue.js';
+  academicPath,
+  buildInstitutionMetadata,
+  institutionDisplayLabel,
+  noIndexMetadata,
+} from '@/lib/seo/shared.mjs';
+import { getInstitutionEligibilitySummary } from '@/lib/seo/discovery.js';
+import CourseSelector from '../../../components/funnel/CourseSelector';
 
 export const revalidate = 60;
 export const fetchCache = 'default-cache';
 
 export async function generateMetadata({ params }) {
   const { institution: code } = await params;
-  const { institution } = await getInstitutionOfferingsOverview(code);
-  if (!institution) return { robots: { index: false, follow: false } };
-  return pageMetadata(
-    `Previous Year Papers at ${institution.name} | CollegePapers`,
-    `Browse programmes and previous year question papers at ${institution.name} on CollegePapers.`,
-    academicPath(institution.code)
-  );
+  const result = await getInstitutionEligibilitySummary(code);
+  if (!result.enabled || result.error || !result.institution || !result.stats?.isEligible) {
+    return noIndexMetadata();
+  }
+  return buildInstitutionMetadata(result.institution, result.parentUniversity, result.stats);
 }
 
 export default async function InstitutionPage({ params }) {
   const { institution: code } = await params;
-  const { institution, offerings, error } = await getInstitutionOfferingsOverview(code);
+  const {
+    enabled,
+    institution,
+    parentUniversity,
+    offerings,
+    offeringStatsById,
+    stats,
+    error,
+  } = await getInstitutionEligibilitySummary(code);
 
-  if (error && !institution) {
+  if (!institution && (!error || /not found/i.test(String(error.message || '')))) {
+    notFound();
+  }
+
+  if (error) {
     return (
       <main className="container">
         <section className="glass-panel" style={{ padding: '2rem' }}>
@@ -37,12 +49,6 @@ export default async function InstitutionPage({ params }) {
       </main>
     );
   }
-  if (!institution) notFound();
-
-  const parentUniversity =
-    institution.institution_type === 'affiliated_college'
-      ? await resolveParentUniversityForInstitution(institution.id)
-      : null;
 
   const uniRecord = parentUniversity || institution;
   const collegeRecord = parentUniversity ? institution : null;
@@ -56,12 +62,31 @@ export default async function InstitutionPage({ params }) {
       offering.academic_schemes?.name,
     ]
       .filter(Boolean)
-      .join(' · '),
+      .join(' \u00b7 '),
   }));
+
+  const isIndexable = Boolean(enabled && stats?.isEligible);
+
+  const eligibleCollectionItems = (offerings || [])
+    .filter((off) => offeringStatsById[off.id]?.isEligible)
+    .map((off) => ({
+      name: off.display_name || off.academic_programs?.name || off.code,
+      path: academicPath(institution.code, off.code),
+    }));
 
   return (
     <>
-      <BreadcrumbData institution={institution} parent={parentUniversity} />
+      {isIndexable && (
+        <>
+          <BreadcrumbData institution={institution} parent={parentUniversity} />
+          <CollectionPageData
+            name={`Previous Year Papers at ${institutionDisplayLabel(institution)}`}
+            description={buildInstitutionMetadata(institution, parentUniversity, stats).description}
+            path={academicPath(institution.code)}
+            items={eligibleCollectionItems}
+          />
+        </>
+      )}
       <CourseSelector
         university={uniRecord.code}
         uniRecord={uniRecord}

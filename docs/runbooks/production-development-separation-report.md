@@ -1,5 +1,7 @@
 # SEP-01 CollegePapers production and development separation
 
+> Historical verification report. Follow the [current handover](../HANDOVER.md) and [release runbook](production-development-cutover.md) before taking any operational action.
+
 **2026-12-09 · Local preparation and release audit · Partial**
 
 V1 code is preserved on GitHub and in a verified local bundle. Production served the same READY V1 deployment after the tag was published. The independent reviewer approved the local V2 feature-flag changes after a second test and review round. Production data preservation and the cutover are held at the founder approval gate.
@@ -60,7 +62,7 @@ Deploying guarded code before applying the flag migration makes gated routes una
 
 ## 9. Manual steps required from the founder
 
-Perform the encrypted V1 backup under existing production access, including application DB and Auth, Storage bytes and checksums, and recoverable Vercel/Supabase/Hostinger configuration, using [Step 1 of the cutover runbook](production-development-cutover.md#1-preserve-v1). Supply the non-secret backup manifest with project ref, timestamps, counts, checksums and available free project capacity. Keep credentials and raw backup contents in the founder-controlled secure location. Approve migration and release with the source and target refs after the recovery and delta rehearsals produce a go/no-go packet.
+Perform the encrypted V1 backup under existing production access, including application DB and Auth, Storage bytes and checksums, and recoverable Vercel/Supabase/Hostinger configuration, using the historical preservation procedure linked under [Recovery and historical evidence](production-development-cutover.md#recovery-and-historical-evidence). Supply the non-secret backup manifest with project ref, timestamps, counts, checksums and available free project capacity. Keep credentials and raw backup contents in the founder-controlled secure location. Approve migration and release with the source and target refs after the recovery and delta rehearsals produce a go/no-go packet.
 
 ## 10. Acceptance criteria: each one marked MET / NOT MET / NOT VERIFIED, with evidence
 

@@ -1,35 +1,37 @@
-# CollegePapers — Future Work & Deferred Items Register
+# CollegePapers future work
 
-> **Current PRO-2 and PRO-9 status, 2026-12-14.** PRO-2’s five migrations are applied to production and the production ledger and covered schema were reconciled read-only through head `20261213144713`. Earlier development-only and pending-production statements below are historical checkpoints. PRO-9 integration into develop is approved and being prepared. Its production release and Search Console submission remain pending. Domain ownership is already verified. See [Handover](HANDOVER.md) for the current release boundary.
+Use this register for open and deferred work. Record resolutions and evidence in [Progress](PROGRESS.md). [Handover](HANDOVER.md) records the current release and environment. The [superseded register](https://github.com/omsahuhai/collegepapers/blob/997b0559e56c9c807573c75168f57b1c641dfebe/docs/FUTURE_WORK.md) preserves completed items and earlier checkpoints.
 
-> **Historical infrastructure update (superseded by the 2026-12-14 Handover checkpoint):** V2 is live. A separate development Supabase project, development hostname protection, release workflow, and credential rotation remain in progress. Historical V1 import work is superseded by the founder's V2-only release decision.
+## PRO-10 and remaining search work
 
-> **Maintenance Rule for Future Sessions:**
-> This file is the single running register of every task, fix, decision, or follow-up that has been identified but is **not** being implemented in the current phase. **Update (append to) this file — never recreate it — at the end of every future task** whenever that task's report raises an item in its *Open Questions*, *Manual Steps*, or *Recommended Next Task* sections that is not acted on immediately, rather than letting it live only in a chat transcript. Do not editorialize about priority here; prioritization belongs to the founder.
-
----
+- **PRO-10 programmatic SEO (`pro-10-programmatic-seo` / Draft PR `#15`; local & `ezbssbftfoxedcgshpjn` verification `PASS` / Reviewer `SHIP`; hosted CI & deployment pending).** The approved 6-route academic funnel (`/`, `/institutions/[institution]/colleges`, `/institutions/[institution]`, `/institutions/[institution]/[offering]`, `/institutions/[institution]/[offering]/[semester]`, `/institutions/[institution]/[offering]/[semester]/[subject]`) has been updated on `pro-10-programmatic-seo` with DB-driven metadata/location/aliases, `regular` + `private` eligibility parity (deduplicated by paper ID), non-university `/colleges` 404 & orphaned `affiliated_college` sitemap parity, ancestor `noindex` parity, `CollectionPage`/`ItemList` JSON-LD, bounded pagination (`100,000` cap alignment), explicit error propagation, batched & narrowed discovery, safe 60s `unstable_cache` + targeted `revalidatePublicCatalogue()` invalidation, and automatic `<sitemapindex>` partitioning (`/sitemap.xml` and `/sitemap/[segment]` with host-keyed bounded single-flight cache). Hosted Node 24 CI, protected `dev.collegepapers.site` checks, PR integration, and founder-approved deployment remain pending.
+- **Deferred pSEO route expansions (post-PRO-10).** Year-specific archive routes (e.g. `/.../[subject]/[year]`), individual paper landing pages, and cross-institution/state/degree hubs remain intentionally deferred from PRO-10 until real paper inventory and Search Console signals justify new route types without thin-content dilution.
+- **Search Console submission is deferred.** The Domain property is verified and PRO-9 is live. Submit the sitemap and request indexing after PRO-10 is deployed and verified. Field Core Web Vitals, Google-selected canonicals and actual indexing remain unverified. [Search runbook](runbooks/search-console.md).
+- **Catalogue scale.** PRO-10 replaces PRO-9's sequential sitemap traversal and unpaginated queries with bounded 1,000-row `Range` pagination (`lib/data/pagination.js`, aligned `100,000`-row / `MAX_TOTAL_SITEMAP_LOCATIONS` cap), 500-UUID chunked RPC batching (`lib/seo/discovery.js`), narrowed `academic_scheme_id`/`semester_id` paper queries, 60s `unstable_cache` + `revalidatePublicCatalogue()` invalidation (`lib/cache/public-cache.js`), host-keyed bounded sitemap caching (`lib/seo/sitemap.js`), explicit error propagation in `lib/data/catalogue.js`, and automatic `<sitemapindex>` partitioning above 45,000 URLs or 45 MiB. Hosted database latency and live Search Console crawl telemetry remain to be measured after deployment.
+- **Remaining PRO-1 proposals.** Privacy, terms, error pages, favicon and optional Dependabot/CI workflow improvements remain separate decisions. PRO-9 addressed the metadata, robots and sitemap portion of the initial proposal.
+- **Remaining PRO-2 follow-ups.** Keep leaked-password protection founder-managed and defer unmeasured FK/index work and any `pg_net` relocation. The fixed-value application budget KPI and committed-worker green/red/green application scenarios remain unverified. [PRO-2 evidence](runbooks/database-advisor-pro2.md).
 
 ## 1. Frontend / UX
 
 - **University campus card wording**
   - *What it is:* `app/institutions/[institution]/colleges/page.js` synthesizes a `"<University Name> (Teaching Departments / Campus)"` `SelectionCard` for direct on-campus university offerings.
   - *Why deferred:* Visual parity was inspected in Task `6.1c`, but final copy and placement await founder sign-off.
-  - *Source:* `docs/HANDOVER.md#L60,L171` (Task `6.1b` / `6.1c`, commit `3b767db` / `c22fd81`).
+  - *Source:* Task `6.1b` / `6.1c`, commit `3b767db` / `c22fd81`.
 
 - **`Category` filter dropdown in `PapersFilterBar.jsx`**
   - *What it is:* Added a third selector (`Category`: `regular` / `private`) alongside `Exam Type` and `PYQ Year` per Decision D5, which slightly increases mobile filter card height.
   - *Why deferred:* Pending founder visual sign-off.
-  - *Source:* `components/PapersFilterBar.jsx`, `docs/HANDOVER.md#L172` (Task `6.2`, commit `b8c122a`).
+  - *Source:* `components/PapersFilterBar.jsx` (Task `6.2`, commit `b8c122a`).
 
 - **`"Unavailable"` state pill and disabled actions in `SavedPapersDrawer.jsx`**
   - *What it is:* Unresolvable legacy bookmarks render at `0.6` opacity with an `"Unavailable"` pill badge, hidden preview/share buttons, and a disabled `Download` state.
   - *Why deferred:* Pending founder visual sign-off and Preview UI review.
-  - *Source:* `components/SavedPapersDrawer.jsx`, `docs/HANDOVER.md#L158,L173` (Task `6.3`, commit `f981332`).
+  - *Source:* `components/SavedPapersDrawer.jsx` (Task `6.3`, commit `f981332`).
 
 - **Legacy `/institutes/...` deep redirect fidelity**
   - *What it is:* `app/institutes/[university]/[[...slug]]/page.js` currently redirects all `/institutes/[university]/...` URLs to `/institutions/[university]`, dropping deeper legacy course/semester/subject path segments.
-  - *Why deferred:* Needs a founder decision before cutover on whether deep legacy bookmark/search URLs require full segment mapping.
-  - *Source:* `app/institutes/[university]/[[...slug]]/page.js`, `docs/HANDOVER.md#L174` (Task `6.3a`, commit `4e526f9`).
+  - *Why deferred:* Needs a founder decision on whether deep legacy bookmark/search URLs require full segment mapping.
+  - *Source:* `app/institutes/[university]/[[...slug]]/page.js` (Task `6.3a`, commit `4e526f9`).
 
 - **Frontend UI for the natural-language `"Ask AI"` Assistant**
   - *What it is:* No chat widget, prompt input box, or Assistant results display has been designed or built yet.
@@ -48,12 +50,12 @@
 - **Manual `exclude` override can lock out `conducting_institution_id`**
   - *What it is:* Inside `public.is_paper_visible_to_institution`, Step 4 (Manual Exclusion Veto) executes before Step 5 (Manual Include OR Automatic Curriculum Match) with no exemption for `papers.conducting_institution_id`. A manual `exclude` row targeting the owning institution hides the paper even from itself.
   - *Why deferred:* Documented sharp edge; admin UI/workflows should warn before excluding a paper's conducting institution unless intentional takedown is desired.
-  - *Source:* `docs/HANDOVER.md#L180-L181`, `supabase/migrations/20261127072425_harden_baseline_invariants.sql` (Task `1.4` / `6.3a`, commit `4e526f9`).
+  - *Source:* `supabase/migrations/20261127072425_harden_baseline_invariants.sql` (Task `1.4` / `6.3a`, commit `4e526f9`).
 
 - **`student_category` (`regular` / `private`) is self-declared, not enrollment-verified**
   - *What it is:* `student_category` is read from unauthenticated visitor input (`?category=` / `PapersFilterBar.jsx`). The backend blocks `private` selections from viewing `internal_exams`, but does not verify against university enrollment rosters that a visitor selecting `regular` is actually enrolled as a regular student.
   - *Why deferred:* Intentional behavior under Decision D5 (no mandatory student login).
-  - *Source:* `docs/HANDOVER.md#L33,L182-L183` (ADR-05 / Task `1.1`, commit `4e526f9`).
+  - *Source:* (ADR-05 / Task `1.1`, commit `4e526f9`).
 
 ---
 
@@ -103,10 +105,10 @@
 
 ## 4. Quota & Auth
 
-- **Actual authentication / user login system not implemented**
+- **Student accounts and authentication deferred**
   - *What it is:* No student login/signup flow or accounts table exists yet. `visitor_identities.linked_account_id` (`supabase/migrations/20261201125813_visitor_identity_ai_quota_ledger.sql#L35`) is a nullable UUID column with no foreign key yet, and `public.bookmarks` account sync (Decision D2 Stage 2) has RLS policies but no auth/UI wiring.
   - *Why deferred:* Schema was prepared in Tasks `1.2` / `3.1` / `7.1c` while keeping Phase 6–7 visitor flows login-free.
-  - *Source:* `docs/HANDOVER.md#L28-L30,L162-L163`, `supabase/migrations/20261201125813_visitor_identity_ai_quota_ledger.sql#L34-L35` (Task `7.1c`, commit `eeef5d0`).
+  - *Source:* `supabase/migrations/20261201125813_visitor_identity_ai_quota_ledger.sql#L34-L35` (Task `7.1c`, commit `eeef5d0`).
 
 - **Mid-day quota bump on login (`300` → `900` tokens)**
   - *What it is:* Decision to immediately raise today's `ai_quota_daily.limit_tokens` from `300` to `900` when a guest logs in mid-day (rather than waiting until the next day) is not yet coded in application or RPC logic.
@@ -151,34 +153,25 @@
 
 ## 6. Infrastructure & Ops
 
-- **Current scope.** Harden `architecture/database-v2` and the existing V2 Supabase project using the current V2 data. The founder excluded V1 data from V2. Keep the V1 recovery material. The historical V1 reconciliation entry below applies only if the founder reopens that scope.
+- **Current scope.** Maintain the live V2 deployment from the current development line. Retain V1 recovery material. V1 reconciliation only applies if the founder reopens that scope.
 
 - **V1 data reconciliation (SEP-02).** Resolve seven V1 paper paths with no matching object and confirm whether the V1 and V2 CIA I Cyber Security PDFs are distinct versions. The archive application restore, three PDF checks and seven institutional bucket object checks passed locally. See the [rehearsal report](runbooks/v1-migration-rehearsal-report.md).
 
-- **SEP-01 production/development release gate**
-  - The V1 Git tag is verified on GitHub and its local bundle and application data were restored in isolation. Remaining release work includes a verified hosted recovery path, V2 migration-ledger reconciliation, and authenticated V2 performance, role and student-path checks. [Cutover runbook](runbooks/production-development-cutover.md).
-  - Verify current account entitlements and validate a topology with separate database projects and secret scopes. The legacy production project's access and capacity remain unverified. The Vercel project's observed protection excludes custom domains, so the authenticated generated Preview cannot prove protection for `dev.collegepapers.site`.
-  - The feature-flag migration and defaults are verified in V2 staging. The admin controls await hosted verification. Launching a visible Pass Strategy or Assistant student flow is a separate UX change.
+- **Complete managed-service recovery rehearsal.** The cutover, verified hosted recovery code, exact ledger reconciliation and independent protected Development are complete. Remaining recovery work includes managed Auth and Storage, ownership/ACL, and scheduler/Vault recovery beyond the local archive rehearsal. Keep historical deploys and backups until replacement verification and approval. [Release and recovery](runbooks/production-development-cutover.md).
 
 - **Decision D6 — Vercel Hobby plan commercial-use terms**
   - *What it is:* Decision D6 (Vercel Hobby plan commercial-use restrictions, referenced in external `backend-requirements.md`) was acknowledged by the founder with no final upgrade/hosting decision yet.
   - *Why deferred:* Development currently runs non-commercially on free-tier Previews; must be decided before the platform generates revenue.
-  - *Source:* `docs/HANDOVER.md#L34`, `docs/architecture/01-v2-gap-analysis.md#L8` (Task `1.0` / `6.3a`, commit `4e526f9`).
+  - *Source:* `docs/architecture/01-v2-gap-analysis.md#L8` (Task `1.0` / `6.3a`, commit `4e526f9`).
 
-- **Supabase free-tier project auto-pause after inactivity**
-  - *What it is:* Supabase free-tier projects pause after periods of inactivity, which would halt `pg_cron` and all live queries.
-  - *Why deferred:* Needs to be checked/handled (e.g., Pro plan or keep-alive/monitoring decision) before Phase 10 production cutover.
-  - *Source:* Free-tier operational constraints (`docs/architecture/03-ai-pipeline-design.md#L7`).
+- **Supabase inactivity monitoring.** Assess free-tier inactivity and operational monitoring before changing account or retention policy. Both active projects were healthy at handover. New costs or account changes require founder approval.
 
 - **Monitoring & alerting for job failures, dead letters, and daily Gemini budget**
   - *What it is:* No automated outbound alerting (email/webhook/Slack) exists for elevated job failure rates, `dead_letter` accumulation, or approaching `ai_provider_budget_daily` caps (`Dashboard` / `/admin/health` provide passive UI visibility only).
   - *Why deferred:* Deferred until operational monitoring/cutover work.
   - *Source:* Phase 7 operational design (`20261201125813`, `20261130182157`).
 
-- **Production cutover items (worker URL, Vault secrets, internal `assessment_type_id` audit, Assistant env vars)**
-  - *What it is:* At production cutover: update Vault `ai_worker_url` to the production custom domain, provision production Vault `ai_worker_secret` (and remove Preview-only bypass if not needed), set `VISITOR_IP_HASH_SALT` and `AI_GLOBAL_DAILY_TOKEN_BUDGET` in production Vercel env vars, confirm every real production `internal_exams` paper has a non-null `assessment_type_id`, and run the `docs/database-v2/SCHEMA_REVIEW.md` release gate + legacy `osdqszlyyhetdnlargrn` backup/migration/rollback runbook.
-  - *Why deferred:* Production `osdqszlyyhetdnlargrn` and Vercel Production remain untouched until production cutover.
-  - *Source:* `docs/HANDOVER.md`, `docs/database-v2/SCHEMA_REVIEW.md`, Task `7.3` & `7.4` (`commit 73bd308`).
+- **Prerequisites for a separately approved AI re-enable.** Verify worker/Vault and provider bindings, quota and IP-salt requirements, the internal-assessment integrity rule, and current provider limits using the active V2 topology. AI remains paused, so these are dormant prerequisites.
 
 - **Supabase Vault secret rotation strategy**
   - *What it is:* No rotation cadence or zero-downtime dual-secret procedure has been defined for `ai_worker_secret` or `vercel_protection_bypass` stored in `supabase_vault`.
@@ -187,7 +180,7 @@
 
 - **Cross-role E2E regression suite & live Preview load verification**
   - *What it is:* Caching, region colocation (`bom1`), batched RPCs, and session caching shipped in Tasks `10.1`–`10.3`, while a single unified cross-role E2E regression suite (admin upload/publish/override -> student discovery -> download -> AI) on live Preview has not yet been assembled.
-  - *Why deferred:* Individual integration scripts in `tests/integration/` cover component slices; full pre-cutover E2E verification belongs to production cutover readiness.
+  - *Why deferred:* Individual integration scripts in `tests/integration/` cover component slices; representative cross-role and load verification remains a follow-up. Existing isolated upload/download, role, Preview and release smoke tests passed.
   - *Source:* `docs/HANDOVER.md` (Tasks `6.3a`, `10.2`, `10.3`).
 
 ---
@@ -208,25 +201,15 @@
 
 ## 8. Admin Panel (Phase 8)
 
-- **Resolved in Task 8.3 — Cookie-session bridge & temporary password reset:** `requireApiAdminSession()` now bridges both `Authorization: Bearer <jwt>` and same-origin `HttpOnly` cookie sessions (`cp_admin_access_token` with `verifyCookieCsrf`) across all `/api/admin/*`, `/api/papers/*`, and `/api/upload/*` routes, and `/admin/roles` includes a `super_admin`-only `reset_password` action with forced rotation and `ADMIN_PASSWORD_RESET` audit logging.
-
 - **Optional custom SMTP / Supabase email-invite switch**
   - *What it is:* Tasks `8.2`/`8.3` issue one-time temporary passwords (`must_change_password = true`) for onboarding and resets because no custom SMTP provider is configured.
   - *Why deferred:* Pending founder preference on whether to configure custom SMTP (`inviteUserByEmail`).
   - *Source:* `lib/admin/roles-service.js`, `app/api/admin/auth/change-password/route.js` (Tasks `8.2` / `8.3`).
 
-- **Resolved in Task 8.3b — Academic curriculum structure UI & safe test teardown:** Added `/admin/curriculum` (`academic_programs`, `academic_schemes`, `semesters`, `scheme_subjects`, `institution_course_offerings`, `offering_scheme_adoptions`, `offering_local_subjects`, `assessment_types`) with strict ownership boundaries, read-only `paper_editor` reference views, and `scripts/lib/safe-test-cleanup.mjs` retiring blanket cleanup across legacy test scripts (`paper-upload-security-and-audit.mjs` et al.).
-
-- **Automated Chrome visual verification unavailable (`DevToolsActivePort` missing) — Manual founder sign-off pending**
+- **Outstanding admin visual sign-off**
   - *What it is:* Automated interactive Chrome/DevTools visual verification has been unavailable since Task `8.1` (`DevToolsActivePort` missing in headless sandbox). End-to-end HTTP, SSR HTML, CSRF, RBAC, upload/publish, risky-edit gates, AI pipeline/analytics, dashboard, audit log viewer, system health, account controls, and unit tests ran against the Next.js production build across `/admin/{institutions,curriculum,papers,ai,analytics,audit,health,roles,account}`, while visual layout/theme sign-off is performed manually by the founder on Preview.
   - *Why deferred:* Headless browser DevTools socket unavailable since Task `8.1`; visual sign-off handled manually by founder on Vercel Preview.
   - *Source:* Tasks `8.1`–`8.6` verification runs.
-
-- **Resolved in Task 8.4 — Paper upload (single + bulk) & management console:** Built `/admin/papers` (`SinglePaperUploadWizard`, `BulkPaperUploadWizard` sharing `uploadSinglePaperPipeline`, and `PapersListManager`) with server-side hierarchy + `examination_session` year-inclusion enforcement on `/api/upload/intent`, multi-facet search/filtering on `/api/papers/admin/list`, `POST/PATCH /api/papers/eligibility`, `DELETE /api/papers/visibility`, safe unprocessed-only `POST/DELETE /api/papers/delete` (blocking processed papers with `409`), and `/admin/papers/[id]/intelligence` Task `8.5` placeholder.
-
-- **Resolved in Task 8.5 — AI pipeline inspection & analytics console:** Built `/admin/papers/[id]/intelligence` (`PaperIntelligenceViewer`), `/admin/ai` (`AiPipelineDashboard` with queue health, dead-letter review, `super_admin`-only `POST /api/admin/ai/jobs/retry` reusing Phase 7 enqueue RPCs with `AI_JOB_MANUAL_RETRY_ENQUEUED` audit logging, and global token budget), and `/admin/analytics` (`AnalyticsConsole` with `paper_comparison_groups` browser, `group_analytics` + `question_clusters` drill-down, and `super_admin`-only aggregated `ai_quota_daily`/`ai_usage_ledger` usage snapshot), with read-only institution-scoped access for `institution_admin` and `paper_editor`.
-
-- **Resolved in Task 8.6 — Admin dashboard, audit log viewer, system health & my account:** Replaced `/admin` placeholder so every `ADMIN_NAV_ITEMS` route is live with zero "Coming Soon" pages (`Dashboard`, `Institutions`, `Curriculum`, `Papers`, `AI Pipeline`, `Analytics`, `Audit Logs`, `System Health`, `Admins & Roles`, `My Account`), added persistent `AdminShell` environment badge (`DEVELOPMENT` vs `PRODUCTION`/`UNKNOWN`), read-only redacted `/admin/audit` with keyset pagination + `super_admin`-only capped CSV export (`AUDIT_LOGS_EXPORTED`), `public.admin_worker_health()` (`service_role`-only RPC) powering `super_admin`-only `/admin/health`, and `/admin/account` with voluntary password change + multi-device sign-out (`ADMIN_OTHER_SESSIONS_REVOKED`).
 
 - **Retired legacy upload harness historical record**
   - *What it was:* The retired harness had a plain-Node `next/headers` import failure and an out-of-scope real-data snapshot. Its upload verification coverage lives in `tests/integration/paper-upload-security-and-audit.mjs`, `tests/integration/admin-cookie-sessions-and-institution-management.mjs`, and `tests/integration/paper-upload-and-management-console.mjs`.
@@ -245,11 +228,6 @@
   - *Verification still open:* Hosted cache freshness and PDF resource limits, actual provider spend and output behavior, and concurrent quota accounting remain unverified. Task `11.4` added PDF metadata cleanup. Upload and AI extraction still apply different size limits.
   - *Source:* Task `11.3` read-only review of `d853bd980dbbc867ce7d251b7727d1409471067b`. Three targeted offline checks passed. The review did not make application or hosted changes.
 
-- **Worker throughput & parallel `pg_cron` concurrency (Phase 9/10)**
-  - *What it is:* `ai_paper_worker_tick` currently claims 1 job per 5-minute cron tick (`*/5 * * * *`), and `complete_group_analysis_job` clears `needs_recompute = false` unconditionally assuming sequential execution.
-  - *Why deferred:* Sufficient for `< 50` pilot papers; scaling beyond pilot requires optimistic concurrency checks and multi-job batching/parallel workers.
-  - *Source:* `supabase/migrations/20261201144325_ai_worker_cron_trigger_and_schedule.sql`, Task `8.7`.
-
 - **Side-by-side PDF viewer on `/admin/papers/[id]/intelligence`**
   - *What it is:* Allow admins to view the original PDF alongside extracted `paper_questions` on `/admin/papers/[id]/intelligence`.
   - *Why deferred:* Not needed for initial pilot; parked for post-pilot admin UX polish.
@@ -265,9 +243,9 @@
   - *Why deferred:* Documented in `docs/PILOT_ONBOARDING.md` for pilot; align UI filter and upload/AI size warning in a future UI polish task.
   - *Source:* Task `8.7` observations.
 
-- **Institutional copyright & publishing permission sign-off (before public launch)**
+- **Institutional copyright and publishing permissions before expansion**
   - *What it is:* Confirm what written permission or licensing terms are needed from each university/college before publishing real question papers at scale to the public.
-  - *Why deferred:* Legal/founder verification item to settle during/after private pilot before public rollout.
+  - *Why deferred:* Legal/founder verification item to settle before expanding publication.
   - *Source:* Task `8.7b` documentation requirement.
 
 - **Extraction prompt tuning from real dry-run JSON outputs**
@@ -282,40 +260,3 @@
   - *Source:* Task `9.2` founder decision.
 
 ---
-
-## 9. Resolved Items (Historical Record)
-
-- **Resolved in Task `8.5` (`12520f0`, 2026-12-03) — Admin UI for AI queue health, dead-letter retry, and comparison analytics:** Built `/admin/ai`, `/admin/analytics`, `/admin/papers/[id]/intelligence`, and `super_admin`-only `POST /api/admin/ai/jobs/retry` with `AI_JOB_MANUAL_RETRY_ENQUEUED` audit logging and institution-scoped read views for `institution_admin` / `paper_editor`.
-- **Resolved in Task `8.9` (`7dbdcda`, 2026-12-05) — Multi-step student funnel layout parity:** Restored the 3-step student drill-down parity (`CourseSelector.jsx`, `SemesterSelector.jsx`, `SubjectSelector.jsx`) across `/institutions/[institution]`, `/[offering]`, and `/[semester]`, replacing the temporary combined-list layout noted in Tasks `6.1`/`6.3a`.
-- **Resolved in Tasks `9.1` & `9.2` (`9006332`, `909af9d`, 2026-12-06) — Analytics, consent, leads & retention schema + Dashboard viewer:** Built `private.analytics_events_p_*` weekly partitions, `POST /api/analytics/events` with `120`/min rate limiting and 2-layer PII scrubbing, `daily_interaction_rollups` + `daily_search_term_rollups` (`< 3` visitor `'other'` suppression), `pg_cron` daily IST rollup + retention sweep reading `app_settings.retention_days` (`21` days default, `14`-day safety floor), `visitor_consents`, consent-guarded `marketing_leads`, `user_profiles`, `purge_visitor_data()`, and the read-only Dashboard `User Analytics` subsection. *(Remaining frontend consent/event-emission wiring stays in §5 above.)*
-- **Resolved in Tasks `10.1`–`10.3` (`9672063`, `88a7c9a`, `4134b05`, `a162e00`, 2026-12-06) — Performance, region colocation & caching:** Pinned `vercel.json` to `bom1`, added `filter_visible_papers_for_institution` & `admin_curriculum_dependency_counts` SQL RPCs (`20261206122433`), added `React.cache` narrowed catalogue loaders, fixed `>1000`-row `student_category` filtering via `!inner` join, added `15s` HMAC admin session caching (`cp_admin_session_cache` + Node LRU), enabled `60s` ISR + `revalidatePath` on student catalogue routes, added client-side exam-type/year filtering, skeletons, and lazy `@google/genai`/`unpdf` imports. *(See `docs/architecture/04-caching-and-performance.md`.)*
-
-
-### Infrastructure checkpoint — 2026-12-12
-
-Production PR7/main da9eede and protected independent development are verified. The only approved migration is recorded; AI remains paused. The old modern secret19303f8b was deleted, and subsequent credential-matched gateway401s plus two old Preview503/no-signed-URL probes resolve the earlier rejection STOP. Three-round actual authorization controls and live/recovery7PDF/data checks pass. Exact enforcement delay/internal cause is unknown; standalone raw-old replay was unavailable, so immutable direct callers and provider fingerprint correlation were used. No ongoing ineffective revocation observed and no support message submitted.
-
-Remaining limits: historical public client configuration/cached HTML is not erased by key retirement; complete deployment-artifact retirement was not performed. Managed-service/ownership/ACL recovery remains outside the local rehearsal. No branches/builds, unrelated credentials, JWT keys or legacy resources were changed. Retain tested recovery93q; its one-time override was cleared after verified rotation so future approved releases select the current healthy production build. Baseline head20261211160142 is integrated through the gated recording closeout PR and develop synchronized; this metadata-only integration does not redeploy production. The infrastructure milestone closes after those integration checks pass. Current evidence and exact scope are in HANDOVER.md/PROGRESS.md and the private revocation-investigation summary.
-
-
-Nonblocking infrastructure follow-up is limited to full managed-service disaster-recovery rehearsal, representative performance/load measurement and existing advisor evaluation, and conservative historical branch/build retirement after preservation/dependency review. Useful fixture code/complete bundles are preserved; old-collegepapers and paused legacy remain by explicit direction. Historical public configuration/cached HTML is not a private-key privilege leak after verified rejection. These are documented limits/maintenance, not a reason to replay migrations or restart the completed production/development setup.
-
-
-## PRO-1 founder proposals
-
-- **Resolved 2026-12-13:** The founder confirmed Om Sahu as copyright holder, an all-rights-reserved license, proprietary ownership, and no open-source licensing for now.
-- Review app metadata, privacy and terms pages, not-found and error pages, favicon, robots and sitemap as a separate UI task.
-- Review Dependabot and whether a separate fast pull-request lint/build job adds value; the existing fixture already runs both checks.
-
-
-## PRO-2 advisor checkpoint — 2026-12-13
-
-PRO-2: the first four migrations passed independent development role, partition/rollup, cron, trigger, advisor, ledger and integration checks. Reviewer found an unnecessary exclusive lock on existing analytics leaves; a fifth guarded forward migration is on development with independent rollback-scoped Tester PASS and Reviewer SHIP on 2026-12-14. Review production-specific drift, lock impact and exact SQL before any approved release. Defer pg_net relocation and retain the founder-managed leaked-password setting. See [advisor runbook](runbooks/database-advisor-pro2.md).
-
-### PRO-2 verification prerequisite — 2026-12-13
-
-The local development-only environment inputs remain in an ignored private `.env`. Prior independent Tester used legitimate signed development Auth claims and completed the original PRO-2 development checks; the fifth migration passed the independent existing-leaf lock, new-leaf RLS/rollup, hosted ledger and fingerprint tests and follow-up review. Two unsafe retention scripts remain replaced by founder-approved rollback-scoped probes. The fixed-value budget row was verified in a rollback-only probe, while its application KPI case remains unverified; the committed-worker green/red/green app transition is also unverified. No production apply is authorized. See the PRO-2 runbook and archived handoffs; do not repeat applied development migrations or delete audit logs.
-
-## PRO-9 candidate follow-up
-
-The local PRO-9 candidate addresses metadata, robots and sitemap from the PRO-1 proposal. Privacy, terms, error pages and favicon remain separate. Review public catalogue pagination and sitemap partitioning as the catalogue grows. The existing catalogue loader can suppress subject-query errors, which can make sitemap discovery incomplete during an upstream failure. See [Search Console setup](runbooks/search-console.md).

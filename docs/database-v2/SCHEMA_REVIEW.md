@@ -3,6 +3,8 @@
 
 # Schema v2 review — invariants and access model
 
+> The current ledger and application fingerprint are documented in [Handover](../HANDOVER.md) and the [release runbook](../runbooks/production-development-cutover.md). The reviewed PRO-2 migrations are applied through `20261213144713` on both active projects. The design checkpoints below preserve the historical invariant and access review.
+
 ## Historical Prototype Invariants & Access Model (Resolved in Phases 1–5)
 
 The initial schema was a structural baseline. The invariants below—originally written against prototype table names (`course_subjects`, `examination_schemes`)—were enforced in PostgreSQL during the clean replacement baseline (`Tasks 1.2`–`1.5`, migrations `20261127062619`–`20261127072425`) and RLS/API phases (`Phases 3`–`5`):

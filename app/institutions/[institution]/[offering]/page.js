@@ -1,43 +1,56 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { BreadcrumbData } from '@/lib/seo/structured-data';
-import { academicPath, pageMetadata } from '@/lib/seo/shared.mjs';
-import SemesterSelector from '../../../../components/funnel/SemesterSelector';
+import { BreadcrumbData, CollectionPageData } from '@/lib/seo/structured-data';
 import {
-  getInstitutionOfferingSemesters,
-  resolveParentUniversityForInstitution,
-} from '../../../../lib/data/catalogue.js';
+  academicPath,
+  buildOfferingMetadata,
+  institutionDisplayLabel,
+  noIndexMetadata,
+} from '@/lib/seo/shared.mjs';
+import { getOfferingEligibilitySummary } from '@/lib/seo/discovery.js';
+import SemesterSelector from '../../../../components/funnel/SemesterSelector';
 
 export const revalidate = 60;
 export const fetchCache = 'default-cache';
 
 export async function generateMetadata({ params }) {
   const { institution: instCode, offering: offCode } = await params;
-  const { institution, offerings } = await getInstitutionOfferingSemesters(instCode, offCode);
-  const offering = (offerings || []).find((o) => o.code === offCode);
-  if (!institution || !offering) return { robots: { index: false, follow: false } };
-  const name = offering.display_name || offering.academic_programs?.name || offering.code;
-  return pageMetadata(
-    `${name} Previous Year Papers · ${institution.name} | CollegePapers`,
-    `Browse ${name} previous year question papers by semester at ${institution.name} on CollegePapers.`,
-    academicPath(institution.code, offering.code)
-  );
+  const result = await getOfferingEligibilitySummary(instCode, offCode);
+  if (!result.enabled || result.error || !result.institution || !result.offering || !result.stats?.isEligible) {
+    return noIndexMetadata();
+  }
+  return buildOfferingMetadata(result.institution, result.offering, result.stats);
 }
 
 export default async function OfferingSemestersPage({ params }) {
   const { institution: institutionCode, offering: offeringCode } = await params;
-  const { institution, offerings, error } = await getInstitutionOfferingSemesters(
-    institutionCode,
-    offeringCode
-  );
+  const {
+    enabled,
+    institution,
+    parentUniversity,
+    offering,
+    semesterStatsByNumber,
+    stats,
+    error,
+  } = await getOfferingEligibilitySummary(institutionCode, offeringCode);
 
-  if (error || !institution) notFound();
-  const offering = (offerings || []).find((o) => o.code === offeringCode);
+  if (!institution && (!error || /not found/i.test(String(error.message || '')))) {
+    notFound();
+  }
+
+  if (error) {
+    return (
+      <main className="container">
+        <section className="glass-panel" style={{ padding: '2rem' }}>
+          <h1>Directory temporarily unavailable</h1>
+          <p>Please try again later.</p>
+          <Link href="/">Back to institutions</Link>
+        </section>
+      </main>
+    );
+  }
+
   if (!offering) notFound();
-
-  const parentUniversity =
-    institution.institution_type === 'affiliated_college'
-      ? await resolveParentUniversityForInstitution(institution.id)
-      : null;
 
   const uniRecord = parentUniversity || institution;
   const collegeRecord = parentUniversity ? institution : null;
@@ -60,15 +73,35 @@ export default async function OfferingSemestersPage({ params }) {
     (a, b) => a.semester_number - b.semester_number
   );
 
+  const offeringName = offering.display_name || offering.academic_programs?.name || offering.code;
   const courseRecord = {
     id: offering.id,
     code: offering.code,
-    name: offering.display_name || offering.academic_programs?.name || offering.code,
+    name: offeringName,
   };
+
+  const isIndexable = Boolean(enabled && stats?.isEligible);
+
+  const eligibleCollectionItems = semesters
+    .filter((sem) => semesterStatsByNumber[sem.semester_number]?.isEligible)
+    .map((sem) => ({
+      name: sem.name || `Semester ${sem.semester_number}`,
+      path: academicPath(institution.code, offering.code, sem.semester_number),
+    }));
 
   return (
     <>
-      <BreadcrumbData institution={institution} offering={offering} parent={parentUniversity} />
+      {isIndexable && (
+        <>
+          <BreadcrumbData institution={institution} offering={offering} parent={parentUniversity} />
+          <CollectionPageData
+            name={`${offeringName} \u00b7 ${institutionDisplayLabel(institution)}`}
+            description={buildOfferingMetadata(institution, offering, stats).description}
+            path={academicPath(institution.code, offering.code)}
+            items={eligibleCollectionItems}
+          />
+        </>
+      )}
       <SemesterSelector
         university={uniRecord.code}
         uniRecord={uniRecord}

@@ -19,6 +19,7 @@ export default function CollegeSelector({
 }) {
   const steps = getBreadcrumbSteps({ university, uniRecord });
   const backUrl = getBackUrl({ university });
+  const HeadingTag = showShell !== false ? 'h1' : 'h2';
 
   const panel = (
     <div className="glass-panel">
@@ -27,9 +28,9 @@ export default function CollegeSelector({
           <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent-cyan)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             {kickerOverride || uniRecord?.headquarters || 'Affiliated Colleges'}
           </span>
-          <h2 style={{ fontSize: '1.45rem', marginTop: '0.2rem', fontWeight: 700 }}>
+          <HeadingTag style={{ fontSize: '1.45rem', marginTop: '0.2rem', fontWeight: 700 }}>
             {titleOverride || uniRecord?.name || 'Select Institution'}
-          </h2>
+          </HeadingTag>
         </div>
         {topSlot}
       </div>
@@ -49,7 +50,7 @@ export default function CollegeSelector({
               name={college.name}
               logoUrl={college.logo_url}
               href={hrefBuilder ? hrefBuilder(college) : college.href || `/institutions/${college.code}`}
-              metaText={college.district || college.metaText}
+              metaText={college.metaText || college.district}
             />
           ))}
         </div>

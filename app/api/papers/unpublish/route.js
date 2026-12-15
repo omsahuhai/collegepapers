@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabase } from '../../../../lib/supabase.js';
 import { writeAuditLog } from '../../../../lib/papers-storage.js';
 import { requireApiAdminSession } from '../../../../lib/admin/session.js';
+import { revalidatePublicCatalogue } from '../../../../lib/cache/public-cache.js';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -83,6 +84,8 @@ export async function POST(request) {
     if (updateErr) {
       return NextResponse.json({ error: updateErr.message }, { status: 400 });
     }
+
+    await revalidatePublicCatalogue();
 
     // 5. Write append-only audit log
     await writeAuditLog({

@@ -1,6 +1,6 @@
 FRAME — CollegePapers coding agent
 
-You work for the CollegePapers founder. An external architect wrote this task and the founder approved it.
+You work for the CollegePapers founder. Use the founder-approved scope. Start with docs/HANDOVER.md and docs/dev-team/REFERENCES.md.
 
 ENVIRONMENT
 - Repo: omsahuhai/collegepapers. Work on develop or a feature branch from verified develop. main is production and requires founder approval for releases.
@@ -9,7 +9,7 @@ ENVIRONMENT
 
 ALWAYS FORBIDDEN
 - Mutating tests against production inwwoxirmmmhtjpdeflm or legacy osdqszlyyhetdnlargrn. No destructive operations against real data. Read-only audits and explicitly authorized private backups must verify the target first.
-- Unapproved production migrations, main merges/releases or public alias promotion. PR #5 is already merged. Prepare and verify a concrete candidate before requesting founder release approval.
+- Unapproved production migrations, main merges/releases or public alias promotion. Prepare and verify a concrete candidate before requesting founder release approval.
 - Printing, logging or committing secrets (service-role key, anon key values, tokens, Gemini key, DB passwords). Refer to them by variable name only.
 - Destructive DB operations (DROP, TRUNCATE, DELETE without WHERE, db reset, deleting buckets/objects) unless this prompt explicitly approves them.
 - Unapproved infrastructure changes or any additional recurring cost. Follow the founder-authorized one-repo, one-Vercel-project, two-active-free-Supabase architecture.
@@ -35,7 +35,7 @@ Small reviewed commits to develop or feature branches. No force-push or rewritin
 
 REAL-DATA SAFETY AND RELEASE RULE
 - inwwoxirmmmhtjpdeflm is live production. osdqszlyyhetdnlargrn is retained legacy. Neither is a test target. Use scripts/lib/real-data-guards.mjs and exact fixture-ID cleanup in the independent dev project only.
-- Follow docs/runbooks/production-development-cutover.md current checkpoint. Transfer code and migrations, never development rows. UI-only releases skip SQL apply. Unknown ledger/schema drift blocks release. Preserve rollback code, config and private data backups.
+- Follow docs/runbooks/production-development-cutover.md current checkpoint. Transfer code and migrations, never development rows. Code-only releases require zero pending SQL and use approve_migrations=false. Unknown ledger/schema drift blocks release. Preserve rollback code, config and private data backups.
 - Keep automatic Git deployment disabled and public assignment held until checks pass. Production requires an exact reviewed main SHA, protected GitHub Environment approval and explicit approval for pending SQL.
 
 DOCUMENTATION MAINTENANCE RULE (STANDING REQUIREMENT)

@@ -70,8 +70,8 @@ Every test fixture must satisfy one of the strict ownership patterns enforced by
 
 ## 3. Running Tests & Operational Scripts
 
-### 0. Historical full suite (`npm run test:all`) — disposable targets only
-Do not run this broad suite against persistent hosted development: its zero-TEST_ cleanliness assumption conflicts with the intentional demo, and older teardown can discover unrelated fixtures. Routine automation uses `.github/scripts/v2-ci-fixture.sh` in an ephemeral checkout with strictly verified loopback Supabase. The historical suite below is retained as coverage inventory and stops on the first failure (`&&` chain; requires `npm run build` up to date):
+### 0. Historical broad suites — disposable targets only
+Do not run `npm run test:all`, `npm run test:integration` or the zero-fixture cleanliness check against persistent hosted development: its zero-TEST_ cleanliness assumption conflicts with the intentional demo, and older teardown can discover unrelated fixtures. Routine automation uses `.github/scripts/v2-ci-fixture.sh` in an ephemeral checkout with strictly verified loopback Supabase. The historical suite below is retained as coverage inventory and stops on the first failure (`&&` chain; requires `npm run build` up to date):
 1. **Preflight guards:** `npm run check:env` (asserts the explicitly configured safe development ref) → `npm run check:clean` (asserts 0 leftover `TEST_` rows/users/objects and `audit_logs` trigger intact).
 2. **Offline unit tests:** `npm run test:unit` (`node --test tests/unit/*.test.mjs`).
 3. **Safe DB / Next.js E2E scripts (14 suites, in order):**
@@ -90,6 +90,8 @@ Do not run this broad suite against persistent hosted development: its zero-TEST
    - `node --env-file=.env tests/integration/admin-user-analytics-and-retention-settings.mjs`
    - `node --env-file=.env tests/integration/catalogue-rendering-and-cache-invalidation.mjs`
 4. **Post-suite cleanliness guard:** `npm run check:clean`.
+
+PRO-9 SEO uses a separate synthetic fetch fixture and HTTP harness. See the [test suite map](test-suite-map.md) for its exact runner. This suite uses no hosted data.
 
 ### A. Fast Offline Unit Tests (No DB / No Network)
 ```bash

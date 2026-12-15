@@ -1,35 +1,57 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { BreadcrumbData } from '@/lib/seo/structured-data';
-import { academicPath, pageMetadata } from '@/lib/seo/shared.mjs';
+import { BreadcrumbData, CollectionPageData } from '@/lib/seo/structured-data';
+import {
+  academicPath,
+  buildCollegesMetadata,
+  formatInstitutionLocation,
+  institutionDisplayLabel,
+  noIndexMetadata,
+} from '@/lib/seo/shared.mjs';
+import { getUniversityDirectoryEligibility } from '@/lib/seo/discovery.js';
 import CollegeSelector from '../../../../components/funnel/CollegeSelector';
-import { listAffiliatedColleges } from '../../../../lib/data/catalogue.js';
 
 export const revalidate = 60;
 export const fetchCache = 'default-cache';
 
 export async function generateMetadata({ params }) {
   const { institution: code } = await params;
-  const { university } = await listAffiliatedColleges(code);
-  if (!university) return { robots: { index: false, follow: false } };
-  return pageMetadata(
-    `Affiliated Colleges | ${university.name} | CollegePapers`,
-    `Browse affiliated colleges and previous year question papers for ${university.name} on CollegePapers.`,
-    academicPath(university.code) + '/colleges'
-  );
+  const result = await getUniversityDirectoryEligibility(code);
+  if (!result.enabled || result.error || !result.university || !result.stats?.isEligible) {
+    return noIndexMetadata();
+  }
+  return buildCollegesMetadata(result.university, result.stats);
 }
 
 export default async function UniversityCollegesPage({ params }) {
   const { institution: code } = await params;
-  const { university, colleges, hasUniversityOfferings, error } =
-    await listAffiliatedColleges(code);
+  const {
+    enabled,
+    university,
+    colleges,
+    hasUniversityOfferings,
+    collegeStatsById,
+    stats,
+    error,
+  } = await getUniversityDirectoryEligibility(code);
 
-  if (error && !university) {
+  if (!university && (!error || /not found/i.test(String(error.message || '')))) {
     notFound();
   }
 
-  if (!university) {
-    notFound();
+  if (error) {
+    return (
+      <main className="container">
+        <section className="glass-panel" style={{ padding: '2rem' }}>
+          <h1>Directory temporarily unavailable</h1>
+          <p>Please try again later.</p>
+          <Link href="/">Back to institutions</Link>
+        </section>
+      </main>
+    );
   }
+
+  const location = formatInstitutionLocation(university);
 
   // If university has direct offerings, include an entry for the university itself
   const campusCards = hasUniversityOfferings
@@ -40,25 +62,55 @@ export default async function UniversityCollegesPage({ params }) {
           name: `${university.name} (Teaching Departments / Campus)`,
           short_name: university.short_name,
           logo_url: university.logo_url,
-          district: university.district || 'Campus',
+          district: location || 'Campus',
           href: `/institutions/${university.code}`,
         },
       ]
     : [];
 
-  const allColleges = [...campusCards, ...colleges];
+  const collegeCards = (colleges || []).map((college) => {
+    const colLoc = formatInstitutionLocation(college);
+    return colLoc ? { ...college, district: colLoc } : college;
+  });
+
+  const allColleges = [...campusCards, ...collegeCards];
 
   const uniRecord = {
     id: university.id,
     code: university.code,
     name: university.name,
-    headquarters: university.district || university.state || 'Affiliated Colleges',
+    short_name: university.short_name,
+    headquarters: location || 'Affiliated Colleges',
     logo_url: university.logo_url,
   };
 
+  const isIndexable = Boolean(enabled && stats?.isEligible);
+
+  const eligibleCollectionItems = [
+    ...(stats?.hasUniversityOfferings
+      ? [{ name: `${university.name} (Teaching Departments / Campus)`, path: academicPath(university.code) }]
+      : []),
+    ...(colleges || [])
+      .filter((col) => collegeStatsById[col.id]?.isEligible)
+      .map((col) => ({
+        name: institutionDisplayLabel(col),
+        path: academicPath(col.code),
+      })),
+  ];
+
   return (
     <>
-      <BreadcrumbData institution={university} directory />
+      {isIndexable && (
+        <>
+          <BreadcrumbData institution={university} directory />
+          <CollectionPageData
+            name={`Affiliated Colleges of ${institutionDisplayLabel(university)}`}
+            description={buildCollegesMetadata(university, stats).description}
+            path={`${academicPath(university.code)}/colleges`}
+            items={eligibleCollectionItems}
+          />
+        </>
+      )}
       <CollegeSelector
         university={university.code}
         uniRecord={uniRecord}

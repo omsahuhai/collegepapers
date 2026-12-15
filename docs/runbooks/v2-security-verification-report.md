@@ -1,5 +1,7 @@
 # CollegePapers V2 security verification
 
+> Historical verification report. Follow the [current handover](../HANDOVER.md) and [release runbook](production-development-cutover.md) before taking any operational action.
+
 **2026-12-10 · SEP-03 · V2-only scope**
 
 ## 1. Files inspected

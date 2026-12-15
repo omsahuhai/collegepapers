@@ -1,9 +1,13 @@
 # CollegePapers Database v2: Architecture Decision Records & Target ERD
 
+> **Current schema checkpoint.** The ADRs and ERD explain the design. Use the checked-in migrations for exact schema, and the [handover](../HANDOVER.md) for project identities. PRO-2 is applied in both active environments through `20261213144713` with a matching 873-object application fingerprint. Historical plans below do not authorize schema changes.
+
 **Document:** `docs/architecture/02-adr-and-erd.md`  
 **Approval Level:** L2 (Documentation only)  
-**Original Baseline Date:** 2026-11-26 (`Task 1.1`) · **Schema & ERD Reconciled:** 2026-12-07 (`Task D.1` against live dev `inwwoxirmmmhtjpdeflm`, Phases 1–10)  
-**Status:** Approved Design Baseline + Current Live Schema (38 `public` tables, 1 `public` view, 7 `private` partitions)  
+**Original Baseline Date:** 2026-11-26 (`Task 1.1`) · **Schema & ERD Reconciled:** 2026-12-07 (`Task D.1` against what was then the V2 test project, now production)
+
+**Status:** Approved design, with 38 public tables and one public view verified on 2026-12-14. The observed 24 private leaves are a point-in-time count that changes with scheduling and retention.
+
 **Predecessor Document:** `docs/architecture/01-v2-gap-analysis.md`  
 **Target Implementation Strategy:** Option B (Clean Replacement Baseline Series)
 
@@ -555,6 +559,6 @@ All three open questions originally raised in Task `1.1` (`2026-11-26`) have bee
 3. **Role Scoping for Local Electives:** Resolved in Task `1.2` / `3.1` / `5.2` / `8.3b` — `institution_admin` manages `offering_local_subjects` for their assigned institution, while `super_admin` manages shared `scheme_subjects`.
 
 
-## PRO-2 advisor checkpoint — 2026-12-13
+## PRO-2 advisor checkpoint — 2026-12-13 (historical)
 
 PRO-2 development-only advisor migrations wrap the six self-owned policies in initplans, enable RLS on private analytics partitions including future partitions, add selected FK indexes, and restrict trigger function EXECUTE. A forward follow-up checks that an existing private analytics leaf is attached and already protected before deciding whether to run the RLS ALTER, avoiding a recurring exclusive lock on the normal daily ensure path. New leaves still receive RLS atomically. Production remains unchanged; see [advisor runbook](../runbooks/database-advisor-pro2.md).
