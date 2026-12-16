@@ -1,3 +1,15 @@
+.breadcrumbShell {
+  position: relative;
+  background: var(--surface-card);
+  border: 1px solid var(--border-crisp);
+  border-radius: 16px;
+  margin-bottom: 1.25rem;
+  box-shadow: var(--shadow-vault);
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
 .breadcrumbNav {
   display: flex;
   align-items: center;
@@ -6,14 +18,31 @@
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   gap: 0.4rem;
-  background: var(--surface-card);
-  border: 1px solid var(--border-crisp);
   padding: 0.65rem 1rem;
-  border-radius: 16px;
-  margin-bottom: 1.25rem;
-  box-shadow: var(--shadow-vault);
   max-width: 100%;
   box-sizing: border-box;
+}
+
+.edgeShadowLeft,
+.edgeShadowRight {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 28px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.edgeShadowLeft {
+  left: 0;
+  background: linear-gradient(to right, var(--surface-card) 15%, transparent 100%);
+  box-shadow: inset 12px 0 12px -10px color-mix(in srgb, var(--text-primary) 22%, transparent);
+}
+
+.edgeShadowRight {
+  right: 0;
+  background: linear-gradient(to left, var(--surface-card) 15%, transparent 100%);
+  box-shadow: inset -12px 0 12px -10px color-mix(in srgb, var(--text-primary) 22%, transparent);
 }
 
 .breadcrumbNav::-webkit-scrollbar {
