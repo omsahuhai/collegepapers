@@ -88,13 +88,13 @@ function animateFlyToSaved(originEl) {
       { transform: `translate3d(${dx}px, ${dy}px, 0) scale(0.32) rotate(8deg)`, opacity: 0.15 },
     ],
     {
-      duration: 600,
+      duration: 880,
       easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
       fill: 'forwards',
     }
   );
   anim.onfinish = cleanup;
-  setTimeout(cleanup, 700);
+  setTimeout(cleanup, 1000);
 }
 
 export default function PaperRow({ paper, aiEnabled = false }) {
