@@ -56,7 +56,11 @@ function buildUpdatedRequestHeaders(request, refreshedSession, signedCacheCookie
   if (activeRefresh) cookiePairs.push(`${ADMIN_REFRESH_COOKIE}=${activeRefresh}`);
   if (activeCache) cookiePairs.push(`${ADMIN_SESSION_CACHE_COOKIE}=${activeCache}`);
 
-  requestHeaders.set('cookie', cookiePairs.join('; '));
+  if (cookiePairs.length > 0) {
+    requestHeaders.set('cookie', cookiePairs.join('; '));
+  } else {
+    requestHeaders.delete('cookie');
+  }
   return requestHeaders;
 }
 
@@ -79,7 +83,7 @@ function forwardOrNext(request, refreshedSession, signedCacheCookie) {
   return NextResponse.next(developmentForwardOptions(request));
 }
 
-async function adminMiddleware(request) {
+async function adminProxy(request) {
   const { pathname, search } = request.nextUrl;
   const accessToken = request.cookies.get(ADMIN_ACCESS_COOKIE)?.value || '';
   const refreshToken = request.cookies.get(ADMIN_REFRESH_COOKIE)?.value || '';
@@ -147,7 +151,10 @@ async function adminMiddleware(request) {
     await revokeSupabaseSession(verification.accessToken, 'local');
     const unauthorizedUrl = new URL(ADMIN_UNAUTHORIZED_PATH, request.url);
     unauthorizedUrl.searchParams.set('reason', 'not_admin');
-    const res = NextResponse.rewrite(unauthorizedUrl, { status: 403, ...developmentForwardOptions(request) });
+    const res = NextResponse.rewrite(unauthorizedUrl, {
+      status: 403,
+      ...developmentForwardOptions(request),
+    });
     clearAdminAuthCookies(res, request);
     return res;
   }
@@ -172,7 +179,10 @@ async function adminMiddleware(request) {
   if (!canRoleAccessAdminPath(verification.role, pathname)) {
     const forbiddenUrl = new URL(ADMIN_UNAUTHORIZED_PATH, request.url);
     forbiddenUrl.searchParams.set('reason', 'forbidden');
-    const res = NextResponse.rewrite(forbiddenUrl, { status: 403, ...developmentForwardOptions(request) });
+    const res = NextResponse.rewrite(forbiddenUrl, {
+      status: 403,
+      ...developmentForwardOptions(request),
+    });
     if (verification.refreshedSession) {
       setAdminAuthCookies(res, request, verification.refreshedSession);
     }
@@ -189,19 +199,29 @@ async function adminMiddleware(request) {
   );
 }
 
-export async function middleware(request) {
+export async function proxy(request) {
   const blocked = await developmentAccessGate(request);
   if (blocked) return blocked;
+
   const pathname = request.nextUrl.pathname;
   const response = pathname === '/admin' || pathname.startsWith('/admin/')
-    ? await adminMiddleware(request)
+    ? await adminProxy(request)
     : NextResponse.next(developmentForwardOptions(request));
-  if (isDevelopmentDeployment()) return protectDevelopmentResponse(response);
-  if (!isPublicSearchHost(request.headers.get('host')) ||
-      pathname === '/admin' || pathname.startsWith('/admin/') ||
-      pathname === '/api' || pathname.startsWith('/api/')) {
+
+  if (isDevelopmentDeployment()) {
+    return protectDevelopmentResponse(response);
+  }
+
+  if (
+    !isPublicSearchHost(request.headers.get('host')) ||
+    pathname === '/admin' ||
+    pathname.startsWith('/admin/') ||
+    pathname === '/api' ||
+    pathname.startsWith('/api/')
+  ) {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   }
+
   return response;
 }
 

@@ -18,7 +18,9 @@ Names are listed without values. Conditional requirements depend on environment,
 | `DATABASE_URL` | `.github/scripts/migrate-environment.py` | CI / tooling | conditionally required | server / CI only |
 | `DEPLOY_ENVIRONMENT` | `.github/scripts/deploy-environment.mjs`, `.github/scripts/migrate-environment.py` | CI / tooling | optional or platform-provided | server / CI only |
 | `DEPLOY_PHASE` | `.github/scripts/deploy-environment.mjs` | CI / tooling | optional or platform-provided | server / CI only |
-| `DEV_ACCESS_PASSWORD` | `.github/scripts/deploy-environment.mjs`, `lib/development-access.mjs`, `tests/unit/development-deployment-alias.test.mjs` | runtime / tooling | conditionally required | server / CI only |
+| `DEV_ACCESS_ENFORCE_LOCAL` | `lib/development-access.mjs` | runtime / tooling | optional (local `next dev` testing only) | server / CI only |
+| `DEV_ACCESS_PASSWORD` | `.github/scripts/deploy-environment.mjs`, `app/api/dev-access/login/route.js`, `lib/development-access.mjs`, `tests/unit/development-deployment-alias.test.mjs`, `tests/unit/development-site-access.test.mjs` | runtime / tooling | conditionally required (min 32 chars in development/preview) | server / CI only |
+| `DEV_ACCESS_SIGNING_SECRET` | `app/api/dev-access/login/route.js`, `lib/development-access.mjs`, `tests/unit/development-access-routes.test.mjs`, `tests/unit/development-site-access.test.mjs` | runtime / tooling | conditionally required (min 32 chars in development/preview; distinct from `DEV_ACCESS_PASSWORD`) | server / CI only |
 | `FIXTURE_CLI_LOG` | `tests/unit/release-migration-automation.test.mjs` | CI / tooling | optional or platform-provided | server / CI only |
 | `FIXTURE_CONFIG` | `tests/unit/development-deployment-alias.test.mjs`, `tests/unit/release-promotion.test.mjs` | CI / tooling | optional or platform-provided | server / CI only |
 | `FIXTURE_EVENTS` | `tests/unit/development-deployment-alias.test.mjs`, `tests/unit/release-promotion.test.mjs` | CI / tooling | optional or platform-provided | server / CI only |

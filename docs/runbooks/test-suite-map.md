@@ -15,6 +15,8 @@ Paths at the starting commit map to the current test paths. Database-connected i
 | `scripts/test-bounded-storage-download.test.mjs` | `tests/unit/bounded-storage-download.test.mjs` |
 | `scripts/test-deployment-access.test.mjs` | `tests/unit/deployment-access.test.mjs` |
 | `scripts/test-development-access.test.mjs` | `tests/unit/development-site-access.test.mjs` |
+| *(new)* | `tests/unit/development-access-routes.test.mjs` |
+| *(new)* | `tests/integration/development-staging-access.mjs` |
 | `scripts/test-development-deployment.test.mjs` | `tests/unit/development-deployment-alias.test.mjs` |
 | `scripts/test-download-filename.test.mjs` | `tests/unit/paper-download-filename.test.mjs` |
 | `scripts/test-feature-flags.test.mjs` | `tests/unit/feature-flags.test.mjs` |
