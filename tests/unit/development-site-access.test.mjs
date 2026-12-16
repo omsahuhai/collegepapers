@@ -42,6 +42,47 @@ test('explicit development deployments require the gate outside Vercel', async (
   })).status, 401);
 });
 
+test('local next dev loopback requests bypass the gate while hosted/forwarded preview requests remain protected', async () => {
+  const localEnv = {
+    NODE_ENV: 'development',
+    NEXT_PUBLIC_COLLEGEPAPERS_ENV: 'development',
+    DEV_ACCESS_PASSWORD: password,
+  };
+  for (const origin of ['http://localhost:3000', 'http://127.0.0.1:3000', 'http://[::1]:3000']) {
+    assert.equal(await developmentAccessGate(new Request(`${origin}/`), localEnv), null);
+  }
+  assert.equal(
+    await developmentAccessGate(new Request('http://localhost:3000/', {
+      headers: { 'x-forwarded-host': 'localhost:3000' },
+    }), localEnv),
+    null
+  );
+  assert.equal(
+    (await developmentAccessGate(new Request('http://192.168.1.20:3000/'), localEnv)).status,
+    401
+  );
+  assert.equal(
+    (await developmentAccessGate(new Request('http://localhost:3000/', {
+      headers: { 'x-forwarded-host': 'dev.collegepapers.site' },
+    }), localEnv)).status,
+    401
+  );
+  assert.equal(
+    (await developmentAccessGate(new Request('http://localhost:3000/'), {
+      ...localEnv,
+      VERCEL_ENV: 'preview',
+    })).status,
+    401
+  );
+  assert.equal(
+    (await developmentAccessGate(new Request('http://localhost:3000/'), {
+      ...localEnv,
+      VERCEL: '1',
+    })).status,
+    401
+  );
+});
+
 test('only the configured username and exact password pass', async () => {
   for (const credentials of [`student:${password}`, 'developer:wrong', `developer:${password}extra`]) {
     assert.equal((await developmentAccessGate(request('/', credentials), development)).status, 401);
