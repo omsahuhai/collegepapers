@@ -26,6 +26,10 @@ local-samples/
 Online Hackathon Themes & Guidelines.docx
 
 # Four-agent development workflow
+.pipeline/
+
+# Local design mockup & brand kit inputs (runtime assets live in public/brand/)
+new UI:UX and Brand/
 
 # Supabase CLI local cache
 supabase/.temp/
