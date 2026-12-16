@@ -67,6 +67,7 @@ export default function PaperArchive({
     });
   }, [allPapers, filterType, filterYear, showPapers]);
 
+  const highlightRef = String(searchParams?.get('p') || '').trim().toLowerCase();
   const steps = getBreadcrumbSteps({ university, uniRecord, collegeRecord, courseRecord, selectedSemester, semesterNumber, selectedSubject });
   const backUrl = getBackUrl({ university, uniRecord, collegeRecord, courseRecord, selectedSemester, semesterNumber, selectedSubject });
   const HeadingTag = showShell !== false ? 'h1' : 'h2';
@@ -163,7 +164,12 @@ export default function PaperArchive({
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
             {filteredPapers && filteredPapers.length > 0 ? (
               filteredPapers.map((paper) => (
-                <PaperRow key={paper.id} paper={paper} aiEnabled={aiEnabled} />
+                <PaperRow
+                  key={paper.id}
+                  paper={paper}
+                  aiEnabled={aiEnabled}
+                  highlighted={Boolean(highlightRef && String(paper.id || '').toLowerCase().startsWith(highlightRef))}
+                />
               ))
             ) : (
               <div style={{ textAlign: 'center', padding: '3rem 1.5rem', background: 'var(--surface-elevated)', borderRadius: '16px', border: '1.5px dashed var(--border-crisp)', boxShadow: 'var(--shadow-vault)' }}>

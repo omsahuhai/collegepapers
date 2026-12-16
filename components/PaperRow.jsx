@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import styles from '../styles/components/paper.module.css';
 import { useBookmarks } from '../hooks/useBookmarks';
+import { sharePaperLink } from '../lib/share.js';
 import ExamIntelligenceModal from './ExamIntelligenceModal';
 
 function animateFlyToSaved(originEl) {
@@ -97,7 +98,7 @@ function animateFlyToSaved(originEl) {
   setTimeout(cleanup, 1000);
 }
 
-export default function PaperRow({ paper, aiEnabled = false }) {
+export default function PaperRow({ paper, aiEnabled = false, highlighted = false }) {
   const { isSaved, toggleSave } = useBookmarks();
   const [showShareToast, setShowShareToast] = useState(false);
   const [showIntelligence, setShowIntelligence] = useState(false);
@@ -113,25 +114,12 @@ export default function PaperRow({ paper, aiEnabled = false }) {
   };
 
   const handleQuickShare = async () => {
-    const shareUrl = window.location.href;
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: `${paper.subject_name} (${paper.subject_code || 'PYQ'}) - CollegePapers`,
-          text: `Check out and download ${paper.subject_name} (${paper.examination_session || 'PYQ'}) question papers on CollegePapers`,
-          url: shareUrl,
-        });
-        return;
-      } catch (err) {}
-    }
-
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setShowShareToast(true);
-      setTimeout(() => setShowShareToast(false), 2500);
-    } catch (err) {
-      console.error('Failed to copy link:', err);
-    }
+    await sharePaperLink(paper, {
+      onCopied: () => {
+        setShowShareToast(true);
+        setTimeout(() => setShowShareToast(false), 2500);
+      },
+    });
   };
 
   const formatBytes = (bytes) => {
@@ -144,7 +132,18 @@ export default function PaperRow({ paper, aiEnabled = false }) {
 
   return (
     <>
-      <div className={styles.paperRow}>
+      <div
+        className={styles.paperRow}
+        style={
+          highlighted
+            ? {
+                borderColor: 'var(--border-hover)',
+                background: 'var(--card-selected-bg)',
+                boxShadow: 'var(--shadow-glow)',
+              }
+            : undefined
+        }
+      >
         <div className={styles.details}>
           <h4 className={styles.subjectName}>{paper.subject_name}</h4>
           <div className={styles.metaContainer}>
@@ -224,7 +223,7 @@ export default function PaperRow({ paper, aiEnabled = false }) {
           zIndex: 100000,
           animation: 'fadeIn 0.25s ease-out'
         }}>
-          Website page link copied to clipboard!
+          Share link copied to clipboard!
         </div>
       )}
       

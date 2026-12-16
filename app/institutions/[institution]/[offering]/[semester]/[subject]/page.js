@@ -52,6 +52,10 @@ export async function generateMetadata({ params, searchParams }) {
   const category = VALID_CATEGORIES.has(String(query?.category || '').toLowerCase())
     ? String(query.category).toLowerCase()
     : 'regular';
+  const filterType = String(query?.type || '').trim();
+  const filterYear = String(query?.year || '').trim();
+  const paperRef = String(query?.p || query?.paper || '').trim().toLowerCase();
+
   try {
     const flags = await subjectFeatureFlags();
     if (!flags.previous_year_papers) return noIndexMetadata();
@@ -75,6 +79,33 @@ export async function generateMetadata({ params, searchParams }) {
       privateResult.status === 200 &&
       (regularResult.papers.length > 0 || privateResult.papers.length > 0);
 
+    const activeList = category === 'private' ? privateResult.papers : regularResult.papers;
+    let selectedPaper = null;
+    if (paperRef) {
+      selectedPaper =
+        activeList.find((item) => String(item.id || '').toLowerCase().startsWith(paperRef)) || null;
+    }
+    if (!selectedPaper && (filterType || filterYear)) {
+      const matched = activeList.filter((item) => {
+        if (filterType && filterType !== 'all' && item.exam_type !== filterType) return false;
+        if (filterYear && filterYear !== 'all' && extractPaperYear(item) !== filterYear) return false;
+        return true;
+      });
+      if (matched.length === 1) {
+        selectedPaper = matched[0];
+      }
+    }
+
+    const baseSubjectPath = academicPath(result.institution.code, offering.code, semester, {
+      subject_code: safeSlug,
+    });
+    const shareParams = new URLSearchParams();
+    if (filterType) shareParams.set('type', filterType);
+    if (filterYear) shareParams.set('year', filterYear);
+    if (paperRef) shareParams.set('p', paperRef);
+    const shareQs = shareParams.toString();
+    const shareQueryUrl = shareQs ? `${baseSubjectPath}?${shareQs}` : baseSubjectPath;
+
     const summary = summarizeCombinedPapers(regularResult.papers, privateResult.papers);
     return buildSubjectMetadata({
       institution: result.institution,
@@ -85,6 +116,10 @@ export async function generateMetadata({ params, searchParams }) {
       category,
       isEligible,
       summary,
+      selectedPaper,
+      filterType: filterType !== 'all' ? filterType : '',
+      filterYear: filterYear !== 'all' ? filterYear : '',
+      shareQueryUrl,
     });
   } catch {
     return noIndexMetadata();
