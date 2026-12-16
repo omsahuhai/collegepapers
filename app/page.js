@@ -3,13 +3,13 @@ import { CollectionPageData, WebsiteData } from '../lib/seo/structured-data';
 import {
   academicPath,
   buildHomeMetadata,
-  formatInstitutionLocation,
   institutionDisplayLabel,
 } from '../lib/seo/shared.mjs';
 import Header from '../components/Header';
-import SelectionCard from '../components/SelectionCard';
+import HomeHero from '../components/HomeHero';
+import InstitutionDirectory from '../components/InstitutionDirectory';
+import Footer from '../components/Footer';
 import { listInstitutions } from '../lib/data/catalogue.js';
-import styles from '../styles/components/cards.module.css';
 
 export const revalidate = 60;
 export const fetchCache = 'default-cache';
@@ -31,7 +31,7 @@ export default async function HomePage() {
   }));
 
   return (
-    <main className="container animate-fade-in">
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <WebsiteData />
       {collectionItems.length > 0 && (
         <CollectionPageData
@@ -42,41 +42,11 @@ export default async function HomePage() {
         />
       )}
       <Header isLanding={true} />
-      <section className="glass-panel">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
-          <div>
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent-cyan)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-              Institutional Directory
-            </span>
-            <h2 style={{ fontSize: '1.5rem', marginTop: '0.25rem', fontWeight: 700 }}>
-              Select Your University / Institute
-            </h2>
-          </div>
-        </div>
-        {error && (
-          <div role="alert" style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', color: 'var(--accent-orange)', padding: '1rem', borderRadius: '12px', fontSize: '0.9rem' }}>
-            Failed to load institutional registry. Please refresh the page or verify network connectivity.
-          </div>
-        )}
-        {!error && activeInstitutions.length === 0 && (
-          <p>No verified institutions have been added to this development catalogue yet.</p>
-        )}
-        <div className={styles.grid}>
-          {activeInstitutions.map((institution) => (
-            <SelectionCard
-              key={institution.id}
-              name={institution.name}
-              logoUrl={institution.logo_url}
-              href={
-                institution.institution_type === 'university'
-                  ? `/institutions/${institution.code}/colleges`
-                  : `/institutions/${institution.code}`
-              }
-              metaText={formatInstitutionLocation(institution) || institution.short_name}
-            />
-          ))}
-        </div>
-      </section>
-    </main>
+      <main style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <HomeHero />
+        <InstitutionDirectory institutions={activeInstitutions} error={error} />
+      </main>
+      <Footer />
+    </div>
   );
 }
