@@ -20,14 +20,29 @@ export default function Header() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [openMenuPath, setOpenMenuPath] = useState(null);
   const [isHiddenMobile, setIsHiddenMobile] = useState(false);
+  const [savedPulse, setSavedPulse] = useState(false);
   const lastScrollY = useRef(0);
+  const pulseTimerRef = useRef(null);
   const mobileMenuOpen = openMenuPath === pathname;
 
   useEffect(() => {
     const handleOpenDrawer = () => setIsDrawerOpen(true);
+    const handlePaperSavedFly = () => {
+      setIsHiddenMobile(false);
+    };
+    const handlePaperSavedLanded = () => {
+      setSavedPulse(true);
+      if (pulseTimerRef.current) clearTimeout(pulseTimerRef.current);
+      pulseTimerRef.current = setTimeout(() => setSavedPulse(false), 520);
+    };
     window.addEventListener('openSavedDrawer', handleOpenDrawer);
+    window.addEventListener('paperSavedFly', handlePaperSavedFly);
+    window.addEventListener('paperSavedLanded', handlePaperSavedLanded);
     return () => {
       window.removeEventListener('openSavedDrawer', handleOpenDrawer);
+      window.removeEventListener('paperSavedFly', handlePaperSavedFly);
+      window.removeEventListener('paperSavedLanded', handlePaperSavedLanded);
+      if (pulseTimerRef.current) clearTimeout(pulseTimerRef.current);
     };
   }, []);
 
@@ -111,7 +126,8 @@ export default function Header() {
           <div className={styles.desktopActions}>
             <button
               type="button"
-              className={styles.savedTrigger}
+              data-saved-target="true"
+              className={`${styles.savedTrigger} ${savedPulse ? styles.savedTargetPulse : ''}`}
               onClick={() => setIsDrawerOpen(true)}
               aria-label={`Open Saved PYQs (${savedPapers.length} saved)`}
             >
@@ -127,7 +143,8 @@ export default function Header() {
           <div className={styles.mobileActions}>
             <button
               type="button"
-              className={styles.mobileIconBtn}
+              data-saved-target="true"
+              className={`${styles.mobileIconBtn} ${savedPulse ? styles.savedTargetPulse : ''}`}
               onClick={() => setIsDrawerOpen(true)}
               aria-label={`Open Saved PYQs (${savedPapers.length} saved)`}
             >

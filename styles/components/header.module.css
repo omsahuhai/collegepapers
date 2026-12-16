@@ -254,3 +254,52 @@
     display: none;
   }
 }
+
+@keyframes savedTargetBounce {
+  0% {
+    transform: scale(1);
+    border-color: var(--border-crisp);
+  }
+  40% {
+    transform: scale(1.1);
+    border-color: var(--border-hover);
+    background: var(--tint-blue);
+    box-shadow: var(--shadow-glow);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes savedBadgePop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.26);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.savedTargetPulse {
+  animation: savedTargetBounce 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.savedTargetPulse .savedBadge,
+.savedTargetPulse .mobileBadge {
+  animation: savedBadgePop 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .savedTargetPulse,
+  .savedTargetPulse .savedBadge,
+  .savedTargetPulse .mobileBadge {
+    animation: none;
+  }
+  .savedTargetPulse {
+    border-color: var(--border-hover);
+    background: var(--tint-blue);
+  }
+}
