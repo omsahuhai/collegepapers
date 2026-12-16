@@ -36,6 +36,25 @@ async function verifyCurrentMain() {
   assert.ok(response.ok, 'Unable to verify current main');
   assert.equal((await response.json()).object.sha, sha, 'Approved main revision is stale');
 }
+async function createDirectAliasClient(origin, devPassword) {
+  const probe = await fetch(origin + '/', {
+    redirect: 'manual',
+    headers: { 'x-collegepapers-development-access': devPassword },
+    signal: AbortSignal.timeout(20000),
+  });
+  assert.equal(probe.status, 200, 'Direct development alias did not return 200');
+  return async function request(path, options = {}) {
+    const url = new URL(path, origin);
+    assert.ok(url.origin === origin && !url.username && !url.password,
+      'Deployment verification cannot send credentials to another origin');
+    const headers = new Headers({ 'x-collegepapers-development-access': devPassword });
+    new Headers(options.headers).forEach((value, key) => headers.set(key, value));
+    return fetch(url, {
+      ...options, redirect: 'manual', headers, signal: AbortSignal.timeout(20000),
+    });
+  };
+}
+
 async function developmentAliasAccess(deploymentId, shareSecret) {
   // Alias API updates can precede edge propagation. Wait for the exact mapping,
   // then retry only the private bootstrap; the access helper still refuses every
@@ -44,6 +63,9 @@ async function developmentAliasAccess(deploymentId, shareSecret) {
     const assigned = await api('/v4/aliases/dev.collegepapers.site');
     if (assigned.deploymentId === deploymentId) {
       try {
+        if (assigned.protectionBypass?.['*']?.scope === 'alias-protection-override') {
+          return await createDirectAliasClient('https://dev.collegepapers.site', devPassword);
+        }
         return await createDeploymentAccess('https://dev.collegepapers.site', shareSecret, {
           headers: { 'x-collegepapers-development-access': devPassword },
         });
