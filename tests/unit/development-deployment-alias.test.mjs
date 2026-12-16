@@ -49,7 +49,8 @@ globalThis.fetch=async(input,options={})=>{
   if(url.pathname==='/v4/aliases/dev.collegepapers.site'){
    assert.equal(assigned,true);aliasReads++;
    const id=config.neverAssign||aliasReads===1?'dpl_old':'dpl_candidate';
-   events.push('alias:'+id);return json({deploymentId:id});
+   events.push('alias:'+id);
+   return json(config.aliasOverride?{deploymentId:id,protectionBypass:{'*':{scope:'alias-protection-override'}}}:{deploymentId:id});
   }
   throw new Error('Unexpected provider fixture request');
  }
@@ -67,7 +68,7 @@ globalThis.fetch=async(input,options={})=>{
    }
    return new Response(null,{status:302,headers:{location:'/', 'set-cookie':'_vercel_jwt=fixture-access-cookie; Path=/; Secure; HttpOnly'}});
   }
-  assert.equal(headers.get('cookie'),'_vercel_jwt=fixture-access-cookie');
+  if(!config.aliasOverride||!custom){assert.equal(headers.get('cookie'),'_vercel_jwt=fixture-access-cookie');}
   events.push((custom?'custom:':'candidate:')+url.pathname);
   const denied=headers.get('x-collegepapers-development-access')==='';
   const responseHeaders={'x-robots-tag':'noindex','cache-control':'private, no-store'};
@@ -131,4 +132,12 @@ test('custom-host application security failures are not hidden by propagation re
   assert.equal(result.status, 1);
   assert.match(result.output, /Custom development hostname was public/);
   assert.equal(result.events.filter(e => e === 'custom-bootstrap').length, 2);
+});
+
+test('development alias with alias-protection-override verifies /dev-access gate directly without _vercel_jwt', () => {
+  const result = runDevelopment({ aliasOverride: true });
+  assert.equal(result.status, 0, result.output);
+  assert.match(result.output, /Protected development build verified/);
+  assert.equal(result.events.includes('custom-bootstrap'), false);
+  assert.equal(result.events.filter(e => e === 'custom:/').length, 3, 'Probe + authorized + denied custom-host checks run');
 });

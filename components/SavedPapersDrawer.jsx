@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import QuickPreviewModal from './QuickPreviewModal';
+import { buildPaperArchiveHref, sharePaperLink } from '../lib/share.js';
 import styles from '../styles/components/drawer.module.css';
 
 export default function SavedPapersDrawer({ isOpen, onClose, items = [], onRemove, onClear }) {
@@ -33,55 +34,20 @@ export default function SavedPapersDrawer({ isOpen, onClose, items = [], onRemov
   }, [isOpen, onClose]);
 
   const getPaperPageUrl = (paper) => {
-    // v2 shape: use the stored navigation context fields directly
-    if (paper._v >= 2 && paper.institution_code && paper.offering_code && paper.semester_number != null && paper.subject_code) {
-      const type = paper.exam_type || '';
-      const extractYear = (p) => String(p.examination_year || p.examination_session?.match(/\d{4}/)?.[0] || '');
-      const year = extractYear(paper);
-      const params = new URLSearchParams();
-      if (type) params.set('type', type);
-      if (year) params.set('year', year);
-      if (paper._category) params.set('category', paper._category);
-      const qs = params.toString();
-      const base = `/institutions/${paper.institution_code}/${paper.offering_code}/${paper.semester_number}/${encodeURIComponent(paper.subject_code)}`;
-      return qs ? `${base}?${qs}` : base;
+    if (paper._v >= 2) {
+      return buildPaperArchiveHref(paper);
     }
-    // Legacy shape fallback: cannot reconstruct new URL — treat as unavailable
     return '#';
-  };
-
-  const getPaperShareUrl = (paper) => {
-    const baseUrl = getPaperPageUrl(paper);
-    if (baseUrl === '#') return '#';
-
-    if (typeof window !== 'undefined') {
-      return `${window.location.origin}${baseUrl}`;
-    }
-    return baseUrl;
   };
 
   const handleShare = async (e, paper) => {
     e.stopPropagation();
-    const shareUrl = getPaperShareUrl(paper);
-    
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: `${paper.subject_name} (${paper.subject_code || 'PYQ'}) - CollegePapers`,
-          text: `Check out and download ${paper.subject_name} (${paper.examination_session || 'PYQ'}) question papers on CollegePapers`,
-          url: shareUrl,
-        });
-        return;
-      } catch (err) {}
-    }
-
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setShowShareToast(true);
-      setTimeout(() => setShowShareToast(false), 2500);
-    } catch (err) {
-      console.error('Failed to copy link:', err);
-    }
+    await sharePaperLink(paper, {
+      onCopied: () => {
+        setShowShareToast(true);
+        setTimeout(() => setShowShareToast(false), 2500);
+      },
+    });
   };
 
   const handleCardClick = (paper) => {
@@ -280,7 +246,7 @@ export default function SavedPapersDrawer({ isOpen, onClose, items = [], onRemov
           zIndex: 100000,
           animation: 'fadeIn 0.25s ease-out'
         }}>
-          Website page link copied to clipboard!
+          Share link copied to clipboard!
         </div>
       )}
     </div>

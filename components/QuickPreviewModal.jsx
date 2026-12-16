@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import styles from '../styles/components/modal.module.css';
+import { sharePaperLink } from '../lib/share.js';
 
 export default function QuickPreviewModal({ paper, isOpen, onClose }) {
   const dialogRef = useRef(null);
@@ -35,28 +36,12 @@ export default function QuickPreviewModal({ paper, isOpen, onClose }) {
 
   const handleShare = async () => {
     if (!paper) return;
-    const shareUrl = window.location.href;
-
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: `${paper.subject_name} (${paper.subject_code || 'PYQ'}) - CollegePapers`,
-          text: `Check out and download ${paper.subject_name} (${paper.examination_session || 'PYQ'}) question paper on CollegePapers`,
-          url: shareUrl,
-        });
-        return;
-      } catch (err) {
-        // Fallback to copy if share is cancelled/errors
-      }
-    }
-
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setShowToast(true);
-      setTimeout(() => setShowToast(false), 2500);
-    } catch (err) {
-      console.error('Failed to copy link:', err);
-    }
+    await sharePaperLink(paper, {
+      onCopied: () => {
+        setShowToast(true);
+        setTimeout(() => setShowToast(false), 2500);
+      },
+    });
   };
 
   if (!paper) return null;
@@ -132,7 +117,7 @@ export default function QuickPreviewModal({ paper, isOpen, onClose }) {
 
         {showToast && (
           <div className={styles.toast}>
-            Website page link copied to clipboard!
+            Share link copied to clipboard!
           </div>
         )}
       </div>

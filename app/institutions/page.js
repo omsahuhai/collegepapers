@@ -4,7 +4,7 @@ import Footer from '../../components/Footer';
 import ComingSoonNotice from '../../components/ComingSoonNotice';
 import InstitutionDirectory from '../../components/InstitutionDirectory';
 import { listInstitutions } from '../../lib/data/catalogue.js';
-import { pageMetadata } from '../../lib/seo/shared.mjs';
+import { SOCIAL_SHARE_IMAGE_URL, pageMetadata } from '../../lib/seo/shared.mjs';
 import homeStyles from '../../styles/components/home.module.css';
 
 export const revalidate = 60;
@@ -13,7 +13,17 @@ export const fetchCache = 'default-cache';
 export const metadata = pageMetadata(
   'Institutions | CollegePapers',
   'Browse universities and autonomous colleges on CollegePapers or request new institute paper archives.',
-  '/institutions'
+  '/institutions',
+  {
+    title: 'Institutions — CollegePapers',
+    description: 'Select your university or college to browse previous year papers.',
+    image: {
+      url: SOCIAL_SHARE_IMAGE_URL,
+      width: 1200,
+      height: 630,
+      alt: 'Institutions — CollegePapers',
+    },
+  }
 );
 
 export default async function InstitutionsIndexPage() {

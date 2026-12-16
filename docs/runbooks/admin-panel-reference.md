@@ -36,7 +36,7 @@ Original Task 11.4 adds a forward migration to restrict browser-role writes to s
 - **Sign-in & Cookies (`app/api/admin/auth/login/route.js`, `lib/admin/constants.js`):**
   - Admins authenticate at `/admin/login` using Supabase Auth email + password.
   - Successful sign-in sets `HttpOnly`, `SameSite=Lax` cookies: `cp_admin_access_token` (`maxAge = session.expires_in` or `3600s`), `cp_admin_refresh_token` (`7d`), and a 15-second HMAC-SHA256 signed cache cookie `cp_admin_session_cache` (`ADMIN_SESSION_CACHE_TTL_SECONDS = 15`, `lib/admin/session-cache.js`).
-  - **Forced Password Rotation:** Accounts created or reset with a temporary password have `app_metadata.must_change_password = true`. Both Edge Middleware (`middleware.js#L142-L157`) and `requireAdminSession()` / `requireApiAdminSession()` (`lib/admin/session.js#L182-L184,L290-L297`) block all other `/admin/*` pages and admin APIs until the user completes `/admin/change-password`.
+  - **Forced Password Rotation:** Accounts created or reset with a temporary password have `app_metadata.must_change_password = true`. Both Next.js Proxy (`proxy.js`) and `requireAdminSession()` / `requireApiAdminSession()` (`lib/admin/session.js#L182-L184,L290-L297`) block all other `/admin/*` pages and admin APIs until the user completes `/admin/change-password`.
 - **Dual API Auth + CSRF (`lib/admin/session.js#L201-L226`, `lib/admin/constants.js#L198-L250`):**
   - `requireApiAdminSession()` accepts either `Authorization: Bearer <jwt>` or same-origin `cp_admin_access_token` cookies.
   - Explicit `Authorization` headers never fall back to cookies. Cookie-authenticated API requests must pass `verifyCookieCsrf()` (`Sec-Fetch-Site !== 'cross-site'`, matching `Origin` or `Referer` against `x-forwarded-host` / `host`).

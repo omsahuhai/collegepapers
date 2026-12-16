@@ -76,15 +76,15 @@ The protected admin panel uses `force-dynamic` in `app/admin/(panel)/layout.js`.
 
 ## 4. 15-Second Admin Session Cache & Security Trade-Off (`Task 10.3`)
 
-### Mechanism (`lib/admin/session-cache.js`, `lib/admin/edge-auth.js`, `lib/admin/session.js`, `middleware.js`)
-Previously, every `/admin/*` navigation executed `fetchSupabaseUser` + `fetchOwnActiveAdminRoles` in Edge Middleware **and** `supabase.auth.getUser` + `admin_roles` in Node SSR, causing 4 remote Supabase round-trips per page load.
+### Mechanism (`lib/admin/session-cache.js`, `lib/admin/edge-auth.js`, `lib/admin/session.js`, `proxy.js`)
+Previously, every `/admin/*` navigation executed `fetchSupabaseUser` + `fetchOwnActiveAdminRoles` in Next.js Proxy **and** `supabase.auth.getUser` + `admin_roles` in Node SSR, causing 4 remote Supabase round-trips per page load.
 
 Now:
 1. **Signed Cookie Cache (`cp_admin_session_cache`, Edge + Node):**
-   - On login (`POST /api/admin/auth/login`), password change, or cache miss in Edge Middleware (`verifyAdminRequestEdge()`), the server verifies the JWT with Supabase Auth and `public.admin_roles` (`is_active = true`), then mints `cp_admin_session_cache` signed with **HMAC-SHA256** using Web Crypto (`crypto.subtle` — identical code runs in both Edge Runtime and Node.js).
+   - On login (`POST /api/admin/auth/login`), password change, or cache miss in Next.js Proxy (`verifyAdminRequestEdge()`), the server verifies the JWT with Supabase Auth and `public.admin_roles` (`is_active = true`), then mints `cp_admin_session_cache` signed with **HMAC-SHA256** using Web Crypto (`crypto.subtle`).
    - Secret lookup order (`getCacheSecret()`, `lib/admin/session-cache.js#L24-L32`): `SUPABASE_JWT_SECRET` → `SUPABASE_SECRET_KEY` → `SUPABASE_SERVICE_ROLE_KEY` → `AI_WORKER_SECRET`.
    - Payload binds `sub`, `email`, `role`, `instId`, `inst`, `mustChg`, `roles`, `tok` (SHA-256 digest prefix of the exact `access_token`), and `exp = min(now + 15s, jwt.exp)`.
-   - Edge Middleware (`middleware.js`) and Node SSR (`getAdminSession()` wrapped in `React.cache`) verify the HMAC signature, expiration, and token binding locally with **zero** Supabase Auth HTTP calls during the 15s window.
+   - Next.js Proxy (`proxy.js`) and Node SSR (`getAdminSession()` wrapped in `React.cache`) verify the HMAC signature, expiration, and token binding locally with **zero** Supabase Auth HTTP calls during the 15s window.
 2. **In-Memory Node LRU Cache (`lib/admin/session-cache.js#L18-L19,L230-L279`):**
    - Stores up to `500` verified sessions for `15s` (capped by `jwt.exp`), covering `Authorization: Bearer <jwt>` API callers and repeat API hits without a cookie cache.
    - Explicitly invalidated on logout (`/api/admin/auth/logout`), password change (`/api/admin/auth/change-password`), and role revocation/demotion (`lib/admin/roles-service.js` calls `invalidateAdminSessionCache({ userId })`), and cookie cache is cleared on logout / password change / unauthorized middleware rejection.
