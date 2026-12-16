@@ -14,7 +14,7 @@ export const metadata = pageMetadata(
 export default function ProgramsPage() {
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <Header showNav={true} />
+      <Header />
       <main className={homeStyles.infoMain}>
         <ComingSoonNotice
           eyebrow="Degree Programs"

@@ -2,8 +2,14 @@
   width: 100%;
   background: var(--bg-obsidian);
   border-bottom: 1px solid var(--header-border);
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 40;
+  transition: transform 0.22s ease-out;
+}
+
+.siteHeaderHidden {
+  transform: none;
 }
 
 .navInner {
@@ -221,7 +227,10 @@
 
 @media (max-width: 768px) {
   .siteHeader {
-    border-bottom-color: transparent;
+    border-bottom-color: var(--header-border);
+  }
+  .siteHeaderHidden {
+    transform: translateY(-100%);
   }
   .navInner {
     min-height: 68px;

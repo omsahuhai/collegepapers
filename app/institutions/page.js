@@ -22,7 +22,7 @@ export default async function InstitutionsIndexPage() {
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <Header showNav={true} />
+      <Header />
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
         <section className={homeStyles.infoMain} style={{ flex: 0, paddingBottom: '2rem' }}>
           <ComingSoonNotice

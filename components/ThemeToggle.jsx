@@ -18,7 +18,7 @@ export default function ThemeToggle() {
         style={{
           width: 40,
           height: 40,
-          borderRadius: '9999px',
+          borderRadius: '50%',
           border: '1px solid var(--border-crisp)',
           background: 'var(--surface-card)',
           flexShrink: 0,
@@ -39,7 +39,7 @@ export default function ThemeToggle() {
         justifyContent: 'center',
         width: '40px',
         height: '40px',
-        borderRadius: '9999px',
+        borderRadius: '50%',
         background: 'var(--surface-card)',
         border: '1px solid var(--border-crisp)',
         color: 'var(--text-primary)',

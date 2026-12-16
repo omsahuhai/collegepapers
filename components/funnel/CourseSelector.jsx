@@ -77,8 +77,8 @@ export default function CourseSelector({
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <Header />
       <main className="container animate-fade-in" style={{ flex: 1 }}>
-        <Header isLanding={false} />
         <BreadcrumbNav steps={steps} />
         <BackButton href={backUrl} />
         {panel}

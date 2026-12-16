@@ -41,7 +41,7 @@ export default async function HomePage() {
           items={collectionItems}
         />
       )}
-      <Header isLanding={true} />
+      <Header />
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
         <HomeHero />
         <InstitutionDirectory institutions={activeInstitutions} error={error} />

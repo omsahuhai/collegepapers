@@ -79,7 +79,6 @@ export default function PaperArchive({
 
   const mainContent = (
     <main className="container animate-fade-in" style={showShell !== false ? { flex: 1 } : undefined}>
-      <Header isLanding={false} />
       <BreadcrumbNav steps={steps} />
       <BackButton href={backUrl} />
 
@@ -220,6 +219,7 @@ export default function PaperArchive({
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <Header />
       {mainContent}
       <Footer />
     </div>

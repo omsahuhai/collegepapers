@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import styles from '../styles/components/header.module.css';
@@ -11,18 +11,17 @@ import ThemeToggle from './ThemeToggle';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Home' },
-  { href: '/institutions', label: 'Institutions' },
-  { href: '/programs', label: 'Programs' },
   { href: '/about', label: 'About' },
 ];
 
-export default function Header({ isLanding = false, showNav = false }) {
+export default function Header() {
   const pathname = usePathname() || '/';
   const { savedPapers, removeBookmark, clearAll } = useBookmarks();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [openMenuPath, setOpenMenuPath] = useState(null);
+  const [isHiddenMobile, setIsHiddenMobile] = useState(false);
+  const lastScrollY = useRef(0);
   const mobileMenuOpen = openMenuPath === pathname;
-  const shouldRenderNav = isLanding || showNav;
 
   useEffect(() => {
     const handleOpenDrawer = () => setIsDrawerOpen(true);
@@ -43,6 +42,36 @@ export default function Header({ isLanding = false, showNav = false }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [mobileMenuOpen]);
 
+  useEffect(() => {
+    lastScrollY.current = typeof window !== 'undefined' ? window.scrollY : 0;
+
+    const handleScroll = () => {
+      if (window.innerWidth > 768 || mobileMenuOpen || isDrawerOpen) {
+        setIsHiddenMobile(false);
+        lastScrollY.current = window.scrollY;
+        return;
+      }
+      const currentY = Math.max(0, window.scrollY);
+      const delta = currentY - lastScrollY.current;
+
+      if (currentY <= 16) {
+        setIsHiddenMobile(false);
+      } else if (delta > 6 && currentY > 68) {
+        setIsHiddenMobile(true);
+      } else if (delta < -6) {
+        setIsHiddenMobile(false);
+      }
+      lastScrollY.current = currentY;
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleScroll);
+    };
+  }, [mobileMenuOpen, isDrawerOpen]);
+
   const isNavItemActive = (href) => {
     if (href === '/') return pathname === '/';
     return pathname === href || pathname.startsWith(`${href}/`);
@@ -50,113 +79,113 @@ export default function Header({ isLanding = false, showNav = false }) {
 
   return (
     <>
-      {shouldRenderNav ? (
-        <header className={styles.siteHeader}>
-          <div className={styles.navInner}>
-            <Link
-              href="/"
-              className={`brand-lockup ${styles.brandLockup}`}
-              aria-label="CollegePapers home"
-            >
-              <BrandMark size={36} />
-              <span className={styles.wordmark}>CollegePapers</span>
-            </Link>
+      <header
+        className={`${styles.siteHeader} ${isHiddenMobile && !mobileMenuOpen ? styles.siteHeaderHidden : ''}`}
+      >
+        <div className={styles.navInner}>
+          <Link
+            href="/"
+            className={`brand-lockup ${styles.brandLockup}`}
+            aria-label="CollegePapers home"
+          >
+            <BrandMark size={36} />
+            <span className={styles.wordmark}>CollegePapers</span>
+          </Link>
 
-            <nav className={styles.desktopNav} aria-label="Primary">
+          <nav className={styles.desktopNav} aria-label="Primary">
+            {NAV_ITEMS.map((item) => {
+              const active = isNavItemActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`${styles.navLink} ${active ? styles.navLinkActive : ''}`}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className={styles.desktopActions}>
+            <button
+              type="button"
+              className={styles.savedTrigger}
+              onClick={() => setIsDrawerOpen(true)}
+              aria-label={`Open Saved PYQs (${savedPapers.length} saved)`}
+            >
+              <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+              </svg>
+              <span>Saved PYQs</span>
+              <span className={styles.savedBadge}>{savedPapers.length}</span>
+            </button>
+            <ThemeToggle />
+          </div>
+
+          <div className={styles.mobileActions}>
+            <button
+              type="button"
+              className={styles.mobileIconBtn}
+              onClick={() => setIsDrawerOpen(true)}
+              aria-label={`Open Saved PYQs (${savedPapers.length} saved)`}
+            >
+              <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+              </svg>
+              <span className={styles.mobileBadge}>{savedPapers.length}</span>
+            </button>
+
+            <button
+              type="button"
+              className={styles.mobileIconBtn}
+              onClick={() => setOpenMenuPath((prev) => (prev === pathname ? null : pathname))}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-nav-menu"
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            >
+              {mobileMenuOpen ? (
+                <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              ) : (
+                <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {mobileMenuOpen && (
+          <div id="mobile-nav-menu" className={styles.mobileDrawer}>
+            <nav aria-label="Mobile primary">
               {NAV_ITEMS.map((item) => {
                 const active = isNavItemActive(item.href);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`${styles.navLink} ${active ? styles.navLinkActive : ''}`}
+                    className={`${styles.mobileNavLink} ${active ? styles.mobileNavLinkActive : ''}`}
                     aria-current={active ? 'page' : undefined}
+                    onClick={() => setOpenMenuPath(null)}
                   >
-                    {item.label}
+                    <span>{item.label}</span>
+                    <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
                   </Link>
                 );
               })}
             </nav>
-
-            <div className={styles.desktopActions}>
-              <button
-                type="button"
-                className={styles.savedTrigger}
-                onClick={() => setIsDrawerOpen(true)}
-                aria-label={`Open Saved PYQs (${savedPapers.length} saved)`}
-              >
-                <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
-                </svg>
-                <span>Saved PYQs</span>
-                <span className={styles.savedBadge}>{savedPapers.length}</span>
-              </button>
+            <div className={styles.mobileThemeRow}>
+              <span className={styles.mobileThemeLabel}>Theme appearance</span>
               <ThemeToggle />
             </div>
-
-            <div className={styles.mobileActions}>
-              <button
-                type="button"
-                className={styles.mobileIconBtn}
-                onClick={() => setIsDrawerOpen(true)}
-                aria-label={`Open Saved PYQs (${savedPapers.length} saved)`}
-              >
-                <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
-                </svg>
-                <span className={styles.mobileBadge}>{savedPapers.length}</span>
-              </button>
-
-              <button
-                type="button"
-                className={styles.mobileIconBtn}
-                onClick={() => setOpenMenuPath((prev) => (prev === pathname ? null : pathname))}
-                aria-expanded={mobileMenuOpen}
-                aria-controls="mobile-nav-menu"
-                aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              >
-                {mobileMenuOpen ? (
-                  <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                ) : (
-                  <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-                  </svg>
-                )}
-              </button>
-            </div>
           </div>
-
-          {mobileMenuOpen && (
-            <div id="mobile-nav-menu" className={styles.mobileDrawer}>
-              <nav aria-label="Mobile primary">
-                {NAV_ITEMS.map((item) => {
-                  const active = isNavItemActive(item.href);
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={`${styles.mobileNavLink} ${active ? styles.mobileNavLinkActive : ''}`}
-                      aria-current={active ? 'page' : undefined}
-                      onClick={() => setOpenMenuPath(null)}
-                    >
-                      <span>{item.label}</span>
-                      <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                      </svg>
-                    </Link>
-                  );
-                })}
-              </nav>
-              <div className={styles.mobileThemeRow}>
-                <span className={styles.mobileThemeLabel}>Theme appearance</span>
-                <ThemeToggle />
-              </div>
-            </div>
-          )}
-        </header>
-      ) : null}
+        )}
+      </header>
 
       <SavedPapersDrawer
         isOpen={isDrawerOpen}
