@@ -7,9 +7,9 @@
   scrollbar-width: none;
   gap: 0.4rem;
   background: var(--surface-card);
-  border: 2px solid var(--border-crisp);
+  border: 1px solid var(--border-crisp);
   padding: 0.65rem 1rem;
-  border-radius: 18px;
+  border-radius: 16px;
   margin-bottom: 1.25rem;
   box-shadow: var(--shadow-vault);
   max-width: 100%;
@@ -50,17 +50,17 @@
 }
 
 .link:hover {
-  color: var(--accent-primary);
-  background: var(--surface-elevated);
+  color: var(--text-accent);
+  background: var(--tint-blue);
 }
 
 .active {
-  color: #ffffff;
-  font-weight: 800;
-  background: var(--accent-primary);
-  border: 2px solid var(--accent-primary);
+  color: var(--on-accent);
+  font-weight: 700;
+  background: var(--accent-deep);
+  border: 1px solid var(--accent-deep);
   padding: 0.25rem 0.65rem;
-  border-radius: 12px;
+  border-radius: 9999px;
   white-space: nowrap;
   flex-shrink: 0;
 }

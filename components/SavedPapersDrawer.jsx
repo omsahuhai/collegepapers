@@ -271,12 +271,12 @@ export default function SavedPapersDrawer({ isOpen, onClose, items = [], onRemov
           bottom: '1.5rem',
           right: '1.5rem',
           background: 'var(--accent-emerald)',
-          color: '#ffffff',
+          color: 'var(--on-accent)',
           padding: '0.65rem 1.25rem',
           borderRadius: '9999px',
           fontWeight: 600,
           fontSize: '0.88rem',
-          boxShadow: '0 8px 25px rgba(0, 0, 0, 0.6)',
+          boxShadow: 'var(--shadow-vault)',
           zIndex: 100000,
           animation: 'fadeIn 0.25s ease-out'
         }}>

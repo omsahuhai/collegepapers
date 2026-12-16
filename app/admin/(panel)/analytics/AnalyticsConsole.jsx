@@ -310,7 +310,7 @@ export default function AnalyticsConsole({ initialData }) {
                   return (
                     <tr
                       key={grp.id}
-                      style={isSelected ? { background: 'rgba(38, 139, 210, 0.08)' } : undefined}
+                      style={isSelected ? { background: 'var(--tint-blue)' } : undefined}
                     >
                       <td>
                         <strong>{grp.display_title}</strong>

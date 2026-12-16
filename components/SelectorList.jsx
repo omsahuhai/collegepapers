@@ -55,7 +55,7 @@ export default function SelectorList({ title, subtitle, href, stepNumber, levelT
         .tiny-btn-spinner {
           width: 16px;
           height: 16px;
-          border: 2px solid rgba(147, 161, 161, 0.3);
+          border: 2px solid var(--border-crisp);
           border-top-color: var(--accent-primary);
           border-radius: 50%;
           animation: spin 0.6s linear infinite;

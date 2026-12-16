@@ -10,9 +10,9 @@
   align-items: center;
   justify-content: space-between;
   background: var(--surface-card);
-  border: 2px solid var(--border-crisp);
-  border-radius: 20px;
-  padding: 1.2rem 1.5rem;
+  border: 1px solid var(--border-crisp);
+  border-radius: 16px;
+  padding: 1.15rem 1.35rem;
   cursor: pointer;
   transition: var(--transition-spring);
   text-decoration: none;
@@ -23,9 +23,9 @@
 }
 
 .item:hover {
-  transform: translateY(-4px);
-  border-color: var(--border-hover);
-  background: var(--surface-card-hover);
+  transform: translateY(-2px);
+  border-color: var(--card-selected-border);
+  background: var(--card-selected-bg);
   box-shadow: var(--shadow-glow);
 }
 
@@ -38,15 +38,15 @@
 }
 
 .stepBadge {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
-  background: var(--bg-obsidian);
-  border: 2px solid var(--border-crisp);
-  color: var(--accent-primary);
-  font-family: var(--font-display);
+  background: var(--tint-blue);
+  border: 1px solid transparent;
+  color: var(--text-accent);
+  font-family: var(--font-mono);
   font-size: 0.85rem;
-  font-weight: 800;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -55,10 +55,9 @@
 }
 
 .item:hover .stepBadge {
-  background: var(--accent-primary);
-  color: #ffffff;
-  border-color: var(--accent-primary);
-  transform: scale(1.1);
+  background: var(--accent-deep);
+  color: var(--on-accent);
+  border-color: var(--accent-deep);
 }
 
 .content {
@@ -97,12 +96,12 @@
 }
 
 .levelBadge {
-  background: var(--bg-obsidian);
-  border: 2px solid var(--border-crisp);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-crisp);
   color: var(--text-secondary);
   font-size: 0.75rem;
-  font-weight: 700;
-  padding: 0.2rem 0.65rem;
+  font-weight: 600;
+  padding: 0.25rem 0.65rem;
   border-radius: 8px;
 }
 

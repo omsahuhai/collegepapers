@@ -21,9 +21,9 @@ export default async function AdminUnauthorizedPage({ searchParams }) {
             <span
               className={styles.adminBadge}
               style={{
-                background: 'rgba(203, 75, 22, 0.12)',
+                background: 'color-mix(in srgb, var(--accent-orange) 12%, transparent)',
                 color: 'var(--accent-orange)',
-                borderColor: 'rgba(203, 75, 22, 0.3)',
+                borderColor: 'color-mix(in srgb, var(--accent-orange) 30%, transparent)',
               }}
             >
               403 · Not Authorized

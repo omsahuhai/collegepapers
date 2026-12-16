@@ -1,7 +1,7 @@
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-  gap: 1.35rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
   margin-top: 1.5rem;
   inline-size: 100%;
 }
@@ -12,9 +12,9 @@
   align-items: flex-start;
   text-align: left;
   background: var(--surface-card);
-  border: 2px solid var(--border-crisp);
-  border-radius: 24px;
-  padding: 1.6rem;
+  border: 1px solid var(--border-crisp);
+  border-radius: 16px;
+  padding: 1.35rem;
   cursor: pointer;
   position: relative;
   overflow: hidden;
@@ -25,30 +25,118 @@
 }
 
 .card:hover {
-  transform: translateY(-6px);
-  border-color: var(--border-hover);
-  background: var(--surface-card-hover);
+  transform: translateY(-2px);
+  border-color: var(--card-selected-border);
+  background: var(--card-selected-bg);
   box-shadow: var(--shadow-glow);
 }
 
-.logoWrapper {
-  width: 56px;
-  height: 56px;
-  border-radius: 14px;
-  background: var(--bg-obsidian);
-  border: 2px solid var(--border-crisp);
+.rowCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: var(--surface-card);
+  border: 1px solid var(--border-crisp);
+  border-radius: 16px;
+  padding: 1.25rem 1.35rem;
+  min-height: 88px;
+  cursor: pointer;
+  position: relative;
+  box-shadow: var(--shadow-vault);
+  transition: var(--transition-smooth);
+  text-decoration: none;
+  color: inherit;
+}
+
+.rowCard:hover {
+  border-color: var(--card-selected-border);
+  background: var(--card-selected-bg);
+  box-shadow: var(--shadow-glow);
+}
+
+.rowLeft {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.rowIconWrapper {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--surface-elevated);
+  color: var(--text-secondary);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 1.35rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  transition: var(--transition-smooth);
+}
+
+.rowCard:hover .rowIconWrapper {
+  background: var(--tint-blue);
+  color: var(--accent-primary);
+}
+
+.rowBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.rowTitle {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.rowMeta {
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.rowChevron {
+  width: 18px;
+  height: 18px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  transition: transform 0.15s ease-out, color 0.15s ease-out;
+}
+
+.rowCard:hover .rowChevron {
+  color: var(--text-accent);
+  transform: translateX(3px);
+}
+
+.logoWrapper {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--tint-blue);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1.1rem;
   position: relative;
   overflow: hidden;
   transition: var(--transition-spring);
 }
 
 .card:hover .logoWrapper {
-  border-color: var(--accent-cyan);
-  transform: scale(1.05);
+  border-color: var(--border-hover);
+  transform: scale(1.04);
 }
 
 .logo {
@@ -60,49 +148,60 @@
 
 .placeholderLogo {
   font-family: var(--font-display);
-  font-size: 1.35rem;
-  font-weight: 800;
-  color: var(--accent-cyan);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-accent);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
 }
 
 .name {
-  font-size: 1.15rem;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
   color: var(--text-primary);
-  margin-bottom: 0.6rem;
+  margin-bottom: 0.45rem;
   line-height: 1.35;
   transition: var(--transition-smooth);
 }
 
 .card:hover .name {
-  color: var(--accent-primary);
+  color: var(--text-accent);
 }
 
 .meta {
+  font-family: var(--font-body);
   font-size: 0.82rem;
   color: var(--text-secondary);
   display: flex;
   align-items: center;
   gap: 0.5rem;
   margin-top: auto;
-  padding-top: 0.75rem;
+  padding-top: 0.55rem;
 }
 
 .metaBadge {
   color: var(--text-secondary);
   font-weight: 500;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 960px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 640px) {
   .grid {
     grid-template-columns: 1fr;
-    gap: 1rem;
+    gap: 0.85rem;
   }
   .card {
-    padding: 1.25rem 1rem;
-    border-radius: 18px;
+    padding: 1.15rem 1rem;
+  }
+  .rowCard {
+    padding: 1rem 1.1rem;
+    min-height: 78px;
   }
 }
