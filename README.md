@@ -2,17 +2,18 @@
 
 CollegePapers provides a catalogue of previous question papers organized by institution, course and subject. It includes an administration panel for managing catalogue data and papers. AI processing is paused in production.
 
-Start with the [current handover](docs/HANDOVER.md). The [public catalogue](https://www.collegepapers.site/) includes PRO-9 search discovery. PRO-10 programmatic SEO remains a separate planned task.
+Start with the [current handover](docs/HANDOVER.md). The [public catalogue](https://www.collegepapers.site/) runs PRO-10 programmatic SEO (`origin/main`). The Brand v1 UI/UX rollout (brand tokens, `BrandMark`, favicons/manifest, redesigned Home, `/about` privacy/legal/contact page, sticky mobile navbar, breadcrumb auto-scroll shadows, and bookmark fly animation) is ready on `brand/identity-v1`.
 
 ## Architecture and environments
 
 The application uses Next.js 16.5.1, Supabase for data and storage, Vercel for deployment, and Gemini through `@google/genai` for AI processing. Development and production use separate environments and databases.
 
-## Local setup
+## Local setup (new computer)
 
-Use Node 24 (`.nvmrc`) and install the dependencies with `npm ci`. Copy `.env.example` to `.env`, then fill in the settings needed for your local work. Local Supabase settings must refer only to the development project. See the [environment inventory](docs/runbooks/environment-variables.md) for conditional requirements and access boundaries.
-
-Run `npm run dev` to start the development server. `npm run build` builds the application and `npm start` starts a production build. `npm run lint` checks application source.
+1. Install Node 24 (`.nvmrc`) and clone the repository.
+2. Install dependencies with `npm ci`.
+3. Copy `.env.example` to `.env`, then fill in the **development** Supabase project (`ezbssbftfoxedcgshpjn`) values and any optional keys needed for your task. See the [environment inventory](docs/runbooks/environment-variables.md) for conditional requirements and access boundaries.
+4. Run `npm run check:env` to verify the environment targets development only, then run `npm run dev` to start the local server. `npm run build` builds the application, `npm start` runs a production build, `npm run lint` lints source files, and `node scripts/check-contrast.mjs` verifies light/dark WCAG contrast ratios.
 
 ## Testing and operations
 

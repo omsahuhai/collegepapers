@@ -15,8 +15,8 @@
 
 .modalContent {
   background: var(--surface-card);
-  border: 2px solid var(--border-crisp);
-  border-radius: 32px;
+  border: 1px solid var(--border-crisp);
+  border-radius: 20px;
   box-shadow: var(--shadow-vault);
   padding: 2rem;
   display: flex;
@@ -41,9 +41,10 @@
 }
 
 .subjectCode {
+  font-family: var(--font-mono);
   font-size: 0.8rem;
-  font-weight: 800;
-  color: var(--accent-primary);
+  font-weight: 600;
+  color: var(--text-accent);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -56,11 +57,11 @@
 }
 
 .closeBtn {
-  background: var(--bg-obsidian);
-  border: 2px solid var(--border-crisp);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-crisp);
   color: var(--text-secondary);
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -71,20 +72,19 @@
 }
 
 .closeBtn:hover {
-  background: var(--surface-card);
-  color: var(--accent-primary);
-  border-color: var(--accent-primary);
-  transform: rotate(90deg);
+  background: var(--tint-blue);
+  color: var(--text-accent);
+  border-color: var(--border-hover);
 }
 
 .gridSpecs {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 1rem;
-  background: var(--bg-obsidian);
-  border: 2px solid var(--border-crisp);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
   padding: 1.25rem;
-  border-radius: 20px;
+  border-radius: 16px;
 }
 
 .specItem {
@@ -120,13 +120,13 @@
   justify-content: center;
   gap: 0.5rem;
   background: var(--accent-emerald);
-  border: 2px solid var(--accent-emerald);
-  color: #ffffff;
+  border: 1px solid var(--accent-emerald);
+  color: var(--on-accent);
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 1rem;
   padding: 0.85rem 1.5rem;
-  border-radius: 16px;
+  border-radius: 12px;
   text-decoration: none;
   transition: var(--transition-spring);
   box-shadow: var(--shadow-vault);
@@ -144,21 +144,21 @@
   justify-content: center;
   gap: 0.5rem;
   background: var(--surface-card);
-  border: 2px solid var(--border-crisp);
+  border: 1px solid var(--border-crisp);
   color: var(--text-primary);
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 0.95rem;
   padding: 0.85rem 1.25rem;
-  border-radius: 16px;
+  border-radius: 12px;
   cursor: pointer;
   transition: var(--transition-smooth);
 }
 
 .shareButton:hover {
-  background: var(--bg-obsidian);
-  border-color: var(--accent-primary);
-  color: var(--accent-primary);
+  background: var(--tint-blue);
+  border-color: var(--border-hover);
+  color: var(--text-accent);
 }
 
 .toast {
@@ -167,9 +167,9 @@
   left: 50%;
   transform: translateX(-50%);
   background: var(--accent-emerald);
-  color: #ffffff;
+  color: var(--on-accent);
   font-size: 0.85rem;
-  font-weight: 800;
+  font-weight: 700;
   padding: 0.5rem 1.25rem;
   border-radius: 9999px;
   box-shadow: var(--shadow-vault);

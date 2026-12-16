@@ -137,7 +137,7 @@ export default function PassTomorrowModal({ paper, onClose }) {
       <style>{`
         @keyframes fadeUp { from { opacity: 0; transform: translateY(20px) blur(4px); } to { opacity: 1; transform: translateY(0) blur(0); } }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        @keyframes pulseGlow { 0% { box-shadow: 0 0 0 0 rgba(42, 161, 152, 0.4); } 70% { box-shadow: 0 0 20px 10px rgba(42, 161, 152, 0); } 100% { box-shadow: 0 0 0 0 rgba(42, 161, 152, 0); } }
+        @keyframes pulseGlow { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-cyan) 40%, transparent); } 70% { box-shadow: 0 0 20px 10px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
       `}</style>
       
       <div style={{
@@ -188,10 +188,10 @@ export default function PassTomorrowModal({ paper, onClose }) {
           {loading && (
              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2.5rem', animation: 'fadeIn 0.5s' }}>
                 <div style={{
-                  width: '70px', height: '70px', borderRadius: '50%', background: 'var(--accent-cyan)',
+                  width: '70px', height: '70px', borderRadius: '50%', background: 'var(--tab-active-bg)',
                   animation: 'pulseGlow 2s infinite', display: 'flex', alignItems: 'center', justifyContent: 'center'
                 }}>
-                  <svg width="36" height="36" fill="none" stroke="#fff" viewBox="0 0 24 24">
+                  <svg width="36" height="36" fill="none" stroke="var(--tab-active-fg)" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 10V3L4 14h7v7l9-11h-7z" />
                   </svg>
                 </div>
@@ -289,7 +289,7 @@ export default function PassTomorrowModal({ paper, onClose }) {
                 </ul>
               </div>
               
-              <div style={{ padding: '1.25rem 1.5rem', background: 'var(--border-highlight)', borderRadius: '16px', textAlign: 'center', marginTop: '2rem', border: '1px solid rgba(42, 161, 152, 0.3)' }}>
+              <div style={{ padding: '1.25rem 1.5rem', background: 'var(--tint-blue)', borderRadius: '16px', textAlign: 'center', marginTop: '2rem', border: '1px solid var(--border-highlight)' }}>
                 <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.5 }}>{strategy.evidenceNote}</p>
               </div>
             </div>

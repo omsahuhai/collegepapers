@@ -41,7 +41,7 @@ function QuestionTreeNode({ node, depth = 0 }) {
     <div
       style={{
         marginLeft: depth > 0 ? `${Math.min(depth * 1.5, 4.5)}rem` : 0,
-        borderLeft: depth > 0 ? '2px solid rgba(38, 139, 210, 0.35)' : 'none',
+        borderLeft: depth > 0 ? '2px solid color-mix(in srgb, var(--accent-primary) 35%, transparent)' : 'none',
         paddingLeft: depth > 0 ? '0.9rem' : 0,
         display: 'grid',
         gap: '0.55rem',
@@ -53,8 +53,8 @@ function QuestionTreeNode({ node, depth = 0 }) {
           node.isSynthesized
             ? {
                 borderStyle: 'dashed',
-                borderColor: 'rgba(181, 137, 0, 0.55)',
-                background: 'rgba(181, 137, 0, 0.06)',
+                borderColor: 'color-mix(in srgb, var(--accent-amber) 55%, transparent)',
+                background: 'color-mix(in srgb, var(--accent-amber) 6%, transparent)',
               }
             : undefined
         }
@@ -68,7 +68,7 @@ function QuestionTreeNode({ node, depth = 0 }) {
               <span
                 className={`${styles.statusBadge}`}
                 style={{
-                  background: 'rgba(181, 137, 0, 0.16)',
+                  background: 'color-mix(in srgb, var(--accent-amber) 16%, transparent)',
                   color: 'var(--accent-amber)',
                 }}
               >

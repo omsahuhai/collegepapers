@@ -1,3 +1,15 @@
+.breadcrumbShell {
+  position: relative;
+  background: var(--surface-card);
+  border: 1px solid var(--border-crisp);
+  border-radius: 16px;
+  margin-bottom: 1.25rem;
+  box-shadow: var(--shadow-vault);
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
 .breadcrumbNav {
   display: flex;
   align-items: center;
@@ -6,14 +18,31 @@
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   gap: 0.4rem;
-  background: var(--surface-card);
-  border: 2px solid var(--border-crisp);
   padding: 0.65rem 1rem;
-  border-radius: 18px;
-  margin-bottom: 1.25rem;
-  box-shadow: var(--shadow-vault);
   max-width: 100%;
   box-sizing: border-box;
+}
+
+.edgeShadowLeft,
+.edgeShadowRight {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 28px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.edgeShadowLeft {
+  left: 0;
+  background: linear-gradient(to right, var(--surface-card) 15%, transparent 100%);
+  box-shadow: inset 12px 0 12px -10px color-mix(in srgb, var(--text-primary) 22%, transparent);
+}
+
+.edgeShadowRight {
+  right: 0;
+  background: linear-gradient(to left, var(--surface-card) 15%, transparent 100%);
+  box-shadow: inset -12px 0 12px -10px color-mix(in srgb, var(--text-primary) 22%, transparent);
 }
 
 .breadcrumbNav::-webkit-scrollbar {
@@ -50,17 +79,17 @@
 }
 
 .link:hover {
-  color: var(--accent-primary);
-  background: var(--surface-elevated);
+  color: var(--text-accent);
+  background: var(--tint-blue);
 }
 
 .active {
-  color: #ffffff;
-  font-weight: 800;
-  background: var(--accent-primary);
-  border: 2px solid var(--accent-primary);
+  color: var(--on-accent);
+  font-weight: 700;
+  background: var(--accent-deep);
+  border: 1px solid var(--accent-deep);
   padding: 0.25rem 0.65rem;
-  border-radius: 12px;
+  border-radius: 9999px;
   white-space: nowrap;
   flex-shrink: 0;
 }

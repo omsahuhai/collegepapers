@@ -1,0 +1,33 @@
+.footer {
+  border-top: 1px solid var(--header-border);
+  background: var(--bg-obsidian);
+  padding: 1.25rem 0;
+  margin-top: auto;
+}
+
+.inner {
+  inline-size: 100%;
+  max-inline-size: 1152px;
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.copyright {
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 640px) {
+  .inner {
+    padding-inline: 1rem;
+  }
+  .copyright {
+    font-size: 0.8125rem;
+  }
+}

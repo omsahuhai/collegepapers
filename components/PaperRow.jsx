@@ -5,6 +5,98 @@ import styles from '../styles/components/paper.module.css';
 import { useBookmarks } from '../hooks/useBookmarks';
 import ExamIntelligenceModal from './ExamIntelligenceModal';
 
+function animateFlyToSaved(originEl) {
+  if (typeof window === 'undefined' || !originEl) return;
+
+  window.dispatchEvent(new Event('paperSavedFly'));
+
+  const prefersReduced =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (prefersReduced || typeof originEl.animate !== 'function') {
+    window.dispatchEvent(new Event('paperSavedLanded'));
+    return;
+  }
+
+  const targets = Array.from(document.querySelectorAll('[data-saved-target="true"]'));
+  const target = targets.find((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  });
+  if (!target) {
+    window.dispatchEvent(new Event('paperSavedLanded'));
+    return;
+  }
+
+  const startRect = originEl.getBoundingClientRect();
+  const targetRect = target.getBoundingClientRect();
+  const headerEl = target.closest('header');
+  const headerRect = headerEl ? headerEl.getBoundingClientRect() : null;
+  const hiddenOffset = headerRect && headerRect.top < 0 ? -headerRect.top : 0;
+
+  const startX = startRect.left + startRect.width / 2;
+  const startY = startRect.top + startRect.height / 2;
+  const endX = targetRect.left + targetRect.width / 2;
+  const endY = targetRect.top + hiddenOffset + targetRect.height / 2;
+
+  const dx = endX - startX;
+  const dy = endY - startY;
+
+  const flyer = document.createElement('div');
+  flyer.setAttribute('aria-hidden', 'true');
+  Object.assign(flyer.style, {
+    position: 'fixed',
+    left: `${startX - 18}px`,
+    top: `${startY - 22}px`,
+    width: '36px',
+    height: '44px',
+    borderRadius: '8px',
+    background: 'var(--surface-card)',
+    border: '1.5px solid var(--border-hover)',
+    boxShadow: 'var(--shadow-glow)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    pointerEvents: 'none',
+    zIndex: '99999',
+    willChange: 'transform, opacity',
+  });
+  flyer.innerHTML =
+    '<svg width="22" height="26" viewBox="0 0 22 26" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+    '<path d="M3 2.5C3 1.67 3.67 1 4.5 1H14L20 7V23.5C20 24.33 19.33 25 18.5 25H4.5C3.67 25 3 24.33 3 23.5V2.5Z" fill="var(--tint-blue)" stroke="var(--text-accent)" stroke-width="1.6"/>' +
+    '<path d="M14 1V7H20" stroke="var(--text-accent)" stroke-width="1.6" stroke-linejoin="round"/>' +
+    '<path d="M6.5 12.5H15.5M6.5 16.5H15.5M6.5 20.5H12" stroke="var(--text-accent)" stroke-width="1.6" stroke-linecap="round"/>' +
+    '</svg>';
+
+  document.body.appendChild(flyer);
+
+  const midX = dx * 0.44;
+  const midY = Math.min(dy * 0.44, -24) - 24;
+
+  let finished = false;
+  const cleanup = () => {
+    if (finished) return;
+    finished = true;
+    flyer.remove();
+    window.dispatchEvent(new Event('paperSavedLanded'));
+  };
+
+  const anim = flyer.animate(
+    [
+      { transform: 'translate3d(0px, 0px, 0) scale(1) rotate(0deg)', opacity: 1 },
+      { transform: `translate3d(${midX}px, ${midY}px, 0) scale(1.14) rotate(-8deg)`, opacity: 0.96, offset: 0.42 },
+      { transform: `translate3d(${dx}px, ${dy}px, 0) scale(0.32) rotate(8deg)`, opacity: 0.15 },
+    ],
+    {
+      duration: 880,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      fill: 'forwards',
+    }
+  );
+  anim.onfinish = cleanup;
+  setTimeout(cleanup, 1000);
+}
+
 export default function PaperRow({ paper, aiEnabled = false }) {
   const { isSaved, toggleSave } = useBookmarks();
   const [showShareToast, setShowShareToast] = useState(false);
@@ -13,7 +105,10 @@ export default function PaperRow({ paper, aiEnabled = false }) {
   const downloadUrl = paper.download_url || `/api/download?id=${paper.id}&institution=${paper.institution_id}&category=${paper.student_category || 'regular'}`;
   const saved = isSaved(paper.id);
 
-  const handleToggleSave = () => {
+  const handleToggleSave = (e) => {
+    if (!saved) {
+      animateFlyToSaved(e.currentTarget);
+    }
     toggleSave(paper);
   };
 
@@ -68,7 +163,7 @@ export default function PaperRow({ paper, aiEnabled = false }) {
             type="button"
             className={`${styles.iconBtn} ${saved ? styles.savedBtnActive : ''}`}
             onClick={handleToggleSave}
-            title={saved ? 'Remove from Saved PYQs' : 'Save PYQ to Study Vault'}
+            title={saved ? 'Remove from Saved PYQs' : 'Save PYQ to Saved List'}
             aria-label={saved ? 'Remove bookmark' : 'Bookmark paper'}
           >
             <svg width="18" height="18" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24">
@@ -120,12 +215,12 @@ export default function PaperRow({ paper, aiEnabled = false }) {
           bottom: '1.5rem',
           right: '1.5rem',
           background: 'var(--accent-emerald)',
-          color: '#ffffff',
+          color: 'var(--on-accent)',
           padding: '0.65rem 1.25rem',
           borderRadius: '9999px',
           fontWeight: 600,
           fontSize: '0.88rem',
-          boxShadow: '0 8px 25px rgba(0, 0, 0, 0.6)',
+          boxShadow: 'var(--shadow-vault)',
           zIndex: 100000,
           animation: 'fadeIn 0.25s ease-out'
         }}>

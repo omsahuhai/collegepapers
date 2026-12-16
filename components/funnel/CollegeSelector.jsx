@@ -1,5 +1,6 @@
 import React from 'react';
 import Header from '../Header';
+import Footer from '../Footer';
 import SelectionCard from '../SelectionCard';
 import BackButton from '../BackButton';
 import BreadcrumbNav from '../BreadcrumbNav';
@@ -63,11 +64,14 @@ export default function CollegeSelector({
   if (!showShell) return panel;
 
   return (
-    <main className="container animate-fade-in">
-      <Header isLanding={false} />
-      <BreadcrumbNav steps={steps} />
-      <BackButton href={backUrl} />
-      {panel}
-    </main>
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <Header />
+      <main className="container animate-fade-in" style={{ flex: 1 }}>
+        <BreadcrumbNav steps={steps} />
+        <BackButton href={backUrl} />
+        {panel}
+      </main>
+      <Footer />
+    </div>
   );
 }

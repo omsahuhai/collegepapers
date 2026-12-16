@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import Header from '../Header';
+import Footer from '../Footer';
 import PaperRow from '../PaperRow';
 import PapersFilterBar from '../PapersFilterBar';
 import BackButton from '../BackButton';
@@ -76,9 +77,8 @@ export default function PaperArchive({
       currentCategory !== alternateAvailabilityNotice.targetCategory
   );
 
-  return (
-    <main className="container animate-fade-in">
-      <Header isLanding={false} />
+  const mainContent = (
+    <main className="container animate-fade-in" style={showShell !== false ? { flex: 1 } : undefined}>
       <BreadcrumbNav steps={steps} />
       <BackButton href={backUrl} />
 
@@ -115,7 +115,7 @@ export default function PaperArchive({
               background: 'var(--surface-elevated)',
               borderRadius: '16px',
               border: '1.5px dashed var(--border-crisp)',
-              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.03)',
+              boxShadow: 'var(--shadow-vault)',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
@@ -126,8 +126,8 @@ export default function PaperArchive({
               width: '44px',
               height: '44px',
               borderRadius: '12px',
-              background: 'rgba(42, 161, 152, 0.12)',
-              color: 'var(--accent-cyan)',
+              background: 'var(--tint-blue)',
+              color: 'var(--text-accent)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -151,7 +151,7 @@ export default function PaperArchive({
                   marginTop: '0.35rem',
                   fontSize: '0.85rem',
                   fontWeight: 600,
-                  color: 'var(--accent-cyan)',
+                  color: 'var(--text-accent)',
                   textDecoration: 'underline',
                 }}
               >
@@ -166,7 +166,7 @@ export default function PaperArchive({
                 <PaperRow key={paper.id} paper={paper} aiEnabled={aiEnabled} />
               ))
             ) : (
-              <div style={{ textAlign: 'center', padding: '3rem 1.5rem', background: 'var(--surface-elevated)', borderRadius: '16px', border: '1.5px dashed var(--border-crisp)', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.03)' }}>
+              <div style={{ textAlign: 'center', padding: '3rem 1.5rem', background: 'var(--surface-elevated)', borderRadius: '16px', border: '1.5px dashed var(--border-crisp)', boxShadow: 'var(--shadow-vault)' }}>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', fontWeight: 600 }}>
                   No question papers match the selected filters.
                 </p>
@@ -180,7 +180,7 @@ export default function PaperArchive({
             background: 'var(--surface-elevated)', 
             borderRadius: '16px', 
             border: '1.5px dashed var(--border-crisp)',
-            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.03)',
+            boxShadow: 'var(--shadow-vault)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -190,8 +190,8 @@ export default function PaperArchive({
               width: '44px',
               height: '44px',
               borderRadius: '12px',
-              background: 'rgba(42, 161, 152, 0.12)',
-              color: 'var(--accent-cyan)',
+              background: 'var(--tint-blue)',
+              color: 'var(--text-accent)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -213,5 +213,15 @@ export default function PaperArchive({
         {bottomSlot}
       </div>
     </main>
+  );
+
+  if (showShell === false) return mainContent;
+
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <Header />
+      {mainContent}
+      <Footer />
+    </div>
   );
 }

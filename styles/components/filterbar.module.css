@@ -1,10 +1,10 @@
 .container {
   margin-bottom: 1.75rem;
   padding: 1.5rem;
-  background: linear-gradient(135deg, var(--surface-card) 0%, var(--surface-card-hover) 100%);
-  border-radius: 18px;
-  border: 1.5px solid var(--border-crisp);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.07), inset 0 2px 4px rgba(255, 255, 255, 0.05);
+  background: var(--surface-elevated);
+  border-radius: 16px;
+  border: 1px solid var(--border-crisp);
+  box-shadow: var(--shadow-vault);
   width: 100%;
   box-sizing: border-box;
 }
@@ -15,7 +15,7 @@
   justify-content: space-between;
   margin-bottom: 1.15rem;
   padding-bottom: 0.85rem;
-  border-bottom: 1px solid rgba(147, 161, 161, 0.25);
+  border-bottom: 1px solid var(--border-subtle);
   flex-wrap: wrap;
   gap: 0.5rem;
 }
@@ -27,11 +27,11 @@
 }
 
 .headerIcon {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: rgba(42, 161, 152, 0.15);
-  color: var(--accent-cyan);
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--tint-blue);
+  color: var(--accent-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -52,8 +52,8 @@
 .badge {
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--accent-cyan);
-  background: rgba(42, 161, 152, 0.12);
+  color: var(--text-accent);
+  background: var(--tint-blue);
   padding: 0.25rem 0.65rem;
   border-radius: 9999px;
   text-transform: uppercase;
@@ -102,28 +102,28 @@
   height: 44px;
   padding: 0.65rem 2.1rem 0.65rem 0.85rem;
   border-radius: 12px;
-  background: var(--surface-elevated);
+  background: var(--surface-card);
   color: var(--text-primary);
-  border: 1.5px solid var(--border-crisp);
+  border: 1px solid var(--border-crisp);
   outline: none;
   font-size: 0.94rem;
   font-weight: 600;
   cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23073642' stroke-width='2.2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23181c22' stroke-width='2.2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.85rem center;
   background-size: 1.1rem;
-  box-shadow: 0 2px 6px rgba(7, 54, 66, 0.04);
-  transition: all 0.2s ease;
+  box-shadow: var(--shadow-vault);
+  transition: all 0.15s ease-out;
 }
 
 :global([data-theme='dark']) .select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2393a1a1' stroke-width='2.2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23c0c7d5' stroke-width='2.2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
 }
 
 .select:focus {
-  border-color: var(--accent-primary);
-  box-shadow: 0 0 0 3px rgba(38, 139, 210, 0.18);
+  border-color: var(--border-hover);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .select:disabled {
@@ -149,25 +149,30 @@
   position: relative;
   padding: 0.75rem 1.35rem;
   border-radius: 12px;
-  background: var(--accent-cyan);
-  color: #ffffff;
-  border: 1px solid var(--accent-cyan);
+  background: var(--tab-active-bg);
+  color: var(--tab-active-fg);
+  border: 1px solid var(--tab-active-bg);
   font-size: 0.95rem;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.15s ease-out;
   height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  box-shadow: 0 4px 14px rgba(42, 161, 152, 0.3);
+  box-shadow: var(--shadow-vault);
+}
+
+.submitBtn:hover:not(:disabled) {
+  background: var(--accent-deep);
+  border-color: var(--accent-deep);
 }
 
 .submitBtn:disabled {
-  background: rgba(147, 161, 161, 0.25);
-  color: var(--text-secondary);
-  border: 1px solid rgba(147, 161, 161, 0.3);
+  background: var(--surface-card);
+  color: var(--text-muted);
+  border: 1px solid var(--border-crisp);
   cursor: not-allowed;
   box-shadow: none;
 }
@@ -182,8 +187,8 @@
 .tinyBtnSpinnerWhite {
   width: 12px;
   height: 12px;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-top-color: #ffffff;
+  border: 2px solid color-mix(in srgb, var(--on-accent) 30%, transparent);
+  border-top-color: var(--on-accent);
   border-radius: 50%;
   animation: spin 0.6s linear infinite;
 }

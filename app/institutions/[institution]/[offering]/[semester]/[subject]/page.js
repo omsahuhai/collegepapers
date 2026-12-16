@@ -93,21 +93,23 @@ export async function generateMetadata({ params, searchParams }) {
 
 function SubjectArchiveSkeleton() {
   return (
-    <main className="container" aria-busy="true" aria-label="Loading question papers">
-      <Header isLanding={false} />
-      <div className="skeleton-line" style={{ width: '300px', height: '20px', marginBottom: '1rem' }} />
-      <div className="skeleton-line" style={{ width: '96px', height: '36px', marginBottom: '1.25rem' }} />
-      <section className="glass-panel">
-        <div className="skeleton-line" style={{ width: '180px', height: '14px', marginBottom: '0.6rem' }} />
-        <div className="skeleton-line" style={{ width: '220px', height: '26px', marginBottom: '1.5rem' }} />
-        <div className="skeleton-card" style={{ height: '120px', marginBottom: '1.5rem' }} />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-          {Array.from({ length: 3 }).map((_, idx) => (
-            <div key={idx} className="skeleton-card" style={{ height: '84px' }} />
-          ))}
-        </div>
-      </section>
-    </main>
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <Header />
+      <main className="container" aria-busy="true" aria-label="Loading question papers" style={{ flex: 1 }}>
+        <div className="skeleton-line" style={{ width: '300px', height: '20px', marginBottom: '1rem' }} />
+        <div className="skeleton-line" style={{ width: '96px', height: '36px', marginBottom: '1.25rem' }} />
+        <section className="glass-panel">
+          <div className="skeleton-line" style={{ width: '180px', height: '14px', marginBottom: '0.6rem' }} />
+          <div className="skeleton-line" style={{ width: '220px', height: '26px', marginBottom: '1.5rem' }} />
+          <div className="skeleton-card" style={{ height: '120px', marginBottom: '1.5rem' }} />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <div key={idx} className="skeleton-card" style={{ height: '84px' }} />
+            ))}
+          </div>
+        </section>
+      </main>
+    </div>
   );
 }
 
