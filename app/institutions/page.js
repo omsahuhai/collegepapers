@@ -4,7 +4,7 @@ import Footer from '../../components/Footer';
 import ComingSoonNotice from '../../components/ComingSoonNotice';
 import InstitutionDirectory from '../../components/InstitutionDirectory';
 import { listInstitutions } from '../../lib/data/catalogue.js';
-import { buildOgImageUrl, pageMetadata } from '../../lib/seo/shared.mjs';
+import { SOCIAL_SHARE_IMAGE_URL, pageMetadata } from '../../lib/seo/shared.mjs';
 import homeStyles from '../../styles/components/home.module.css';
 
 export const revalidate = 60;
@@ -18,13 +18,7 @@ export const metadata = pageMetadata(
     title: 'Institutions — CollegePapers',
     description: 'Select your university or college to browse previous year papers.',
     image: {
-      url: buildOgImageUrl({
-        kind: 'hub',
-        eyebrow: 'Institutions Directory',
-        title: 'Browse by University or Institute',
-        subtitle: 'Previous year question papers by college and semester',
-        college: 'CollegePapers',
-      }),
+      url: SOCIAL_SHARE_IMAGE_URL,
       width: 1200,
       height: 630,
       alt: 'Institutions — CollegePapers',

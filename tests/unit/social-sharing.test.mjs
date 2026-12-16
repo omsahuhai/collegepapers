@@ -88,13 +88,7 @@ test('social labels prefer recognizable short college and program names while SE
   assert.equal(meta.twitter.description, meta.openGraph.description);
 
   const imgUrl = new URL(meta.openGraph.images[0].url);
-  assert.equal(imgUrl.pathname, '/api/og');
-  assert.equal(imgUrl.searchParams.get('kind'), 'paper');
-  assert.equal(imgUrl.searchParams.get('subject'), 'Data Structure');
-  assert.equal(imgUrl.searchParams.get('course'), 'BCA');
-  assert.equal(imgUrl.searchParams.get('sem'), 'Semester 2');
-  assert.equal(imgUrl.searchParams.get('exam'), 'Main Examination');
-  assert.equal(imgUrl.searchParams.get('session'), 'Nov-Dec 2024');
+  assert.equal(imgUrl.pathname, '/collegepapers-share.png');
   assert.equal(imgUrl.searchParams.get('v'), SOCIAL_IMAGE_VERSION);
 });
 
@@ -138,7 +132,7 @@ test('centralized paper share helpers build compact URLs and non-repetitive shar
   assert.match(payload.url, /^https:\/\/www\.collegepapers\.site\/p\/[A-Za-z0-9_-]{22}\?i=sagemmc&o=bca$/);
   assert.ok(payload.url.length < 75, `Expected short share URL, got ${payload.url.length}`);
   assert.equal(payload.title, 'Data Structure (Apr-May 2025) · CollegePapers');
-  assert.equal(payload.text, undefined);
+  assert.equal(payload.text, 'Data Structure (Semester Exam · Apr-May 2025)');
 
   const privateUrl = buildPaperShareUrl({ ...paper, _category: 'private' }, { origin: SITE_ORIGIN });
   assert.match(privateUrl, /^https:\/\/www\.collegepapers\.site\/p\/p_[A-Za-z0-9_-]{22}\?i=sagemmc&o=bca$/);
@@ -150,7 +144,7 @@ test('centralized paper share helpers build compact URLs and non-repetitive shar
   );
 
   const ogUrl = buildOgImageUrl({ kind: 'site' });
-  assert.equal(ogUrl, `${SITE_ORIGIN}/api/og?kind=site&v=${SOCIAL_IMAGE_VERSION}`);
+  assert.equal(ogUrl, `${SITE_ORIGIN}/collegepapers-share.png?v=${SOCIAL_IMAGE_VERSION}`);
   const socialCard = buildPaperSocialCard({
     institution: { short_name: 'Model College, Hirapur' },
     offering: { academic_programs: { award_name: 'BCA' } },
@@ -160,4 +154,5 @@ test('centralized paper share helpers build compact URLs and non-repetitive shar
     sessionLabel: 'Apr-May 2025',
   });
   assert.equal(socialCard.title, 'Data Structure — BCA Sem 2');
+  assert.equal(socialCard.image.url, `${SITE_ORIGIN}/collegepapers-share.png?v=${SOCIAL_IMAGE_VERSION}`);
 });
