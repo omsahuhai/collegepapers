@@ -3,7 +3,7 @@
 > **Resumed in Codex on 2026-12-12.** The founder renewed authorization for the remaining approved work. The saved [handover checkpoint](HANDOVER.md) has been re-audited. Production stays on the established V2 release; production migrations/releases still require explicit approval.
 
 
-A running, append-only log of tasks completed across the project.
+A running, append-only log of tasks completed across the project. Earlier deployment states, inventory counts and pending gates are historical; use the latest dated entries and handover for current status.
 
 | Task ID | Phase | One-line description | Approval level | Outcome (pass/fail/partial) | Date |
 | --- | --- | --- | --- | --- | --- |
@@ -226,3 +226,17 @@ The one-time recovery override was cleared after no-active-release/current-live+
 | DEV-ACCESS | Staging password protection for `dev.collegepapers.site` | Replace Basic Auth with branded `/dev-access` password screen, `/api/dev-access/{login,logout}`, HMAC-SHA256 `HttpOnly` `SameSite=Lax` expiring (`12h`) cookie using separate `DEV_ACCESS_SIGNING_SECRET`, brute-force lockout, fail-closed `503`/`401`/`307`, `middleware.js` -> Next.js 16 `proxy.js` migration, `noindex`/`no-store` hardening, and read-only PII/credential audit on `ezbssbftfoxedcgshpjn` | L2 | verified locally (`npm run lint`, `263/263` unit tests, `npm run build`, E2E `next start` staging/fail-closed/expiry/production-isolation checks; headless Chrome DevTools unavailable; Vercel preview env var + `dev.collegepapers.site` Deployment Protection Exception pending deployment) | 2026-12-16 |
 
 Live PRO-9 check covered all 14 unique sitemap URLs, including six published subject archives. Robots, apex redirect, canonicals, sharing metadata, WebSite/BreadcrumbList JSON-LD, mobile HTML, filtered and private cases, admin denial, and Development access protection passed. The sitemap took 3.8 seconds in one observation. This is a small live crawl, without load or field performance evidence. The read-only production paper digest matched the prior observation. Seven published papers had seven private linked objects with no missing links. Main and develop contained identical files, with main one release merge ahead.
+
+## Production stamped-paper replacement — 2026-12-17 IST
+
+The founder approved the inventory, corrected Data Structure PDF, added Cyber Security CIA I PDF, B.Com NEP scheme, student categories and deletion of the six existing papers. The cutover used the production single-paper upload workflow at main `202b27e`. All 21 files became published papers and 21 corresponding private Storage objects; no source file failed or was skipped.
+
+The old B.Com scheme `ca1c33d2-3a21-496b-aada-715c71340911` (`bcom-nep-2024`) was replaced with `3d84a391-299f-4292-acfc-0eecda41a4ce` (`nep-2020`, display name `NEP 2020`). Its existing adoption, six semesters, Marketing Management subject and comparison group were reassigned. The adoption retains its 2024-onward coverage. Ten B.Com subjects and one BCA subject were added. VAC is a course component and `COVAC-02` is a subject code.
+
+Before deletion, the six original PDFs and affected records were backed up under `/Users/omsahu/Created/Code/AI/collegepapers/backups/paper-replacement/20261217T181028Z/`. A local PGlite restore rehearsal checked 20 affected tables, the adoption exclusion constraint, all six original IDs and six file hashes. This is not a complete hosted disaster recovery rehearsal.
+
+Post-cutover checks verified every paper's metadata, eligibility and sanitized checksum, 21 regular downloads, 14 private semester downloads, 14 internal scope/category denials and 163 page renders against the sources. Seventeen subject sitemap URLs and 23 navigation/subject routes were checked. The production inventory held 21 paper rows, 21 objects and no incoming objects. All six old deletion audit entries were present. The private backup contains detailed manifests and `student-verification.json`. Old paper-ID bookmarks and share links can become unavailable.
+
+## Repository and deployment reconciliation — 2026-12-18
+
+GitHub `main` resolved to `202b27e` and `develop` to `ae4cc9d`. Production deployment `dpl_4fNtY1XNtEenp6qBQZaKkUN5LPJF` and development deployment `dpl_54BPot6jSiKSvSnXuGodNaS2nNn5` were verified during the cutover on 2026-12-17. Main includes the admin workflow overhaul, social sharing, development access gate, and Hindi/English student UI and filter improvements. Development additionally includes the bulk uploader at `28b322e`, browser coverage at `7841df6`, and updated integration assertions at `ae4cc9d`. Bulk intake was verified with disposable fixtures; production availability was not inferred. The local main checkout is behind remote and development contains copied production data.

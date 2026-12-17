@@ -1,5 +1,7 @@
 # Storage Architecture & Conventions
 
+> Bulk review and request-ID recovery apply to development at `ae4cc9d`. Production main `202b27e` used single-paper upload for the 2026-12-17 cutover. Verify the live revision before using these features.
+
 > Production V2 Storage is in `inwwoxirmmmhtjpdeflm`. Development must use a separate project and bucket.
 
 The `papers` bucket is private, PDF-only (`mime_type = 'application/pdf'`, `%PDF-` magic-byte verified), and capped at **50 MiB** (`52,428,800` bytes, `MAX_FILE_SIZE_BYTES` in `lib/papers-storage.js#L7`) per object.

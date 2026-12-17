@@ -1,17 +1,26 @@
 # CollegePapers handover
 
-**Verified 2026-12-16.** Use [Progress](PROGRESS.md) for verification evidence and [Future work](FUTURE_WORK.md) for open tasks.
+**Production cutover verified 2026-12-17 IST.** Counts and deployment identities below are point-in-time observations. Use [Progress](PROGRESS.md) for evidence and [Future work](FUTURE_WORK.md) for open tasks.
 
 ## Live and development
 
-| Surface | Verified state |
+| Surface | Last verified state |
 | --- | --- |
-| Production | [www.collegepapers.site](https://www.collegepapers.site/) serves Vercel `dpl_MFp1kyqCH3bVbKsMi7xXFSR2iSoz` at `origin/main` `add4dd4154abd25d5d6a13d2c6174690f12b3fb3` (PR `#16`: PRO-10 programmatic SEO, B1–B5 remediation, pre-PRO-10 UI parity). Apex redirects 308 to www. |
-| Development | `origin/develop` is `f7831bad1bf92943f504a8d0345781a5e7c8e0bf`, served by protected `dev.collegepapers.site` (`dpl_EGnptifjdXHKZ4cZhVfGm5mQuiXW`). |
-| Brand rollout branch | `brand/identity-v1` (branched from `origin/develop` `f7831ba`) contains the complete Brand v1 UI/UX rollout (`BRAND-v1`: brand tokens, ink dark mode, `BrandMark`, favicons/manifest, sticky/mobile-scroll-hide header, Home hero/trust/directory, `/about`, copyright footer, breadcrumb auto-scroll + inner shadows, fly-to-Saved-PYQs animation, and `scripts/check-contrast.mjs`) with zero backend, SQL, auth, storage, or `.env` changes. Ready for `develop` integration and founder-approved `release-production.yml` (`approve_migrations=false`). |
-| Branch relationship | Production main is one release merge ahead of remote develop with the **same file tree**. A docs PR based on released main can carry this ancestry into develop through normal review. Fetch remote refs before branching. The older local develop and historical V2 branch are stale starting points. |
-| Database | Production `inwwoxirmmmhtjpdeflm` holds real content, even if labeled “collegepapers-dev” in Supabase. Independent development `ezbssbftfoxedcgshpjn` holds synthetic fixtures. The legacy ref `osdqszlyyhetdnlargrn` is retained and was last recorded as paused. It was outside this audit's connector scope. |
-| Schema and data | Both active ledgers end at `20261213144713`. Production has 41 entries and development 35 under the repository's historical mapping. Both match the reviewed 873-object fingerprint. PRO-9 ran with SQL approval disabled. The read-only production snapshot found seven published paper rows and seven objects in the private papers bucket with no missing links. The row/checksum digest matches the pre-release observation. Counts are point-in-time evidence. |
+| Production | [www.collegepapers.site](https://www.collegepapers.site/) served Vercel deployment `dpl_4fNtY1XNtEenp6qBQZaKkUN5LPJF` at `origin/main` `202b27e6048b5736687bb768071c1bb9411e6654`. Production has the single-paper upload workflow. |
+| Development | Protected `dev.collegepapers.site` served `dpl_54BPot6jSiKSvSnXuGodNaS2nNn5` at `origin/develop` `ae4cc9d42893cb30bb314382bc5513313d100b0c`. This head adds the bulk uploader. |
+| Repository | GitHub branch heads matched these SHAs on 2026-12-18. The current local `main` checkout was at `b297660`, behind remote main. Check current refs and worktrees before starting implementation. |
+| Database | Production `inwwoxirmmmhtjpdeflm` contains real data despite its Supabase label “collegepapers-dev”. Separate Development `ezbssbftfoxedcgshpjn` contains copied production data and must be treated as protected. The retained legacy ref `osdqszlyyhetdnlargrn` was outside the cutover inspection. |
+| Papers | The approved 2026-12-17 replacement ended with 21 published rows and 21 matching private objects. No incoming objects remained. See the cutover record below. |
+
+## Production paper cutover
+
+The founder approved replacement of the six previous papers with 21 stamped PDFs. The production single-paper workflow created and published all 21. The corrected Data Structure PDF is BCA Semester II, May–June 2026, despite its filename, and its four pages were verified in order. The added Cyber Security CIA I paper is dated 23 September 2026. All 14 semester papers are eligible for regular and private students. The seven internal papers are regular-only and scoped to SAGEMMC.
+
+The B.Com scheme is **NEP 2020**, code `nep-2020`, ID `3d84a391-299f-4292-acfc-0eecda41a4ce`, PRSU authority, effective batch start 2024 with no end. Its SAGEMMC B.Com adoption covers 2024 onward. The previous scheme ID `ca1c33d2-3a21-496b-aada-715c71340911`, code `bcom-nep-2024`, was removed after its adoption, six semesters, Marketing Management subject and comparison group were reassigned. Ten B.Com subjects and BCA Semester III Environmental Studies `AEC-01` were added. VAC describes a course component; `COVAC-02` is the Fundamental of Stock Market subject code.
+
+Verification compared each finalized checksum and metadata with the source inventory, downloaded all 21 as regular and all 14 semester papers as private, checked 14 internal access denials, and compared all 163 rendered pages with the source files. The sitemap contained 17 subject URLs and 23 navigation and subject routes responded successfully. Student UI checks covered regular CIA I and private semester exam results. Six deletion audit entries were present, with zero unreferenced incoming objects. Existing bookmarks and shared links to the six deleted paper IDs may be unavailable.
+
+The private, git-ignored rollback backup is `/Users/omsahu/Created/Code/AI/collegepapers/backups/paper-replacement/20261217T181028Z/`. It contains the six original PDF bytes, affected record snapshots, `restore-manifest.json`, the rehearsed catalogue transaction, `verified-draft-manifest.json`, and `student-verification.json`. An isolated PGlite rehearsal restored six original paper IDs and six files, checked 20 tables and the adoption exclusion constraint. This is an affected-record rehearsal, not a full managed-service disaster recovery test. Confirm backup availability and recheck live state before any restore. Audit logs remain append-only.
 
 PRO-1 repo maintenance and PRO-2 advisor hardening were independently tested, merged and released through [PR #11](https://github.com/omsahuhai/collegepapers/pull/11). PRO-9 was independently tested, merged in [PR #12](https://github.com/omsahuhai/collegepapers/pull/12) and deployed through [PR #13](https://github.com/omsahuhai/collegepapers/pull/13). All 14 live sitemap URLs passed canonical and metadata checks, including six published subject archives. The tests also covered mobile crawler HTML, sharing metadata, private category exclusion, admin denial, and development protection. Google's Domain property is already verified. Keep submission and indexing requests deferred until PRO-10 is deployed and verified. [Search operations](runbooks/search-console.md).
 

@@ -53,7 +53,7 @@ The paper upload retains a selected file during inline setup. Global administrat
 
 Subject-specific links carry the chosen subject ID. Older ambiguous links ask the administrator to choose. Upload status recovery checks the existing scoped paper before attempting finalization or publication. An unconfirmed intent response requires checking the library before starting again. Internal exams remain regular-only. The student-view action appears after the public resolver confirms visibility for the selected category.
 
-The Papers console includes **Bulk Upload** for per-file review and selective draft upload and publication. Its catalogue dialogs apply the same role restrictions as single upload. Bulk upload status can also be retrieved using the original upload request ID and authenticated uploader, then checked under the paper's institution scope.
+On development at `ae4cc9d`, the Papers console includes **Bulk Upload** for per-file review and selective draft upload and publication. Production main `202b27e` has the single-paper workflow. Verify the deployed revision before using bulk upload. Its catalogue dialogs apply the same role restrictions as single upload. Bulk upload status can also be retrieved using the original upload request ID and authenticated uploader, then checked under the paper's institution scope.
 
 
 The admin pages share heading, action, form and feedback styles. Wide management tables scroll within their own region on narrow screens, while the paper library uses stacked rows. Overview links each recent paper directly to its filtered record.
