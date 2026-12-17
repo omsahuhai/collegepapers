@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import Header from '../Header';
 import Footer from '../Footer';
@@ -6,6 +8,8 @@ import BackButton from '../BackButton';
 import BreadcrumbNav from '../BreadcrumbNav';
 import { getBreadcrumbSteps, getBackUrl } from '../../lib/navigation';
 import { safeSubjectSlug } from '../../lib/seo/shared.mjs';
+import { useLanguage } from '../LanguageProvider';
+import { translateSemesterLabel } from '../../lib/i18n/translations';
 
 export default function SubjectSelector({
   university,
@@ -23,6 +27,7 @@ export default function SubjectSelector({
   kickerOverride = null,
   summaryText = null,
 }) {
+  const { language, t } = useLanguage();
   const steps = getBreadcrumbSteps({
     university,
     uniRecord,
@@ -52,15 +57,17 @@ export default function SubjectSelector({
       )
     : [];
 
+  const localizedSemester = translateSemesterLabel(selectedSemester, language);
+
   const panel = (
     <div className="glass-panel">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
         <div>
           <span style={{ fontSize: '0.78rem', color: 'var(--accent-cyan)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            {kickerOverride || `${(collegeRecord?.short_name || collegeRecord?.code || uniRecord?.code || university).toUpperCase()} \u2022 ${courseRecord?.name} \u2022 ${selectedSemester}`}
+            {kickerOverride || `${(collegeRecord?.short_name || collegeRecord?.code || uniRecord?.code || university).toUpperCase()} \u2022 ${courseRecord?.name} \u2022 ${localizedSemester}`}
           </span>
           <HeadingTag style={{ fontSize: '1.45rem', marginTop: '0.2rem', fontWeight: 700 }}>
-            {titleOverride || 'Select Subject'}
+            {titleOverride || t('subject.titleFallback')}
           </HeadingTag>
         </div>
         {topSlot}
@@ -81,8 +88,8 @@ export default function SubjectSelector({
             const subtitle = isObj && sub.subtitle
               ? sub.subtitle
               : isObj
-                ? `${code || 'Subject'}${sub.is_local ? ' · Local Elective' : ''}`
-                : 'Subject Archives';
+                ? `${code || t('subject.fallbackWord')}${sub.is_local ? t('subject.localElective') : ''}`
+                : t('subject.subtitleFallback');
             const safeSlug = isObj
               ? safeSubjectSlug({ subjects: normalizedSubjects }, semSeg, sub)
               : null;
@@ -96,21 +103,19 @@ export default function SubjectSelector({
               : subSlug
                 ? `/institutions/${activeInstCode}/${courseRecord.code}/${semSeg}/${subSlug}`
                 : '#';
-            const stepNum = (idx + 1).toString().padStart(2, '0');
             return (
               <SelectorList
                 key={isObj ? sub.id || title : title}
-                stepNumber={stepNum}
                 title={title}
                 subtitle={subtitle}
-                levelText="View Papers"
+                levelText={null}
                 href={href}
               />
             );
           })
         ) : (
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', padding: '1.5rem 0' }}>
-            No subjects found for this semester.
+            {t('subject.empty')}
           </p>
         )}
       </div>

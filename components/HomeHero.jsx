@@ -1,5 +1,8 @@
+'use client';
+
 import React from 'react';
 import styles from '../styles/components/home.module.css';
+import { useLanguage } from './LanguageProvider';
 
 function PyqStackIllustration() {
   return (
@@ -83,6 +86,8 @@ function PyqStackIllustration() {
 }
 
 export default function HomeHero() {
+  const { t } = useLanguage();
+
   return (
     <section className={styles.heroBand} aria-labelledby="home-hero-heading">
       <div className={styles.heroInner}>
@@ -94,17 +99,17 @@ export default function HomeHero() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 13l9 5 9-5" />
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 18l9 5 9-5" />
               </svg>
-              <span>Previous Year Question Papers · PRSU Raipur</span>
+              <span>{t('hero.eyebrow')}</span>
             </div>
 
             <h1 id="home-hero-heading" className={styles.heroTitle}>
-              <span className={styles.heroTitleLine}>Real exam papers.</span>
-              <span className={styles.heroTitleAccent}>Zero clutter.</span>
+              <span className={styles.heroTitleLine}>{t('hero.titleLine1')}</span>
+              <span className={styles.heroTitleAccent}>{t('hero.titleLine2')}</span>
             </h1>
 
             <p className={styles.heroSubtitle}>
-              Previous year question papers collected by students, for students. Free to access.{' '}
-              <span className={styles.desktopOnlySentence}>No ads inside the PDFs.</span>
+              {t('hero.subtitle')}{' '}
+              <span className={styles.desktopOnlySentence}>{t('hero.subtitleDesktop')}</span>
             </p>
           </div>
 
@@ -124,12 +129,12 @@ export default function HomeHero() {
             </div>
             <div className={styles.trustText}>
               <span className={styles.trustTitle}>
-                <span className={styles.desktopTrustLabel}>Collected from real exams</span>
-                <span className={styles.mobileTrustLabel}>Real Papers</span>
+                <span className={styles.desktopTrustLabel}>{t('hero.trust1TitleDesktop')}</span>
+                <span className={styles.mobileTrustLabel}>{t('hero.trust1TitleMobile')}</span>
               </span>
               <span className={styles.trustDesc}>
-                <span className={styles.desktopTrustLabel}>Actual previous year question papers</span>
-                <span className={styles.mobileTrustLabel}>From actual exams</span>
+                <span className={styles.desktopTrustLabel}>{t('hero.trust1DescDesktop')}</span>
+                <span className={styles.mobileTrustLabel}>{t('hero.trust1DescMobile')}</span>
               </span>
             </div>
           </div>
@@ -143,12 +148,12 @@ export default function HomeHero() {
             </div>
             <div className={styles.trustText}>
               <span className={styles.trustTitle}>
-                <span className={styles.desktopTrustLabel}>0 ads in PDFs</span>
-                <span className={styles.mobileTrustLabel}>0 Ads</span>
+                <span className={styles.desktopTrustLabel}>{t('hero.trust2TitleDesktop')}</span>
+                <span className={styles.mobileTrustLabel}>{t('hero.trust2TitleMobile')}</span>
               </span>
               <span className={styles.trustDesc}>
-                <span className={styles.desktopTrustLabel}>Clean and focused for study</span>
-                <span className={styles.mobileTrustLabel}>Clean PDFs</span>
+                <span className={styles.desktopTrustLabel}>{t('hero.trust2DescDesktop')}</span>
+                <span className={styles.mobileTrustLabel}>{t('hero.trust2DescMobile')}</span>
               </span>
             </div>
           </div>
@@ -161,12 +166,12 @@ export default function HomeHero() {
             </div>
             <div className={styles.trustText}>
               <span className={styles.trustTitle}>
-                <span className={styles.desktopTrustLabel}>Free Open Access</span>
-                <span className={styles.mobileTrustLabel}>Free Access</span>
+                <span className={styles.desktopTrustLabel}>{t('hero.trust3TitleDesktop')}</span>
+                <span className={styles.mobileTrustLabel}>{t('hero.trust3TitleMobile')}</span>
               </span>
               <span className={styles.trustDesc}>
-                <span className={styles.desktopTrustLabel}>Download and prepare anytime</span>
-                <span className={styles.mobileTrustLabel}>Download anytime</span>
+                <span className={styles.desktopTrustLabel}>{t('hero.trust3DescDesktop')}</span>
+                <span className={styles.mobileTrustLabel}>{t('hero.trust3DescMobile')}</span>
               </span>
             </div>
           </div>

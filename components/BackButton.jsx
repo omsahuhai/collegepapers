@@ -1,8 +1,14 @@
+'use client';
+
 import React from 'react';
 import Link from 'next/link';
 import styles from '../styles/components/backbutton.module.css';
+import { useLanguage } from './LanguageProvider';
 
-export default function BackButton({ href, label = 'Back' }) {
+export default function BackButton({ href, label }) {
+  const { t } = useLanguage();
+  const displayLabel = label && label !== 'Back' ? label : t('back.default');
+
   return (
     <div className={styles.backRow}>
       <Link href={href} className={styles.backBtn}>
@@ -21,7 +27,7 @@ export default function BackButton({ href, label = 'Back' }) {
             d="M10 19l-7-7m0 0l7-7m-7 7h18"
           />
         </svg>
-        {label}
+        {displayLabel}
       </Link>
     </div>
   );

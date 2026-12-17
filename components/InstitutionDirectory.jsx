@@ -1,20 +1,25 @@
+'use client';
+
 import React from 'react';
 import SelectionCard from './SelectionCard';
 import homeStyles from '../styles/components/home.module.css';
 import cardStyles from '../styles/components/cards.module.css';
 import { formatInstitutionLocation, institutionDisplayLabel } from '../lib/seo/shared.mjs';
+import { useLanguage } from './LanguageProvider';
 
 export default function InstitutionDirectory({ institutions = [], error = null }) {
+  const { t } = useLanguage();
+
   return (
     <section id="directory" className={homeStyles.directoryBand} aria-labelledby="directory-heading">
       <div className={homeStyles.directoryInner}>
         <div className={homeStyles.directoryHeader}>
           <div>
             <h2 id="directory-heading" className={homeStyles.directoryHeading}>
-              Select Your University / Institute
+              {t('directory.heading')}
             </h2>
             <p className={homeStyles.directorySubheading}>
-              Choose your university or college to explore previous year question papers.
+              {t('directory.subheading')}
             </p>
           </div>
         </div>
@@ -32,15 +37,15 @@ export default function InstitutionDirectory({ institutions = [], error = null }
               fontSize: '0.9rem',
             }}
           >
-            Failed to load institutional registry. Please refresh the page or verify network connectivity.
+            {t('directory.error')}
           </div>
         )}
 
         {!error && institutions.length === 0 ? (
           <div className={homeStyles.emptyBandCard}>
-            <h3 className={homeStyles.emptyBandTitle}>No institutions published yet</h3>
+            <h3 className={homeStyles.emptyBandTitle}>{t('directory.emptyTitle')}</h3>
             <p className={homeStyles.emptyBandText}>
-              No verified institutions have been added to this catalogue yet.
+              {t('directory.emptyText')}
             </p>
           </div>
         ) : !error ? (

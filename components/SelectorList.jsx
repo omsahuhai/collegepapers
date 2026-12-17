@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import styles from '../styles/components/list.module.css';
 
-export default function SelectorList({ title, subtitle, href, stepNumber, levelText }) {
+export default function SelectorList({ title, subtitle, href, levelText }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -27,7 +27,6 @@ export default function SelectorList({ title, subtitle, href, stepNumber, levelT
         </div>
       )}
       <div className={styles.leftContainer}>
-        {stepNumber && <div className={styles.stepBadge}>{stepNumber}</div>}
         <div className={styles.content}>
           <span className={styles.title}>{title}</span>
           {subtitle && <span className={styles.subtitle}>{subtitle}</span>}

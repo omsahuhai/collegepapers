@@ -1,0 +1,65 @@
+.toggleBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  padding: 3px;
+  border-radius: 9999px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-crisp);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: var(--transition-smooth);
+}
+
+.toggleBtn:hover {
+  border-color: var(--border-hover);
+  background: var(--card-selected-bg);
+}
+
+.placeholder {
+  width: 72px;
+  height: 40px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-crisp);
+  background: var(--surface-card);
+  flex-shrink: 0;
+}
+
+.flagSlot {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition-smooth);
+  opacity: 0.45;
+  transform: scale(0.9);
+  filter: saturate(0.75);
+}
+
+.flagSlotActive {
+  background: var(--tint-blue);
+  box-shadow: inset 0 0 0 1.5px var(--border-hover);
+  opacity: 1;
+  transform: scale(1);
+  filter: saturate(1);
+}
+
+.flagCircle {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.14);
+}
+
+.flagSvg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}

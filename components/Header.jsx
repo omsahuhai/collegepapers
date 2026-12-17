@@ -8,14 +8,17 @@ import BrandMark from './BrandMark';
 import SavedPapersDrawer from './SavedPapersDrawer';
 import { useBookmarks } from '../hooks/useBookmarks';
 import ThemeToggle from './ThemeToggle';
+import LanguageToggle from './LanguageToggle';
+import { useLanguage } from './LanguageProvider';
 
 const NAV_ITEMS = [
-  { href: '/', label: 'Home' },
-  { href: '/about', label: 'About' },
+  { href: '/', labelKey: 'nav.home' },
+  { href: '/about', labelKey: 'nav.about' },
 ];
 
 export default function Header() {
   const pathname = usePathname() || '/';
+  const { t } = useLanguage();
   const { savedPapers, removeBookmark, clearAll } = useBookmarks();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [openMenuPath, setOpenMenuPath] = useState(null);
@@ -101,13 +104,13 @@ export default function Header() {
           <Link
             href="/"
             className={`brand-lockup ${styles.brandLockup}`}
-            aria-label="CollegePapers home"
+            aria-label={t('header.brandAria')}
           >
             <BrandMark size={36} />
             <span className={styles.wordmark}>CollegePapers</span>
           </Link>
 
-          <nav className={styles.desktopNav} aria-label="Primary">
+          <nav className={styles.desktopNav} aria-label={t('nav.primaryLabel')}>
             {NAV_ITEMS.map((item) => {
               const active = isNavItemActive(item.href);
               return (
@@ -117,7 +120,7 @@ export default function Header() {
                   className={`${styles.navLink} ${active ? styles.navLinkActive : ''}`}
                   aria-current={active ? 'page' : undefined}
                 >
-                  {item.label}
+                  {t(item.labelKey)}
                 </Link>
               );
             })}
@@ -129,14 +132,15 @@ export default function Header() {
               data-saved-target="true"
               className={`${styles.savedTrigger} ${savedPulse ? styles.savedTargetPulse : ''}`}
               onClick={() => setIsDrawerOpen(true)}
-              aria-label={`Open Saved PYQs (${savedPapers.length} saved)`}
+              aria-label={t('header.openSavedAria', { count: savedPapers.length })}
             >
               <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
               </svg>
-              <span>Saved PYQs</span>
+              <span>{t('header.savedPyqs')}</span>
               <span className={styles.savedBadge}>{savedPapers.length}</span>
             </button>
+            <LanguageToggle />
             <ThemeToggle />
           </div>
 
@@ -144,14 +148,15 @@ export default function Header() {
             <button
               type="button"
               data-saved-target="true"
-              className={`${styles.mobileIconBtn} ${savedPulse ? styles.savedTargetPulse : ''}`}
+              className={`${styles.mobileSavedBtn} ${savedPulse ? styles.savedTargetPulse : ''}`}
               onClick={() => setIsDrawerOpen(true)}
-              aria-label={`Open Saved PYQs (${savedPapers.length} saved)`}
+              aria-label={t('header.openSavedAria', { count: savedPapers.length })}
             >
-              <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
+              <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
               </svg>
-              <span className={styles.mobileBadge}>{savedPapers.length}</span>
+              <span className={styles.mobileSavedLabel}>{t('header.savedShort')}</span>
+              <span className={styles.savedBadge}>{savedPapers.length}</span>
             </button>
 
             <button
@@ -160,7 +165,7 @@ export default function Header() {
               onClick={() => setOpenMenuPath((prev) => (prev === pathname ? null : pathname))}
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-nav-menu"
-              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-label={mobileMenuOpen ? t('header.closeMenuAria') : t('header.openMenuAria')}
             >
               {mobileMenuOpen ? (
                 <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24" aria-hidden="true">
@@ -177,7 +182,7 @@ export default function Header() {
 
         {mobileMenuOpen && (
           <div id="mobile-nav-menu" className={styles.mobileDrawer}>
-            <nav aria-label="Mobile primary">
+            <nav aria-label={t('nav.mobilePrimaryLabel')}>
               {NAV_ITEMS.map((item) => {
                 const active = isNavItemActive(item.href);
                 return (
@@ -188,7 +193,7 @@ export default function Header() {
                     aria-current={active ? 'page' : undefined}
                     onClick={() => setOpenMenuPath(null)}
                   >
-                    <span>{item.label}</span>
+                    <span>{t(item.labelKey)}</span>
                     <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                     </svg>
@@ -197,8 +202,11 @@ export default function Header() {
               })}
             </nav>
             <div className={styles.mobileThemeRow}>
-              <span className={styles.mobileThemeLabel}>Theme appearance</span>
-              <ThemeToggle />
+              <span className={styles.mobileThemeLabel}>{t('header.themeAppearance')}</span>
+              <div className={styles.mobileToggleGroup}>
+                <LanguageToggle />
+                <ThemeToggle />
+              </div>
             </div>
           </div>
         )}

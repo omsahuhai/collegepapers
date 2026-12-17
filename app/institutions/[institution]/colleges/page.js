@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BreadcrumbData, CollectionPageData } from '@/lib/seo/structured-data';
 import {
@@ -10,6 +9,7 @@ import {
 } from '@/lib/seo/shared.mjs';
 import { getUniversityDirectoryEligibility } from '@/lib/seo/discovery.js';
 import CollegeSelector from '../../../../components/funnel/CollegeSelector';
+import DirectoryUnavailableNotice from '../../../../components/DirectoryUnavailableNotice';
 
 export const revalidate = 60;
 export const fetchCache = 'default-cache';
@@ -40,15 +40,7 @@ export default async function UniversityCollegesPage({ params }) {
   }
 
   if (error) {
-    return (
-      <main className="container">
-        <section className="glass-panel" style={{ padding: '2rem' }}>
-          <h1>Directory temporarily unavailable</h1>
-          <p>Please try again later.</p>
-          <Link href="/">Back to institutions</Link>
-        </section>
-      </main>
-    );
+    return <DirectoryUnavailableNotice />;
   }
 
   const location = formatInstitutionLocation(university);

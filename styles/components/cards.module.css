@@ -31,6 +31,12 @@
   box-shadow: var(--shadow-glow);
 }
 
+.card:focus-visible {
+  outline: none;
+  border-color: var(--border-hover);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
 .rowCard {
   display: flex;
   align-items: center;
@@ -53,6 +59,12 @@
   border-color: var(--card-selected-border);
   background: var(--card-selected-bg);
   box-shadow: var(--shadow-glow);
+}
+
+.rowCard:focus-visible {
+  outline: none;
+  border-color: var(--border-hover);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .rowLeft {

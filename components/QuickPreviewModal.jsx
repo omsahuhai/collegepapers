@@ -3,8 +3,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import styles from '../styles/components/modal.module.css';
 import { sharePaperLink } from '../lib/share.js';
+import { useLanguage } from './LanguageProvider';
+import { formatBytesLocalized } from '../lib/i18n/translations';
 
 export default function QuickPreviewModal({ paper, isOpen, onClose }) {
+  const { language, t } = useLanguage();
   const dialogRef = useRef(null);
   const [showToast, setShowToast] = useState(false);
 
@@ -65,10 +68,10 @@ export default function QuickPreviewModal({ paper, isOpen, onClose }) {
       <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
         <div className={styles.modalHeader}>
           <div className={styles.titleBox}>
-            <span className={styles.subjectCode}>{paper.subject_code || 'PYQ DOCUMENT'}</span>
+            <span className={styles.subjectCode}>{paper.subject_code || t('preview.docFallback')}</span>
             <h3 id="modal-title" className={styles.subjectName}>{paper.subject_name}</h3>
           </div>
-          <button className={styles.closeBtn} onClick={handleClose} aria-label="Close preview">
+          <button className={styles.closeBtn} onClick={handleClose} aria-label={t('preview.closeAria')}>
             <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -77,20 +80,22 @@ export default function QuickPreviewModal({ paper, isOpen, onClose }) {
 
         <div className={styles.gridSpecs}>
           <div className={styles.specItem}>
-            <span className={styles.specLabel}>Examination Session</span>
-            <span className={styles.specValue}>{paper.examination_session || 'N/A'}</span>
+            <span className={styles.specLabel}>{t('preview.sessionLabel')}</span>
+            <span className={styles.specValue}>{paper.examination_session || t('preview.na')}</span>
           </div>
           <div className={styles.specItem}>
-            <span className={styles.specLabel}>Exam Type</span>
-            <span className={styles.specValue}>{paper.exam_type || 'Regular'}</span>
+            <span className={styles.specLabel}>{t('preview.examTypeLabel')}</span>
+            <span className={styles.specValue}>{paper.exam_type || t('preview.na')}</span>
           </div>
           <div className={styles.specItem}>
-            <span className={styles.specLabel}>Curriculum Scheme</span>
-            <span className={styles.specValue}>{paper.curriculum_scheme || 'CBCS / NEP'}</span>
+            <span className={styles.specLabel}>{t('preview.schemeLabel')}</span>
+            <span className={styles.specValue}>{paper.curriculum_scheme || t('preview.na')}</span>
           </div>
           <div className={styles.specItem}>
-            <span className={styles.specLabel}>Document Size</span>
-            <span className={styles.specValue}>{formatBytes(paper.file_size_bytes)}</span>
+            <span className={styles.specLabel}>{t('preview.sizeLabel')}</span>
+            <span className={styles.specValue}>
+              {paper.file_size_bytes > 0 ? formatBytesLocalized(paper.file_size_bytes, language) : t('preview.na')}
+            </span>
           </div>
         </div>
 
@@ -99,7 +104,7 @@ export default function QuickPreviewModal({ paper, isOpen, onClose }) {
             <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
             </svg>
-            Share
+            {t('preview.share')}
           </button>
 
           <a
@@ -111,13 +116,13 @@ export default function QuickPreviewModal({ paper, isOpen, onClose }) {
             <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
-            Download PYQ
+            {t('preview.download')}
           </a>
         </div>
 
         {showToast && (
           <div className={styles.toast}>
-            Share link copied to clipboard!
+            {t('paper.shareCopied')}
           </div>
         )}
       </div>

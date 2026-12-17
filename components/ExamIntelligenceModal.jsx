@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useEffect } from 'react';
+import { useLanguage } from './LanguageProvider';
 
 export default function ExamIntelligenceModal({ paper, onClose }) {
+  const { t } = useLanguage();
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && onClose) {
@@ -73,7 +75,7 @@ export default function ExamIntelligenceModal({ paper, onClose }) {
               <svg width="20" height="20" fill="none" stroke="var(--accent-cyan)" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
               </svg>
-              AI Exam Intelligence
+              {t('aiModal.title')}
             </h3>
             {(paper.subject_name || paper.examination_session) && (
               <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
@@ -84,7 +86,7 @@ export default function ExamIntelligenceModal({ paper, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close modal"
+            aria-label={t('aiModal.closeAria')}
             style={{
               background: 'var(--surface-card)',
               border: '1px solid var(--border-crisp)',
@@ -142,9 +144,9 @@ export default function ExamIntelligenceModal({ paper, onClose }) {
               maxWidth: '34ch',
             }}
           >
-            AI is coming soon!!
+            {t('aiModal.comingSoonLine1')}
             <br />
-            Specially built for your college syllabus and papers
+            {t('aiModal.comingSoonLine2')}
           </p>
 
           <button
@@ -162,7 +164,7 @@ export default function ExamIntelligenceModal({ paper, onClose }) {
               cursor: 'pointer',
             }}
           >
-            Got it
+            {t('aiModal.gotIt')}
           </button>
         </div>
       </div>

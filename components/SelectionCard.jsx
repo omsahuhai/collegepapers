@@ -28,7 +28,7 @@ export default function SelectionCard({ name, logoUrl, href, metaText, variant =
           <div className={styles.rowIconWrapper}>
             {logoUrl ? (
               /* eslint-disable-next-line @next/next/no-img-element */
-              <img src={logoUrl} alt={`${name} logo`} className={styles.logo} loading="lazy" />
+              <img src={logoUrl} alt={`${name} logo`} className={styles.logo} />
             ) : (
               <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 21h18M4 10h16M5 21V10m14 11V10M9 21v-7m6 7v-7M12 3l9 5H3l9-5z" />
@@ -75,7 +75,7 @@ export default function SelectionCard({ name, logoUrl, href, metaText, variant =
       <div className={styles.logoWrapper}>
         {logoUrl ? (
           /* eslint-disable-next-line @next/next/no-img-element */
-          <img src={logoUrl} alt={`${name} logo`} className={styles.logo} loading="lazy" />
+          <img src={logoUrl} alt={`${name} logo`} className={styles.logo} />
         ) : (
           <span className={styles.placeholderLogo}>{initials}</span>
         )}
