@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import ThemeToggle from '../../../components/ThemeToggle';
@@ -31,6 +31,14 @@ function NavIcon({ href }) {
           <rect x="3" y="16" width="7" height="5" rx="1.5" />
         </svg>
       );
+    case '/admin/papers':
+      return <svg {...common}><path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6M9 16h6" /></svg>;
+    case '/admin/institutions':
+      return <svg {...common}><path d="M3 9l9-5 9 5M4 10h16M6 11v7m6-7v7m6-7v7M3 20h18" /></svg>;
+    case '/admin/curriculum':
+      return <svg {...common}><path d="M4 5h6a2 2 0 0 1 2 2v13a3 3 0 0 0-3-3H4z M20 5h-6a2 2 0 0 0-2 2m0 13a3 3 0 0 1 3-3h5V5" /></svg>;
+    case '/admin/feature-flags':
+      return <svg {...common}><path d="M5 21V4m0 1c5-4 9 3 14 0v9c-5 3-9-4-14 0" /></svg>;
     case '/admin/edit':
       return (
         <svg {...common}>
@@ -102,25 +110,12 @@ function formatRoleLabel(role) {
 function isNavItemActive(item, pathname) {
   if (item.exact) return pathname === item.href;
   if (pathname === item.href || pathname.startsWith(`${item.href}/`)) return true;
-  if (
-    item.href === '/admin/edit' &&
-    ['/admin/institutions', '/admin/curriculum', '/admin/papers'].some(
-      (p) => pathname === p || pathname.startsWith(`${p}/`)
-    )
-  ) {
-    return true;
-  }
-  if (
-    item.href === '/admin/ai' &&
-    (pathname === '/admin/analytics' || pathname.startsWith('/admin/analytics/'))
-  ) {
-    return true;
-  }
   return false;
 }
 
 const ADMIN_SEGMENT_LABELS = {
-  edit: 'Edit',
+  edit: 'Academic workspace',
+  'feature-flags': 'Feature flags',
   ai: 'AI Management',
   analytics: 'Analytics',
   institutions: 'Institutions',
@@ -136,10 +131,12 @@ const ADMIN_SEGMENT_LABELS = {
 function buildAdminBreadcrumbs(pathname) {
   const clean = String(pathname || '/admin').replace(/\/+$/, '') || '/admin';
   const parts = clean.split('/').filter(Boolean); // ['admin', ...]
-  const crumbs = [{ label: 'Dashboard', href: '/admin' }];
+  const crumbs = [{ label: 'Overview', href: '/admin' }];
   let acc = '/admin';
   for (let i = 1; i < parts.length; i += 1) {
-    const seg = decodeURIComponent(parts[i]);
+    let seg = parts[i];
+    try { seg = decodeURIComponent(seg); } catch { /* Keep the escaped segment. */ }
+    if (parts[1] === 'papers' && i === 2 && parts[3] === 'intelligence') continue;
     acc += `/${parts[i]}`;
     crumbs.push({
       label: ADMIN_SEGMENT_LABELS[seg] || seg,
@@ -162,6 +159,8 @@ export default function AdminShell({
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const menuRef = useRef(null);
+  const sidebarRef = useRef(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const visibleNavItems = ADMIN_NAV_ITEMS.filter(
@@ -185,8 +184,9 @@ export default function AdminShell({
 
   useEffect(() => {
     if (!sidebarOpen) return undefined;
+    sidebarRef.current?.querySelector('a')?.focus();
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape') setSidebarOpen(false);
+      if (event.key === 'Escape') { setSidebarOpen(false); menuRef.current?.focus(); }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -218,11 +218,12 @@ export default function AdminShell({
         className={`${styles.backdrop} ${
           sidebarOpen ? styles.backdropVisible : ''
         }`}
-        onClick={() => setSidebarOpen(false)}
+        onClick={() => { setSidebarOpen(false); menuRef.current?.focus(); }}
         aria-hidden="true"
       />
 
       <aside
+        ref={sidebarRef}
         id="admin-sidebar"
         className={`${styles.sidebar} ${
           sidebarOpen ? styles.sidebarOpen : ''
@@ -255,11 +256,12 @@ export default function AdminShell({
         <nav aria-label="Primary sections">
           <div className={styles.sidebarSectionLabel}>Workspace</div>
           <ul className={styles.navList}>
-            {visibleNavItems.map((item) => {
+            {visibleNavItems.map((item, index) => {
               const isActive = isNavItemActive(item, pathname);
 
               return (
                 <li key={item.href}>
+                  {index > 0 && item.href === '/admin/ai' ? <div className={styles.sidebarSectionLabel}>Management</div> : null}
                   <Link
                     href={item.href}
                     className={`${styles.navLink} ${
@@ -271,11 +273,7 @@ export default function AdminShell({
                       <NavIcon href={item.href} />
                       <span className={styles.navLabel}>{item.label}</span>
                     </span>
-                    {item.isLive ? (
-                      <span className={styles.liveTag}>Live</span>
-                    ) : (
-                      <span className={styles.soonTag}>Soon</span>
-                    )}
+
                   </Link>
                 </li>
               );
@@ -302,6 +300,7 @@ export default function AdminShell({
           <div className={styles.topbarLeft}>
             <button
               type="button"
+              ref={menuRef}
               className={styles.menuBtn}
               onClick={() => setSidebarOpen((open) => !open)}
               aria-label="Toggle admin navigation"
@@ -323,9 +322,9 @@ export default function AdminShell({
             </button>
 
             <div className={styles.topbarTitleGroup}>
-              <span className={styles.topbarKicker}>Admin Console</span>
               <span className={styles.topbarTitle}>{activeNav.label}</span>
             </div>
+            <a href="/admin/papers?upload=1" className={`${styles.uploadShortcut} ${styles.smallBtnPrimary}`}>Upload Paper</a>
           </div>
 
           <div className={styles.topbarRight}>
@@ -347,6 +346,7 @@ export default function AdminShell({
               title={`${user.email} (${formatRoleLabel(primaryRole)}) — Open My Account`}
             >
               <span className={styles.identityEmail}>{user.email}</span>
+              <span className={styles.accountLabel}>Account</span>
               <span className={styles.roleChip}>
                 {formatRoleLabel(primaryRole)}
               </span>
@@ -359,6 +359,7 @@ export default function AdminShell({
               className={styles.logoutBtn}
               onClick={handleLogout}
               disabled={isLoggingOut}
+              aria-label={isLoggingOut ? 'Signing out' : 'Sign Out'}
             >
               <svg
                 width="15"
@@ -375,12 +376,12 @@ export default function AdminShell({
                 <polyline points="16 17 21 12 16 7" />
                 <line x1="21" y1="12" x2="9" y2="12" />
               </svg>
-              <span>{isLoggingOut ? 'Signing Out...' : 'Sign Out'}</span>
+              <span className={styles.signOutLabel}>{isLoggingOut ? 'Signing Out...' : 'Sign Out'}</span>
             </button>
           </div>
         </header>
 
-        <main className={`${styles.workspace} animate-fade-in`}>
+        <main className={styles.workspace}>
           <nav
             aria-label="Admin breadcrumbs"
             style={{
@@ -389,7 +390,6 @@ export default function AdminShell({
               justifyContent: 'space-between',
               flexWrap: 'wrap',
               gap: '0.75rem',
-              marginBottom: '1rem',
               paddingBottom: '0.65rem',
               borderBottom: '1px solid var(--border-subtle, rgba(148, 163, 184, 0.2))',
             }}

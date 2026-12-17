@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import crypto from 'node:crypto';
 import { supabase } from '../../../../lib/supabase.js';
-import { verifyAdminRole, writeAuditLog, PAPERS_STORAGE_BUCKET, MAX_FILE_SIZE_BYTES } from '../../../../lib/papers-storage.js';
+import { verifyAdminRole, writeAuditLog, buildCanonicalStoragePath, PAPERS_STORAGE_BUCKET, MAX_FILE_SIZE_BYTES } from '../../../../lib/papers-storage.js';
 import { requireApiAdminSession } from '../../../../lib/admin/session.js';
 import { mapDatabaseError } from '../../../../lib/admin-auth.js';
 import {
@@ -221,6 +221,53 @@ export async function POST(request) {
     }
     const studentCategories = studentCatCheck.categories;
 
+    // Check the same canonical destination used by finalization before creating a draft.
+    // Finalization repeats this check because another upload may win the race.
+    const authorityId = category.category_code === 'internal_exams'
+      ? conductingInstitution.id
+      : (scheme.authority_institution_id || conductingInstitution.id);
+    let authorityCode = conductingInstitution.code;
+    if (authorityId !== conductingInstitution.id) {
+      const { data: authority, error: authorityError } = await supabase
+        .from('institutions')
+        .select('code')
+        .eq('id', authorityId)
+        .maybeSingle();
+      if (authorityError || !authority) {
+        return NextResponse.json({ error: 'Unable to verify the examination authority.' }, { status: 503 });
+      }
+      authorityCode = authority.code;
+    }
+
+    const canonicalPath = buildCanonicalStoragePath({
+      authorityCode: authorityCode || 'univ',
+      programCode: program.code || 'prog',
+      schemeCode: scheme.code || 'scheme',
+      semesterNumber: semester.semester_number || 1,
+      subjectCode: (schemeSubject || localSubject)?.subject_code || 'paper',
+      categoryCode: category.category_code || 'semester_exam',
+      session: normalizedSession || String(examYear),
+      assessmentCode: assessmentType?.code || null,
+    });
+    const { data: existingPapers, error: existingError } = await supabase
+      .from('papers')
+      .select('id')
+      .eq('storage_bucket', PAPERS_STORAGE_BUCKET)
+      .eq('storage_path', canonicalPath)
+      .limit(1);
+    if (existingError) {
+      return NextResponse.json({ error: 'Unable to check for an existing paper.' }, { status: 503 });
+    }
+    if (existingPapers?.length) {
+      return NextResponse.json(
+        {
+          error: 'A paper already exists for these examination details. Change the details or review Papers.',
+          code: 'PAPER_INTENT_DUPLICATE_NO_WRITE',
+        },
+        { status: 409 }
+      );
+    }
+
     // 4. Generate temporary storage path under incoming/{upload_uuid}.pdf
     const uploadUuid = crypto.randomUUID();
     const temporaryPath = `incoming/${uploadUuid}.pdf`;
@@ -256,6 +303,16 @@ export async function POST(request) {
       ])
       .select()
       .single();
+
+    if (insertError?.code === '23505') {
+      return NextResponse.json(
+        {
+          error: 'A paper already exists for these examination details. Change the details or review the existing paper in Papers.',
+          code: 'PAPER_INTENT_DUPLICATE_NO_WRITE',
+        },
+        { status: 409 }
+      );
+    }
 
     if (insertError || !paper) {
       const mapped = mapDatabaseError(insertError);

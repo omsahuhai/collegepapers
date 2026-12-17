@@ -7,6 +7,7 @@ A running, append-only log of tasks completed across the project.
 
 | Task ID | Phase | One-line description | Approval level | Outcome (pass/fail/partial) | Date |
 | --- | --- | --- | --- | --- | --- |
+| ADMIN-UX-01 | Admin UX | Admin workflows, catalogue setup and upload recovery | L2 | local fixture and screenshot-enabled browser retests passed | 2026-12-17 |
 | 0.1 | Phase 0 | Repository and code audit of architecture/database-v2 branch | L1 | pass | 2026-11-26 |
 | 0.2 | Phase 0 | Production database schema baseline catalog (read-only audit) | L1 | pass | 2026-11-26 |
 | 0.3 | Phase 0 | Vercel Preview verification and UI baseline screenshot capture | L4 | pass | 2026-11-26 |

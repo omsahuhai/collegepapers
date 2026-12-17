@@ -74,16 +74,6 @@ export default function CurriculumWorkspace({ initialData }) {
   return (
     <div style={{ display: 'grid', gap: '1.35rem' }}>
       <div className={styles.heroCard}>
-        <div className={styles.heroTop}>
-          <span className={styles.activePill}>
-            Active ·{' '}
-            {data.role === 'super_admin'
-              ? 'Super Admin'
-              : data.role === 'institution_admin'
-                ? 'Institution Admin'
-                : 'Paper Editor (Read-Only)'}
-          </span>
-        </div>
         <h1 className={styles.heroTitle}>Curriculum &amp; Academic Structure</h1>
         <p className={styles.heroDesc}>{roleSummary}</p>
 

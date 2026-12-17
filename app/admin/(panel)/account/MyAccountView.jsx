@@ -107,7 +107,7 @@ export default function MyAccountView({ profile }) {
 
   return (
     <div style={{ display: 'grid', gap: '1.35rem' }}>
-      {profile.role === 'super_admin' && <section className={styles.heroCard}>
+      {profile.role === 'super_admin' && <section className={styles.panelCard}>
         <h2>Developer Testing Mode</h2>
         <p>Exclude this browser from analytics for two hours, including after signing out.</p>
         <div className={styles.actionRow}>
@@ -119,9 +119,6 @@ export default function MyAccountView({ profile }) {
       <section className={styles.heroCard} aria-labelledby="account-heading">
         <div className={styles.heroTop}>
           <div>
-            <span className={`${styles.comingSoonPill} ${styles.activePill}`}>
-              Active Account
-            </span>
             <h1 id="account-heading" className={styles.heroTitle}>
               My Account &amp; Security
             </h1>

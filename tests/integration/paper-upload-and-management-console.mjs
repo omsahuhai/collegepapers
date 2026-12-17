@@ -36,6 +36,13 @@ function loadEnvFile(filePath) {
 loadEnvFile(path.join(process.cwd(), '.env'));
 loadEnvFile(path.join(process.cwd(), '.env.local'));
 
+if (process.env.COLLEGEPAPERS_ADMIN_BROWSER_SCENARIOS === '1') {
+  assert.equal(process.env.NEXT_PUBLIC_SUPABASE_URL, 'http://127.0.0.1:54321');
+  assert.equal(process.env.NEXT_PUBLIC_V2_SUPABASE_URL, 'http://127.0.0.1:54321');
+  assert.equal(process.env.COLLEGEPAPERS_DEV_SUPABASE_REF, 'fixture');
+  assert.equal(process.env.AI_PROCESSING_ENABLED, 'false');
+}
+
 if (!assertDevEnv(process.env, process.cwd())) {
   process.exit(1);
 }
@@ -443,6 +450,15 @@ async function run() {
     const editorB = await createRoleUser(instBEditorEmail, 'paper_editor', instB.id);
     const adminB = await createRoleUser(instBAdminEmail, 'institution_admin', instB.id);
     console.log('  ✓ Seeded institutions, schemes, subjects, local elective, assessment types, and 5 role accounts.');
+    if (process.env.COLLEGEPAPERS_ADMIN_BROWSER_SCENARIOS === '1') {
+      const { runAdminBrowserScenarios } = await import('./admin-ux-browser-scenarios.mjs');
+      await runAdminBrowserScenarios({
+        BASE_URL, serviceClient, nonce, superUser, adminA, editorA, instA, instB,
+        prog1, sch1, offA, subjDS, semCat, intCat, makeValidPdf,
+        createdInstitutionIds, createdProgramIds, createdSchemeIds, createdPaperIds, createdStoragePaths,
+      });
+    }
+
 
     // ------------------------------------------------------------------
     // 3. Single Upload + Server-Side Validation + Year-in-Session Rule
@@ -920,7 +936,7 @@ async function run() {
       });
       assert.equal(pageRes.status, 200, `${label} must receive 200 on /admin/papers`);
       const html = await pageRes.text();
-      assert.ok(html.includes('Papers Upload'), `${label} /admin/papers missing workspace heading`);
+      assert.ok(html.includes('Papers'), `${label} /admin/papers missing workspace heading`);
       assert.equal(html.includes('Bulk Upload'), false, `${label} /admin/papers must not render removed Bulk Upload UI`);
       if (label !== 'super_admin') {
         assert.equal(html.includes(instB.name), false, `${label} /admin/papers must not leak Inst B`);

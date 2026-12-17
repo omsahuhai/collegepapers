@@ -1,3 +1,5 @@
+> ADMIN-UX-01 feature worktree note: The upload shortcut opens Papers directly. Select a PDF, academic context, exam details, and eligibility, then save a draft or publish. Inline catalogue creation uses the existing role restrictions. On an interrupted upload, use Check and continue before starting a new paper. The following older pilot instructions are historical and AI processing remains paused. This work requires independent verification before release.
+
 # Pilot Onboarding Playbook (1 University + 1 Course, < 50 Papers)
 
 > **Current environment rule:** Real academic content belongs only in production (`inwwoxirmmmhtjpdeflm`). Rehearse with fictional TEST_ data on protected `dev.collegepapers.site` (`ezbssbftfoxedcgshpjn`), never production copies. AI remains paused. Skip historical worker, extraction and provider verification steps for routine onboarding. Use the existing production admin upload flow for real papers. See [Handover](HANDOVER.md) for the current release. Code releases and migrations require founder approval.
@@ -84,16 +86,12 @@ Follow this exact order so every dropdown in the next step is populated. *(Becau
 
 ## 3. Upload Pilot Papers (`Upload Single Paper`)
 
-Start with **3 to 5 canary papers** using **`Dashboard`** → **`Papers Console`** (`/admin/papers`) → **`Upload Single Paper`** (or via **`Edit`** `/admin/edit` → drill into Subject → **`+ Upload Single Paper`**), verify they process cleanly, and then upload the remaining pilot papers through the same single-paper guided wizard:
+Use **Upload Paper** to open the single-paper form. Choose the PDF and academic context, enter the examination type, year and session, and select the intended student eligibility. Internal exams permit regular students only. Save a draft or publish after reviewing the choices.
 
-1. **Step 1 (`1: Institution & Subject`):** Pick Institution → Program → Scheme → Semester → Subject.
-2. **Step 2 (`2: Exam, Session & Eligibility`):**
-   - Pick `semester_exam` (or `internal_exams` + Assessment Type).
-   - **Important:** `Examination Session` **must include the 4-digit year** (e.g. `Nov-Dec 2024`, not just `Nov-Dec`), otherwise the server will reject it.
-   - Select student eligibility (`regular` / `private` — `internal_exams` allows `regular` only).
-3. **Step 3 (`3: PDF Upload & Review`):** Choose your PDF and click **`Upload & Publish Now`** (so AI extraction is automatically queued).
+If an authorized catalogue item is missing, use the adjacent action to add it without leaving the form. Existing admission batch ranges and shared scheme scope must be checked before saving. On an interrupted upload, use **Check and continue** or inspect Papers before starting another upload. Use **Upload Another Paper** to retain the examination context and choose another subject and PDF.
 
-**Timing expectation:** Wait ~5–15 minutes after your canary batch before uploading the rest. Because `ai_paper_worker_tick` runs every 5 minutes and processes **1 job per tick**, 30 papers take roughly **2.5 hours** to finish AI extraction + comparison-group analytics automatically. You can close the browser; it runs in the background.
+AI processing remains paused. Publishing does not currently enqueue extraction jobs.
+
 
 ---
 

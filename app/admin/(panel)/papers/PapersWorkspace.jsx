@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import styles from '../../../../styles/admin/admin.module.css';
 import PapersListManager from './PapersListManager.jsx';
 import SinglePaperUploadWizard from './SinglePaperUploadWizard.jsx';
@@ -11,68 +12,19 @@ const TABS = [
 ];
 
 export default function PapersWorkspace({ initialData }) {
-  const [activeTab, setActiveTab] = useState('manage');
+  const searchParams = useSearchParams();
+  const [activeTab, setActiveTab] = useState(searchParams.get('upload') === '1' ? 'single-upload' : 'manage');
   const [refreshSignal, setRefreshSignal] = useState(0);
+  const [uploadDirty, setUploadDirty] = useState(false);
 
-  const stats = useMemo(() => {
-    const sample = initialData?.initialList?.papers || [];
-    const total = initialData?.initialList?.total || 0;
-    const publishedInPage = sample.filter((p) => p.is_published).length;
-    const processedInPage = sample.filter((p) => Boolean(p.paper_intelligence)).length;
-    return { total, publishedInPage, processedInPage };
-  }, [initialData]);
 
   function handlePaperCreated() {
     setRefreshSignal((s) => s + 1);
   }
 
-  const roleSummary =
-    initialData.role === 'super_admin'
-      ? 'Full global paper upload, publish/unpublish, D1a visibility overrides, and safe draft deletion across all institutions.'
-      : `Full upload, publish/unpublish, eligibility, and visibility management strictly scoped to ${
-          initialData.scopedInstitutions?.[0]?.name || 'your assigned institution'
-        }.`;
-
   return (
-    <div style={{ display: 'grid', gap: '1.35rem' }}>
-      <div className={styles.heroCard}>
-        <div className={styles.heroTop}>
-          <span className={`${styles.comingSoonPill} ${styles.activePill}`}>
-            Active ·{' '}
-            {initialData.role === 'super_admin'
-              ? 'Super Admin'
-              : initialData.role === 'institution_admin'
-                ? 'Institution Admin'
-                : 'Paper Editor'}
-          </span>
-          <span className={styles.scopePill}>
-            {initialData.role === 'super_admin'
-              ? 'All Institutions'
-              : initialData.scopedInstitutions?.[0]?.code || 'Institution Scoped'}
-          </span>
-        </div>
-        <h1 className={styles.heroTitle}>Papers Upload &amp; Management Console</h1>
-        <p className={styles.heroDesc}>{roleSummary}</p>
-
-        <div className={styles.statsRow}>
-          <div className={styles.statCard}>
-            <div className={styles.statValue}>{stats.total}</div>
-            <div className={styles.statCaption}>Scoped Papers</div>
-          </div>
-          <div className={styles.statCard}>
-            <div className={styles.statValue}>{initialData.programs.length}</div>
-            <div className={styles.statCaption}>Programs</div>
-          </div>
-          <div className={styles.statCard}>
-            <div className={styles.statValue}>{initialData.schemes.length}</div>
-            <div className={styles.statCaption}>Schemes</div>
-          </div>
-          <div className={styles.statCard}>
-            <div className={styles.statValue}>{initialData.assessmentTypes.length}</div>
-            <div className={styles.statCaption}>Assessment Types</div>
-          </div>
-        </div>
-      </div>
+    <div className={styles.workspaceStack}>
+      <h1>Papers</h1>
 
       <div className={styles.tabBar} role="tablist" aria-label="Papers console sections">
         {TABS.map((tab) => (
@@ -82,7 +34,10 @@ export default function PapersWorkspace({ initialData }) {
             role="tab"
             aria-selected={activeTab === tab.id}
             className={`${styles.tabBtn} ${activeTab === tab.id ? styles.tabBtnActive : ''}`}
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => {
+              if (activeTab === 'single-upload' && tab.id !== activeTab && uploadDirty && !window.confirm('Leave this upload? Your selected PDF and form details will be lost.')) return;
+              setActiveTab(tab.id);
+            }}
           >
             {tab.label}
           </button>
@@ -103,6 +58,7 @@ export default function PapersWorkspace({ initialData }) {
           examinationCategories={initialData.examinationCategories}
           initialList={initialData.initialList}
           refreshSignal={refreshSignal}
+          onUploadPaper={() => setActiveTab('single-upload')}
         />
       ) : null}
 
@@ -121,6 +77,7 @@ export default function PapersWorkspace({ initialData }) {
           assessmentTypes={initialData.assessmentTypes}
           examinationCategories={initialData.examinationCategories}
           onPaperCreated={handlePaperCreated}
+          onDirtyChange={setUploadDirty}
           onSwitchToManage={() => {
             setRefreshSignal((s) => s + 1);
             setActiveTab('manage');

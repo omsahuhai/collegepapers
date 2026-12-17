@@ -247,9 +247,6 @@ export default function RolesManager({
       <section className={styles.heroCard} aria-labelledby="roles-heading">
         <div className={styles.heroTop}>
           <div>
-            <span className={`${styles.comingSoonPill} ${styles.activePill}`}>
-              Super Admin Only · Task 8.2
-            </span>
             <h1 id="roles-heading" className={styles.heroTitle}>
               Admins &amp; Roles Management
             </h1>
