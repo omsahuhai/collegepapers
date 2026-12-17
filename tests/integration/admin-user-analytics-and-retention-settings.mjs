@@ -98,9 +98,9 @@ async function run() {
     const baseUrl = started.baseUrl;
 
     // ------------------------------------------------------------------
-    // 1. app_settings lockdown + retention_days seed + bulk file removal check
+    // 1. app_settings lockdown + retention_days seed
     // ------------------------------------------------------------------
-    console.log('\n[1/5] Verifying app_settings lockdown, seed value, and BulkPaperUploadWizard removal...');
+    console.log('\n[1/5] Verifying app_settings lockdown and seed value...');
     const { error: anonAppSettingsErr } = await anonClient
       .from('app_settings')
       .select('*')
@@ -116,12 +116,7 @@ async function run() {
     assert.equal(seedRow?.value, '21', 'app_settings retention_days seed row must be 21');
     originalRetentionSetting = seedRow?.value ?? '21';
 
-    assert.equal(
-      fs.existsSync(path.join(process.cwd(), 'app/admin/(panel)/papers/BulkPaperUploadWizard.jsx')),
-      false,
-      'BulkPaperUploadWizard.jsx must be deleted'
-    );
-    console.log('  ✓ app_settings locked down, seeded to 21, and BulkPaperUploadWizard.jsx absent.');
+    console.log('  ✓ app_settings locked down and seeded to 21.');
 
     // ------------------------------------------------------------------
     // 2. Seed TEST_ institutions + admin users + verify empty state first
@@ -333,13 +328,9 @@ async function run() {
     }
     console.log('  ✓ Role-scoping proof:', JSON.stringify(scopingProof));
 
-    // Confirm /admin/papers and /admin/edit have no Bulk Upload UI
-    for (const route of ['/admin/papers', '/admin/edit']) {
-      const res = await fetch(`${baseUrl}${route}`, { headers: { Cookie: superCookie } });
-      assert.equal(res.status, 200);
-      const html = await res.text();
-      assert.equal(html.includes('Bulk Upload'), false, `${route} must not contain Bulk Upload`);
-    }
+    const editPage = await fetch(`${baseUrl}/admin/edit`, { headers: { Cookie: superCookie } });
+    assert.equal(editPage.status, 200);
+    assert.equal((await editPage.text()).includes('Bulk Upload'), false, '/admin/edit keeps the guided single upload');
 
     // ------------------------------------------------------------------
     // 4. Retention function reads retention_days from app_settings (+ fallback)

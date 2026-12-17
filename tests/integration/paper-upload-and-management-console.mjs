@@ -937,7 +937,7 @@ async function run() {
       assert.equal(pageRes.status, 200, `${label} must receive 200 on /admin/papers`);
       const html = await pageRes.text();
       assert.ok(html.includes('Papers'), `${label} /admin/papers missing workspace heading`);
-      assert.equal(html.includes('Bulk Upload'), false, `${label} /admin/papers must not render removed Bulk Upload UI`);
+      assert.ok(html.includes('Bulk Upload'), `${label} /admin/papers must render the Bulk Upload tab`);
       if (label !== 'super_admin') {
         assert.equal(html.includes(instB.name), false, `${label} /admin/papers must not leak Inst B`);
       }
