@@ -1,6 +1,29 @@
 /* ============================================================================
- * Admin Console & Auth UI — Consistent with CollegePapers Brand tokens
+ * Admin Console and authentication
  * ============================================================================ */
+
+.shell,
+.authViewport {
+  --admin-panel-radius: 14px;
+  --admin-control-radius: 9px;
+  --admin-control-border: color-mix(in srgb, var(--text-muted) 72%, var(--surface-card));
+  --admin-control-transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+:is(.shell, .authViewport, .catalogueDialog) :is(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--text-accent);
+  outline-offset: 2px;
+}
+
+:is(.shell, .authViewport) ::selection {
+  background: var(--text-accent);
+  color: var(--surface-card);
+}
+
+:is(.shell, .authViewport) input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
 
 .authViewport {
   min-block-size: 100vh;
@@ -26,8 +49,7 @@
   max-width: 440px;
   background: var(--surface-card);
   border: 2px solid var(--border-crisp);
-  border-radius: 24px;
-  box-shadow: var(--shadow-vault);
+  border-radius: var(--admin-panel-radius);
   padding: 2.25rem 2rem;
   display: flex;
   flex-direction: column;
@@ -430,9 +452,7 @@
 
 .topbar {
   height: 68px;
-  background: var(--surface-backdrop);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: var(--surface-card);
   border-bottom: 1.5px solid var(--border-crisp);
   padding: 0 1.75rem;
   display: flex;
@@ -470,14 +490,6 @@
   min-width: 0;
 }
 
-.topbarKicker {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
-}
-
 .topbarTitle {
   font-size: 1.08rem;
   font-weight: 800;
@@ -502,7 +514,8 @@
   border-radius: 9999px;
   background: var(--surface-card);
   border: 1.5px solid var(--border-crisp);
-  max-width: 340px;
+  max-width: clamp(8rem, 19vw, 18rem);
+  min-width: 0;
 }
 
 .identityEmail {
@@ -562,15 +575,35 @@
   padding: 2rem 1.75rem 3rem;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.15rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.workspace :is(h1, h2, h3) {
+  line-height: 1.2;
+}
+
+.workspace h1 {
+  font-size: 1.75rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+
+.workspaceStack {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.workspace :where(.workspaceStack, .panelCard, .heroCard, .formGrid, .statsRow, .tableWrap, .wizardCard, .filterGroup, .filterToolbar) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 
 .heroCard {
-  background: var(--surface-card);
-  border: 1.5px solid var(--border-crisp);
-  border-radius: 22px;
-  box-shadow: var(--shadow-vault);
-  padding: 1.75rem 2rem;
+  padding-block: 0.25rem 1rem;
+  border-bottom: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -621,7 +654,7 @@
 
 .scopeList {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: 0.85rem;
   margin-top: 0.35rem;
 }
@@ -651,7 +684,7 @@
 
 .moduleGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   gap: 1.15rem;
 }
 
@@ -716,11 +749,13 @@
     left: 0;
     top: 0;
     transform: translateX(-100%);
+    visibility: hidden;
     transition: transform 0.22s ease;
     box-shadow: var(--shadow-vault);
   }
 
   .sidebarOpen {
+    visibility: visible;
     transform: translateX(0);
   }
 
@@ -784,7 +819,7 @@
 
 .statsRow {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
   gap: 0.9rem;
 }
 
@@ -793,7 +828,6 @@
   border: 1.5px solid var(--border-crisp);
   border-radius: 16px;
   padding: 1rem 1.15rem;
-  box-shadow: var(--shadow-vault);
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -818,9 +852,8 @@
 .panelCard {
   background: var(--surface-card);
   border: 1.5px solid var(--border-crisp);
-  border-radius: 20px;
-  box-shadow: var(--shadow-vault);
-  padding: 1.5rem 1.75rem;
+  border-radius: var(--admin-panel-radius);
+  padding: 1.25rem;
   display: flex;
   flex-direction: column;
   gap: 1.15rem;
@@ -848,7 +881,7 @@
 
 .formGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: 1rem;
   align-items: end;
 }
@@ -964,6 +997,7 @@
 
 .tableWrap {
   width: 100%;
+  max-inline-size: 100%;
   overflow-x: auto;
 }
 
@@ -1071,10 +1105,14 @@
   align-items: center;
   gap: 0.45rem;
   flex-wrap: wrap;
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 
-.smallBtn {
-  height: 32px;
+.smallBtn,
+.smallBtnPrimary,
+.smallBtnDanger {
+  min-height: 36px;
   padding: 0 0.7rem;
   border-radius: 9px;
   border: 1px solid var(--border-crisp);
@@ -1087,8 +1125,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  transition: var(--transition-smooth);
-  white-space: nowrap;
+  justify-content: center;
+  text-decoration: none;
+  transition: var(--admin-control-transition);
 }
 
 .smallBtn:hover:not(:disabled) {
@@ -1096,7 +1135,9 @@
   background: var(--surface-card-hover);
 }
 
-.smallBtn:disabled {
+.smallBtn:disabled,
+.smallBtnPrimary:disabled,
+.smallBtnDanger:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -1263,11 +1304,10 @@
 }
 
 .wizardCard {
-  background: var(--surface-elevated);
-  border: 1px solid color-mix(in srgb, var(--accent-primary) 35%, transparent);
-  border-radius: 16px;
-  padding: 1.35rem;
-  box-shadow: var(--shadow-glow);
+  background: var(--surface-card);
+  border: 1px solid var(--border-crisp);
+  border-radius: var(--admin-panel-radius);
+  padding: 1.25rem;
   display: grid;
   gap: 1.15rem;
 }
@@ -1318,12 +1358,12 @@
 
 .wizardStepActive .wizardStepNumber {
   background: var(--accent-cyan);
-  color: #ffffff;
+  color: var(--surface-card);
 }
 
 .wizardStepDone .wizardStepNumber {
   background: var(--accent-emerald);
-  color: #ffffff;
+  color: var(--surface-card);
 }
 
 .wizardFooter {
@@ -1435,7 +1475,7 @@
 
 .profileGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: 0.9rem;
 }
 
@@ -1916,3 +1956,285 @@
 
 
 
+
+@media (max-width: 720px) {
+  .topbar {
+    height: auto;
+    min-width: 0;
+    padding: 0.65rem 1rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.6rem;
+  }
+
+  .topbarLeft,
+  .topbarRight {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .menuBtn {
+    flex-shrink: 0;
+  }
+
+  .topbarRight {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .identityPill {
+    min-width: 0;
+    max-width: min(210px, 100%);
+  }
+
+  .workspace {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .papersTable,
+  .papersTable tbody,
+  .papersTable tr,
+  .papersTable td {
+    display: block;
+    width: 100%;
+  }
+
+  .papersTable thead {
+    display: none;
+  }
+
+  .papersTable tr {
+    border: 1px solid var(--border-crisp);
+    border-radius: 0.75rem;
+    margin-bottom: 0.75rem;
+    padding: 0.5rem;
+  }
+
+  .papersTable td {
+    padding: 0.4rem;
+    border-bottom: 0;
+  }
+
+  .papersTable details {
+    width: 100%;
+  }
+
+  .papersTable summary {
+    cursor: pointer;
+    padding: 0.5rem;
+  }
+}
+
+
+.catalogueDialog {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  padding: 1.25rem;
+  border: 1px solid var(--border-crisp);
+  border-radius: var(--admin-panel-radius, 14px);
+  background: var(--surface-card);
+  color: var(--text-primary);
+}
+
+.catalogueDialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.catalogueDialog label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+
+/* Shared admin page details and control states. */
+.pageHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+}
+
+.pageHeading p {
+  margin-block-start: 0.35rem;
+  color: var(--text-secondary);
+}
+
+.overviewList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.overviewList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding-block: 0.75rem;
+  border-block-start: 1px solid var(--border-subtle);
+}
+
+.overviewList li > div {
+  display: grid;
+  gap: 0.2rem;
+  min-inline-size: 0;
+}
+
+.overviewList a {
+  color: var(--text-accent);
+  font-weight: 700;
+}
+
+.overviewList a:hover {
+  text-decoration: underline;
+}
+
+.accountLabel {
+  display: none;
+}
+
+.uploadShortcut {
+  flex-shrink: 0;
+}
+
+.workspace :is(.input, .selectInput, .compactInput, .compactSelect, .searchInput),
+.authViewport .input {
+  border-color: var(--admin-control-border);
+  border-radius: var(--admin-control-radius);
+  max-inline-size: 100%;
+}
+
+.workspace :is(.formGrid, .statsRow) > *,
+.catalogueDialog .formGrid > * {
+  min-inline-size: 0;
+}
+
+.catalogueDialog :is(h2, p, .actionRow) {
+  grid-column: 1 / -1;
+}
+
+.catalogueDialog h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.catalogueDialog p {
+  color: var(--text-secondary);
+}
+
+.catalogueDialog .actionRow {
+  justify-content: flex-end;
+  border-block-start: 1px solid var(--border-subtle);
+  padding-block-start: 0.85rem;
+}
+
+.tabBtn[aria-current="page"] {
+  background: color-mix(in srgb, var(--accent-primary) 14%, var(--surface-card));
+  color: var(--text-accent);
+  border-color: var(--border-highlight);
+  text-decoration: none;
+}
+
+@media (max-width: 720px) {
+  .topbar {
+    position: relative;
+  }
+
+  .uploadShortcut {
+    margin-inline-start: auto;
+  }
+
+  .signOutLabel {
+    display: none;
+  }
+
+  .logoutBtn {
+    width: 36px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .identityEmail {
+    display: none;
+  }
+
+  .accountLabel {
+    display: inline;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .identityPill {
+    min-height: 36px;
+    border-radius: var(--admin-control-radius);
+  }
+
+  .workspace h1 {
+    font-size: 1.5rem;
+  }
+
+  .panelCard,
+  .wizardCard {
+    padding: 1rem;
+  }
+
+  .filterGroup {
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .workspace,
+  .workspace :is(button, a, input, select),
+  .authViewport :is(button, a, input) {
+    animation: none;
+    transition: none;
+  }
+}
+
+.visuallyHidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.emptyState > .smallBtnPrimary {
+  margin-block-start: 0.75rem;
+}
+
+.catalogueDialog p.alertError {
+  color: var(--accent-orange);
+}
+
+.workspace input[type="file"] {
+  height: auto;
+  min-height: 46px;
+  overflow: hidden;
+  font-size: 0.86rem;
+}
+
+.workspace input::file-selector-button {
+  margin-inline-end: 0.65rem;
+  padding: 0.38rem 0.65rem;
+  border: 1px solid var(--admin-control-border);
+  border-radius: var(--admin-control-radius);
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.catalogueDialog label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  grid-column: 1 / -1;
+  gap: 0.5rem;
+}

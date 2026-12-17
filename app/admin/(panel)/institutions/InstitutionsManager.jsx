@@ -530,9 +530,6 @@ export default function InstitutionsManager({
     return (
       <div style={{ display: 'grid', gap: '1.25rem' }}>
         <div className={styles.heroCard}>
-          <div className={styles.heroTop}>
-            <span className={styles.activePill}>Active · Institution Scope</span>
-          </div>
           <h1 className={styles.heroTitle}>Institutions &amp; Affiliations</h1>
           <p className={styles.heroDesc}>
             Inspect your assigned institution profile, live paper counts, and university
@@ -552,9 +549,6 @@ export default function InstitutionsManager({
   return (
     <div style={{ display: 'grid', gap: '1.35rem' }}>
       <div className={styles.heroCard}>
-        <div className={styles.heroTop}>
-          <span className={styles.activePill}>Active · Super Admin</span>
-        </div>
         <h1 className={styles.heroTitle}>Institutions &amp; Colleges</h1>
         <p className={styles.heroDesc}>
           Guided creation and editing for universities, affiliated colleges, autonomous colleges,

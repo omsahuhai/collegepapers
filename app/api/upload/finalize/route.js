@@ -48,17 +48,6 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Draft paper record not found.' }, { status: 404 });
     }
 
-    if (paper.is_published) {
-      return NextResponse.json({ error: 'Cannot finalize an already published paper.' }, { status: 400 });
-    }
-
-    if (!paper.storage_path || !paper.storage_path.startsWith('incoming/')) {
-      return NextResponse.json(
-        { error: `Paper cannot be finalized: current storage_path is not in incoming/ (${paper.storage_path})` },
-        { status: 400 }
-      );
-    }
-
     // 2. Authorize admin
     const authCheck = await verifyAdminRole({
       userId,
@@ -66,8 +55,19 @@ export async function POST(request) {
     });
     if (!authCheck.authorized) {
       return NextResponse.json(
-        { error: `Forbidden: ${authCheck.reason || 'Insufficient administrative privileges.'}` },
+        { error: 'Forbidden: Insufficient administrative privileges.' },
         { status: 403 }
+      );
+    }
+
+    if (paper.is_published) {
+      return NextResponse.json({ error: 'Cannot finalize an already published paper.' }, { status: 400 });
+    }
+
+    if (!paper.storage_path || !paper.storage_path.startsWith('incoming/')) {
+      return NextResponse.json(
+        { error: 'This paper is no longer awaiting finalization.' },
+        { status: 400 }
       );
     }
 
@@ -124,7 +124,7 @@ export async function POST(request) {
     // Clean output is deterministic, so repeat uploads are deduplicated too.
     const { data: duplicatePaper, error: dupCheckErr } = await supabase
       .from('papers')
-      .select('id, storage_path')
+      .select('id')
       .in('checksum_sha256', [originalChecksum, checksumSha256])
       .neq('id', paper.id)
       .limit(1);
@@ -135,8 +135,7 @@ export async function POST(request) {
     if (duplicatePaper && duplicatePaper.length > 0) {
       return NextResponse.json(
         {
-          error: `Duplicate paper rejected: identical content already exists in paper ${duplicatePaper[0].id} at '${duplicatePaper[0].storage_path}'.`,
-          duplicate_of: duplicatePaper[0].id,
+          error: 'A paper with identical content already exists.',
         },
         { status: 409 }
       );
@@ -235,7 +234,7 @@ export async function POST(request) {
     }
     if (existingPathPaper && existingPathPaper.length > 0) {
       return NextResponse.json(
-        { error: `A paper is already stored at canonical path '${canonicalPath}' (ID: ${existingPathPaper[0].id}).` },
+        { error: 'A paper already exists for this examination and subject.' },
         { status: 409 }
       );
     }

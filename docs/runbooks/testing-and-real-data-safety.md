@@ -1,3 +1,5 @@
+> ADMIN-UX-01 safety boundary: the hosted development project now contains copied production data. Treat it as protected and run mutation tests only against verified disposable local fixtures. Older synthetic-only descriptions below are historical.
+
 # Testing & Real-Data Staging Safety Runbook
 
 > **Current safety boundary:** `inwwoxirmmmhtjpdeflm` is live production. Both it and legacy `osdqszlyyhetdnlargrn` are forbidden to mutating tests. Set `COLLEGEPAPERS_DEV_SUPABASE_REF` to the distinct verified development project before hosted tests. The disposable CI fixture accepts only loopback in its temporary checkout.

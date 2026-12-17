@@ -9,6 +9,7 @@ import SemesterSelector from '@/components/funnel/SemesterSelector';
 import SubjectSelector from '@/components/funnel/SubjectSelector';
 import PapersListManager from '../papers/PapersListManager.jsx';
 import SinglePaperUploadWizard from '../papers/SinglePaperUploadWizard.jsx';
+import InlineCatalogueDialog from '../papers/InlineCatalogueDialog.jsx';
 import styles from '@/styles/admin/admin.module.css';
 
 export default function AdminEditWorkspace({
@@ -20,6 +21,7 @@ export default function AdminEditWorkspace({
   currentInstitution = null,
   parentUniversity = null,
   currentOffering = null,
+  currentSchemeId = null,
   currentSemesterNum = null,
   currentSubject = null,
   paperBootstrap = null,
@@ -50,8 +52,7 @@ export default function AdminEditWorkspace({
 
   // Offering-level additional batch adoption & local subject
   const [showLocalSubjForm, setShowLocalSubjForm] = useState(false);
-  const [localSubjCode, setLocalSubjCode] = useState('');
-  const [localSubjName, setLocalSubjName] = useState('');
+  const [inlineSemesterId, setInlineSemesterId] = useState('');
 
   // Subject-level single paper upload panel
   const [showSingleUpload, setShowSingleUpload] = useState(false);
@@ -169,39 +170,6 @@ export default function AdminEditWorkspace({
     setNewSchemeName('');
   }
 
-  async function handleCreateLocalSubject(e) {
-    e.preventDefault();
-    if (!currentOffering || !currentSemesterNum) return;
-    const offAdoptions = adoptions.filter(
-      (a) => a.institution_course_offering_id === currentOffering.id
-    );
-    const adoptedSchemeIds = offAdoptions.map((a) => a.academic_scheme_id);
-    const semRow = semesters.find(
-      (s) =>
-        adoptedSchemeIds.includes(s.academic_scheme_id) &&
-        Number(s.semester_number) === Number(currentSemesterNum)
-    );
-    if (!semRow) {
-      setBanner({ type: 'error', text: 'No matching semester record found in adopted schemes.' });
-      return;
-    }
-    const created = await postJson(
-      '/api/admin/local-subjects',
-      {
-        institution_course_offering_id: currentOffering.id,
-        semester_id: semRow.id,
-        subject_code: localSubjCode.trim().toUpperCase(),
-        subject_name: localSubjName.trim(),
-      },
-      'Local elective subject added.'
-    );
-    if (created) {
-      setLocalSubjCode('');
-      setLocalSubjName('');
-      setShowLocalSubjForm(false);
-    }
-  }
-
   const bannerBox = banner ? (
     <div
       className={banner.type === 'error' ? styles.alertError : styles.alertSuccess}
@@ -224,11 +192,12 @@ export default function AdminEditWorkspace({
     return (
       <div style={{ display: 'grid', gap: '1.25rem' }}>
         {bannerBox}
+        <h1>Academic workspace</h1>
         <CollegeSelector
           showShell={false}
-          kickerOverride="Admin Guided Editor · Step 1"
-          titleOverride="Select Institution to Browse or Edit"
-          descriptionOverride="Mirror of the student directory. Pick an institution to inspect or edit its offerings, authored schemes, semesters, subjects, and papers."
+          kickerOverride="Institutions"
+          titleOverride="Choose an institution"
+          descriptionOverride="Browse courses, schemes, subjects, and papers by institution."
           colleges={cards}
           hrefBuilder={(inst) => `/admin/edit/${inst.code}`}
           topSlot={
@@ -282,6 +251,7 @@ export default function AdminEditWorkspace({
     return (
       <div style={{ display: 'grid', gap: '1.25rem' }}>
         {bannerBox}
+        <h1>Courses</h1>
         <CourseSelector
           showShell={false}
           university={(parentUniversity || currentInstitution).code}
@@ -488,7 +458,7 @@ export default function AdminEditWorkspace({
     const offAdoptions = adoptions.filter(
       (a) => a.institution_course_offering_id === currentOffering.id
     );
-    const offSchemeIds = new Set(offAdoptions.map((a) => a.academic_scheme_id));
+    const offSchemeIds = new Set(offAdoptions.filter((item) => !currentSchemeId || item.academic_scheme_id === currentSchemeId).map((a) => a.academic_scheme_id));
     const semMap = new Map();
     for (const sem of semesters) {
       if (!offSchemeIds.has(sem.academic_scheme_id)) continue;
@@ -503,6 +473,8 @@ export default function AdminEditWorkspace({
           name: sem.name || `Semester ${num}`,
           subjectCount: count,
         });
+      } else {
+        semMap.get(num).subjectCount += count;
       }
     }
     const semList = [...semMap.values()].sort((a, b) => a.semester_number - b.semester_number);
@@ -511,6 +483,18 @@ export default function AdminEditWorkspace({
     return (
       <div style={{ display: 'grid', gap: '1.25rem' }}>
         {bannerBox}
+        <h1>Semesters</h1>
+        <section className={styles.panelCard}>
+          <h2>Academic schemes</h2>
+          <div className={styles.actionRow}>
+            {Array.from(new Set(offAdoptions.map((item) => item.academic_scheme_id))).map((schemeId) => {
+              const scheme = schemes.find((item) => item.id === schemeId);
+              return <Link key={schemeId} href={`?scheme=${encodeURIComponent(schemeId)}`} className={styles.smallBtn} aria-current={currentSchemeId === schemeId ? 'page' : undefined}>{scheme?.name || 'Scheme'}</Link>;
+            })}
+            {currentSchemeId ? <Link href={`/admin/edit/${currentInstitution.code}/${currentOffering.code}`} className={styles.smallBtn}>All schemes</Link> : null}
+          </div>
+          {!offAdoptions.length ? <p>No schemes adopted. <Link href="/admin/curriculum">Manage curriculum</Link></p> : null}
+        </section>
         <SemesterSelector
           showShell={false}
           university={(parentUniversity || currentInstitution).code}
@@ -523,7 +507,7 @@ export default function AdminEditWorkspace({
           }}
           semesters={semList}
           hrefBuilder={(sem) =>
-            `/admin/edit/${currentInstitution.code}/${currentOffering.code}/${sem.semester_number}`
+            `/admin/edit/${currentInstitution.code}/${currentOffering.code}/${sem.semester_number}${currentSchemeId ? `?scheme=${encodeURIComponent(currentSchemeId)}` : ''}`
           }
           topSlot={
             <div className={styles.actionRow}>
@@ -562,7 +546,7 @@ export default function AdminEditWorkspace({
     const offAdoptions = adoptions.filter(
       (a) => a.institution_course_offering_id === currentOffering.id
     );
-    const offSchemeIds = new Set(offAdoptions.map((a) => a.academic_scheme_id));
+    const offSchemeIds = new Set(offAdoptions.filter((item) => !currentSchemeId || item.academic_scheme_id === currentSchemeId).map((a) => a.academic_scheme_id));
     const semIds = new Set(
       semesters
         .filter(
@@ -591,6 +575,7 @@ export default function AdminEditWorkspace({
     return (
       <div style={{ display: 'grid', gap: '1.25rem' }}>
         {bannerBox}
+        <h1>Subjects</h1>
         <SubjectSelector
           showShell={false}
           university={(parentUniversity || currentInstitution).code}
@@ -605,7 +590,7 @@ export default function AdminEditWorkspace({
           semesterNumber={Number(currentSemesterNum)}
           subjects={subjects}
           hrefBuilder={(sub) =>
-            `/admin/edit/${currentInstitution.code}/${currentOffering.code}/${currentSemesterNum}/${encodeURIComponent(sub.subject_code)}`
+            `/admin/edit/${currentInstitution.code}/${currentOffering.code}/${currentSemesterNum}/${encodeURIComponent(sub.subject_code)}?scheme=${encodeURIComponent(semesters.find((item) => item.id === sub.semester_id)?.academic_scheme_id || '')}&subject=${encodeURIComponent(sub.id)}`
           }
           topSlot={
             <div className={styles.actionRow}>
@@ -631,29 +616,22 @@ export default function AdminEditWorkspace({
         />
 
         {showLocalSubjForm && canEditInstCurriculum ? (
-          <section className={styles.wizardCard} aria-label="Add local subject">
-            <h3 className={styles.panelCardTitle}>
-              Add Local Elective to Semester {currentSemesterNum}
-            </h3>
-            <form onSubmit={handleCreateLocalSubject} className={styles.formGrid}>
-              <input
-                className={styles.input}
-                placeholder="Subject Code (e.g. ELEC-301)"
-                value={localSubjCode}
-                onChange={(e) => setLocalSubjCode(e.target.value)}
-                required
-              />
-              <input
-                className={styles.input}
-                placeholder="Subject Name"
-                value={localSubjName}
-                onChange={(e) => setLocalSubjName(e.target.value)}
-                required
-              />
-              <button type="submit" className={styles.smallBtnPrimary} disabled={busy}>
-                Save Local Subject
-              </button>
-            </form>
+          <section className={styles.wizardCard}>
+            <label htmlFor="local-subject-semester">Choose the shared scheme for this elective</label>
+            <select id="local-subject-semester" className={styles.selectInput} value={inlineSemesterId} onChange={(event) => setInlineSemesterId(event.target.value)}>
+              <option value="">Choose scheme</option>
+              {semesters.filter((semester) => semIds.has(semester.id)).map((semester) => {
+                const scheme = schemes.find((item) => item.id === semester.academic_scheme_id);
+                return <option key={semester.id} value={semester.id}>{scheme?.name || 'Academic scheme'} · Semester {semester.semester_number}</option>;
+              })}
+            </select>
+            {inlineSemesterId ? <InlineCatalogueDialog
+              kind="local"
+              context={{ offeringId: currentOffering.id, semester: semesters.find((item) => item.id === inlineSemesterId) }}
+              candidates={localSubjects.filter((item) => item.institution_course_offering_id === currentOffering.id && item.semester_id === inlineSemesterId)}
+              onClose={() => { setShowLocalSubjForm(false); setInlineSemesterId(''); }}
+              onCreated={() => { setShowLocalSubjForm(false); setInlineSemesterId(''); router.refresh(); }}
+            /> : null}
           </section>
         ) : null}
       </div>
@@ -677,9 +655,6 @@ export default function AdminEditWorkspace({
         <section className={styles.heroCard}>
           <div className={styles.heroTop}>
             <div>
-              <span className={`${styles.comingSoonPill} ${styles.activePill}`}>
-                Edit Subject Papers · {currentInstitution.code.toUpperCase()}
-              </span>
               <h1 className={styles.heroTitle}>
                 {currentSubject.subject_name} ({currentSubject.subject_code})
               </h1>
@@ -711,7 +686,14 @@ export default function AdminEditWorkspace({
           <SinglePaperUploadWizard
             role={role}
             scopedInstitutionId={scopedInstitutionId}
-            institutions={paperBootstrap.institutions}
+            initialContext={{
+              institutionId: currentInstitution.id,
+              programId: currentOffering.academic_program_id,
+              schemeId: semesters.find((item) => item.id === currentSubject.semester_id)?.academic_scheme_id,
+              semesterId: currentSubject.semester_id,
+              subjectValue: `${currentSubject.institution_course_offering_id ? 'local' : 'scheme'}:${currentSubject.id}`,
+            }}
+            institutions={paperBootstrap.scopedInstitutions}
             programs={paperBootstrap.programs}
             schemes={paperBootstrap.schemes}
             semesters={paperBootstrap.semesters}
@@ -728,7 +710,7 @@ export default function AdminEditWorkspace({
         <PapersListManager
           role={role}
           scopedInstitutionId={scopedInstitutionId}
-          institutions={paperBootstrap.institutions}
+          institutions={paperBootstrap.scopedInstitutions}
           allActiveInstitutions={paperBootstrap.allActiveInstitutions}
           programs={paperBootstrap.programs}
           schemes={paperBootstrap.schemes}

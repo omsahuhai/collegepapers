@@ -19,6 +19,7 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const result = await getAdminPapersListForSession(auth, {
       institutionId: searchParams.get('institution_id') || null,
+      paperId: searchParams.get('paper_id') || null,
       programId: searchParams.get('program_id') || null,
       schemeId: searchParams.get('scheme_id') || null,
       semesterId: searchParams.get('semester_id') || null,

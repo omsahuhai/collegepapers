@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { requireAdminSession } from '@/lib/admin/session.js';
 import { ADMIN_UNAUTHORIZED_PATH } from '@/lib/admin/constants.js';
@@ -13,12 +14,13 @@ import AdminEditWorkspace from '../AdminEditWorkspace.jsx';
 
 export const dynamic = 'force-dynamic';
 
-export default async function AdminEditPage({ params }) {
+export default async function AdminEditPage({ params, searchParams }) {
   const session = await requireAdminSession({
     allowedRoles: PAPER_MANAGEMENT_ROLES,
   });
 
   const resolvedParams = await params;
+  const query = await searchParams;
   const segments = Array.isArray(resolvedParams?.path)
     ? resolvedParams.path.map((s) => decodeURIComponent(s))
     : [];
@@ -88,6 +90,11 @@ export default async function AdminEditPage({ params }) {
     notFound();
   }
 
+  const selectedSchemeId = query?.scheme || null;
+  if (selectedSchemeId && !(curriculumData?.adoptions || []).some(
+    (item) => item.institution_course_offering_id === currentOffering.id && item.academic_scheme_id === selectedSchemeId
+  )) notFound();
+
   // Level 2: Offering -> Semesters
   if (segments.length === 2) {
     return (
@@ -100,6 +107,7 @@ export default async function AdminEditPage({ params }) {
         currentInstitution={targetInstitution}
         parentUniversity={parentUniversity}
         currentOffering={currentOffering}
+        currentSchemeId={selectedSchemeId}
       />
     );
   }
@@ -121,6 +129,7 @@ export default async function AdminEditPage({ params }) {
         currentInstitution={targetInstitution}
         parentUniversity={parentUniversity}
         currentOffering={currentOffering}
+        currentSchemeId={selectedSchemeId}
         currentSemesterNum={semNum}
       />
     );
@@ -130,23 +139,37 @@ export default async function AdminEditPage({ params }) {
   const offAdoptions = (curriculumData?.adoptions || []).filter(
     (a) => a.institution_course_offering_id === currentOffering.id
   );
-  const offSchemeIds = new Set(offAdoptions.map((a) => a.academic_scheme_id));
+  const offSchemeIds = new Set(offAdoptions.filter((item) => !selectedSchemeId || item.academic_scheme_id === selectedSchemeId).map((a) => a.academic_scheme_id));
   const semIds = new Set(
     (curriculumData?.semesters || [])
       .filter((s) => offSchemeIds.has(s.academic_scheme_id) && Number(s.semester_number) === semNum)
       .map((s) => s.id)
   );
 
-  const matchedSubject =
-    (curriculumData?.schemeSubjects || []).find(
-      (s) => semIds.has(s.semester_id) && (s.subject_code === subjectCode || s.subject_name === subjectCode)
-    ) ||
-    (curriculumData?.localSubjects || []).find(
-      (s) =>
-        s.institution_course_offering_id === currentOffering.id &&
-        semIds.has(s.semester_id) &&
-        (s.subject_code === subjectCode || s.subject_name === subjectCode)
+  const matches = [
+    ...(curriculumData?.schemeSubjects || []).filter(
+      (subject) => semIds.has(subject.semester_id) && (subject.subject_code === subjectCode || subject.subject_name === subjectCode)
+    ),
+    ...(curriculumData?.localSubjects || []).filter(
+      (subject) => subject.institution_course_offering_id === currentOffering.id &&
+        semIds.has(subject.semester_id) && (subject.subject_code === subjectCode || subject.subject_name === subjectCode)
+    ),
+  ];
+  const selection = query?.subject;
+  const matchedSubject = selection ? matches.find((subject) => subject.id === selection) : matches.length === 1 ? matches[0] : null;
+  if (!selection && matches.length > 1) {
+    return (
+      <section>
+        <h1>Choose a subject</h1>
+        <p>Several subjects match this code. Select the applicable scheme.</p>
+        <ul>{matches.map((subject) => {
+          const semester = (curriculumData.semesters || []).find((item) => item.id === subject.semester_id);
+          const scheme = (curriculumData.schemes || []).find((item) => item.id === semester?.academic_scheme_id);
+          return <li key={subject.id}><Link href={`?scheme=${encodeURIComponent(semester.academic_scheme_id)}&subject=${encodeURIComponent(subject.id)}`}>{subject.subject_name} · {scheme?.name || 'Scheme'} · {subject.institution_course_offering_id ? 'Local elective' : 'Shared subject'}</Link></li>;
+        })}</ul>
+      </section>
     );
+  }
 
   if (!matchedSubject) {
     notFound();

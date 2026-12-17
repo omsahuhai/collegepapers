@@ -45,34 +45,17 @@ Original Task 11.4 adds a forward migration to restrict browser-role writes to s
 
 ---
 
-## 2. Navigation Structure (`Task 8.9` Redesign)
+## 2. Navigation and upload
 
-### Top-Level Navigation (`ADMIN_NAV_ITEMS` in `lib/admin/constants.js#L60-L86`)
+The workspace links Overview, Papers, Institutions, Curriculum, Academic workspace, Analytics and AI Management. Analytics contains Usage analytics and AI comparisons. Existing comparison and group links remain available. Audit logs, System health, Feature flags, Admin roles and Account remain available according to the route role matrix below. The Upload Paper shortcut opens the upload tab. The environment badge continues to indicate Development, Production or Unknown.
 
-| Top Nav Label | Route | Allowed Roles | Description |
-|---|---|---|---|
-| **Dashboard** | `/admin` | `super_admin`, `institution_admin`, `paper_editor` | Operational KPIs, Attention Queue, read-only **User Analytics** (`daily_interaction_rollups` + `daily_search_term_rollups`), recent audit activity, and quick-link buttons to secondary routes (`DashboardView.jsx#L103-L129`). |
-| **Edit** | `/admin/edit/[[...path]]` | `super_admin`, `institution_admin`, `paper_editor` | Guided funnel workspace (`Institution -> Offering -> Semester -> Subject -> Papers`) reusing student selector components (`CollegeSelector`, `CourseSelector`, `SemesterSelector`, `SubjectSelector`), `"View as student"` links, quick forms, and embedded `SinglePaperUploadWizard` + `PapersListManager` (`AdminEditWorkspace.jsx`). |
-| **AI Management** | `/admin/ai` | `super_admin`, `institution_admin`, `paper_editor` | Tabbed workspace (`AiManagementWorkspace.jsx`): **Pipeline & Jobs** (`AiPipelineDashboard`) and **Comparison Groups & Analytics** (`AnalyticsConsole`, also mounted directly at `/admin/analytics`). |
+The paper upload retains a selected file during inline setup. Global administrators can add institutions, courses, semesters and shared subjects. Institution administrators can add offerings, adopt existing schemes and add local electives and assessment types within their scope. Paper editors can upload but cannot change the catalogue. Shared subjects affect a scheme and its adopters; local electives affect an individual offering.
 
-### Secondary & Direct Routes (`ADMIN_SECONDARY_ROUTE_RULES` in `lib/admin/constants.js#L88-L121`)
+Subject-specific links carry the chosen subject ID. Older ambiguous links ask the administrator to choose. Upload status recovery checks the existing scoped paper before attempting finalization or publication. An unconfirmed intent response requires checking the library before starting again. Internal exams remain regular-only. The student-view action appears after the public resolver confirms visibility for the selected category.
 
-Unrecognized `/admin/*` sub-routes fail closed to `super_admin` only (`canRoleAccessAdminPath()`, `lib/admin/constants.js#L133-L136`).
+The admin pages share heading, action, form and feedback styles. Wide management tables scroll within their own region on narrow screens, while the paper library uses stacked rows. Overview links each recent paper directly to its filtered record.
 
-| Route | Allowed Roles | Linked From | Purpose |
-|---|---|---|---|
-| `/admin/institutions` | `super_admin`, `institution_admin` | `/admin/edit` (`Edit` workspace) | Institution registry CRUD (`InstitutionsManager.jsx`), one-step logo upload/square-crop/remove (`LogoCropUploader.jsx`), and `institution_relationships` (`affiliated_to`, `constituent_of`, `partner_of`, `autonomous_successor_of`). |
-| `/admin/curriculum` | `super_admin`, `institution_admin`, `paper_editor` | `/admin/edit` (`Edit` workspace) | 3 tabs (`CurriculumWorkspace.jsx`): `Programs & Schemes`, `Offerings, Adoptions & Local Subjects`, and `Assessment Types`, with SQL dependency counts (`admin_curriculum_dependency_counts`). |
-| `/admin/papers` | `super_admin`, `institution_admin`, `paper_editor` | `Dashboard` (`Papers Console`), `/admin/edit` | 2 tabs (`PapersWorkspace.jsx`): `Manage Papers` (`PapersListManager`) and `Upload Single Paper` (`SinglePaperUploadWizard`). *(Bulk upload UI removed in Task `9.2`.)* |
-| `/admin/papers/[id]/intelligence` | `super_admin`, `institution_admin`, `paper_editor` | `Manage Papers` (`View AI Intelligence`), `Dashboard`, `/admin/ai`, `/admin/analytics` | Read-only extracted summary, `syllabus_weightage`, `topic_frequency`, hierarchical `paper_questions` tree, and admin PDF link (`/api/admin/papers/[id]/pdf`). |
-| `/admin/analytics` | `super_admin`, `institution_admin`, `paper_editor` | `Dashboard`, `AI Management` | Direct mount for `AnalyticsConsole` (`paper_comparison_groups`, `group_analytics`, `question_clusters`, plus `super_admin`-only aggregated AI quota/ledger snapshot). |
-| `/admin/audit` | `super_admin`, `institution_admin`, `paper_editor` | `Dashboard` (`Audit Logs` / `Full Audit Log ->`) | Redacted keyset-paginated audit viewer (`AuditLogsViewer.jsx`) + `super_admin`-only CSV export. |
-| `/admin/health` | `super_admin` only | `Dashboard` (`System Health`) | `public.admin_worker_health()` telemetry: `pg_cron` heartbeat, `pg_net` HTTP response statuses, Vault secret presence, required env var presence, and queue stall thresholds (`SystemHealthView.jsx`). |
-| `/admin/roles` | `super_admin` only | `Dashboard` (`Admins & Roles`) | Admin provisioning (temporary password), role/institution assignment, soft revoke/reactivate, and password reset (`RolesManager.jsx`). |
-| `/admin/account` | `super_admin`, `institution_admin`, `paper_editor` | `Dashboard` (`My Account`) | Voluntary password change and `Revoke Other Sessions` (`auth.admin.signOut(jwt, 'others')`; other refresh tokens are revoked, while issued access JWTs may work until expiry). |
-| `/admin/change-password` | Any authenticated admin | Middleware/guard redirect | Mandatory password rotation screen when `must_change_password = true`. |
-
----
+After a known upload intent, recovery retains the selected PDF and checks the scoped paper before retrying a missing transfer, finalization or publication. A timed-out upload URL may expire and require manual draft review. Matching active catalogue records can be selected in the inline dialog. A canonical destination already occupied by a paper, or a confirmed duplicate database insertion, is returned before draft creation with a specific no-write code. The form retains its details and PDF so the administrator can correct them. Other unconfirmed intent failures still require checking Papers before another attempt. A later finalization conflict offers a link to the exact scoped draft for review. The scoped `GET /api/admin/papers/[id]/upload-status` endpoint checks the authenticated administrator’s institution before returning the existing paper lifecycle state. The role restrictions on individual API endpoints and existing safe deletion checks remain authoritative. The local fixture and browser retest passed, and review confirmed the product findings resolved. The screenshot-enabled browser harness passed checks for viewport width and one upload intent after two rapid submissions.
 
 ## 3. Role Definitions & Complete Permissions Matrix
 
@@ -87,7 +70,7 @@ Three canonical roles exist in `public.admin_roles` (`admin_roles_role_check`, `
 
 | Capability / Resource | Route / Endpoint | `super_admin` | `institution_admin` | `paper_editor` | Source Evidence |
 |---|---|---|---|---|---|
-| **Dashboard KPIs & User Analytics** | `/admin`, `GET /api/admin/dashboard` | All institutions + `daily_search_term_rollups` + global Gemini budget + active admin count | Scoped to `session.institutionId`; `daily_interaction_rollups` scoped; no search terms | Scoped to `session.institutionId`; `daily_interaction_rollups` scoped; no search terms | `lib/admin/dashboard-service.js`, `DashboardView.jsx#L172-L395` |
+| **Overview & Usage Analytics** | `/admin`, `/admin/analytics?view=usage`, `GET /api/admin/dashboard` | All institutions and global search terms | Scoped interaction rollups; no global search terms | Scoped interaction rollups; no global search terms | `lib/admin/dashboard-service.js`, `analytics/UsageAnalytics.jsx` |
 | **Institutions — Read** | `/admin/institutions`, `GET /api/admin/institutions` | All institutions (filterable) | Own institution + its relationships only | **403 / Redirect** | `app/api/admin/institutions/route.js#L28-L36` |
 | **Institutions — Create / Update / Delete** | `POST/PATCH/DELETE /api/admin/institutions` | Allowed (code immutable; risky-edit gates; `logo_url` validated; 0-dep delete cleans managed logo) | **403 Forbidden** | **403 Forbidden** | `app/api/admin/institutions/route.js`, `lib/admin/catalogue-delete.js` |
 | **Institution Logo — Upload / Replace / Remove** | `POST/DELETE /api/admin/institutions/logo` | Allowed (CSRF-checked; `<= 51,200` bytes PNG/JPEG/WebP, zero compression, optional `1:1` square crop) | **403 Forbidden** (read-only view shows thumbnail only) | **403 Forbidden** | `app/api/admin/institutions/logo/route.js`, `lib/admin/institution-logo-guards.js` |

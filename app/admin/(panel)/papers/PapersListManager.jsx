@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import SafeDeleteModal from '../curriculum/SafeDeleteModal.jsx';
 import styles from '../../../../styles/admin/admin.module.css';
 
@@ -11,35 +12,6 @@ function formatBytes(bytes) {
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KiB`;
   return `${(n / (1024 * 1024)).toFixed(2)} MiB`;
-}
-
-function resolveAiStatusSummary(paper) {
-  if (paper.paper_intelligence?.status) {
-    return {
-      label: `AI: ${paper.paper_intelligence.status}`,
-      badgeClass:
-        paper.paper_intelligence.status === 'completed'
-          ? styles.statusActive
-          : paper.paper_intelligence.status === 'failed'
-            ? styles.statusRevoked
-            : styles.roleBadgeSuper,
-    };
-  }
-  if (paper.latest_ai_job?.status) {
-    return {
-      label: `Job: ${paper.latest_ai_job.status}`,
-      badgeClass:
-        paper.latest_ai_job.status === 'dead_letter' || paper.latest_ai_job.status === 'failed'
-          ? styles.statusRevoked
-          : paper.latest_ai_job.status === 'cancelled'
-            ? styles.roleBadgeEditor
-            : styles.roleBadgeSuper,
-    };
-  }
-  return {
-    label: 'AI: Not queued',
-    badgeClass: styles.roleBadgeEditor,
-  };
 }
 
 export default function PapersListManager({
@@ -57,7 +29,10 @@ export default function PapersListManager({
   refreshSignal = 0,
   initialInstitutionId = '',
   initialSubjectId = '',
+  onUploadPaper,
 }) {
+  const searchParams = useSearchParams();
+  const [focusPaperId, setFocusPaperId] = useState(searchParams.get('paper_id') || '');
   const [papers, setPapers] = useState(initialList?.papers || []);
   const [total, setTotal] = useState(initialList?.total || 0);
   const [limit] = useState(25);
@@ -73,7 +48,7 @@ export default function PapersListManager({
   const [subjectId, setSubjectId] = useState(initialSubjectId || '');
   const [examCategory, setExamCategory] = useState('');
   const [examYear, setExamYear] = useState('');
-  const [publishStatus, setPublishStatus] = useState(''); // '' | 'true' | 'false'
+  const [publishStatus, setPublishStatus] = useState(searchParams.get('published') === 'unpublished' ? 'false' : ''); // '' | 'true' | 'false'
   const [studentCategory, setStudentCategory] = useState(''); // '' | 'regular' | 'private'
 
   const [banner, setBanner] = useState(null); // { type: 'success'|'error', text: string }
@@ -133,6 +108,7 @@ export default function PapersListManager({
       const params = new URLSearchParams();
       params.set('limit', String(limit));
       params.set('offset', String(nextOffset));
+      if (focusPaperId) params.set('paper_id', focusPaperId);
       if (q.trim()) params.set('q', q.trim());
       if (role === 'super_admin' && institutionId) params.set('institution_id', institutionId);
       if (programId) params.set('program_id', programId);
@@ -167,6 +143,7 @@ export default function PapersListManager({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     refreshSignal,
+    focusPaperId,
     institutionId,
     programId,
     schemeId,
@@ -179,6 +156,7 @@ export default function PapersListManager({
   ]);
 
   function handleResetFilters() {
+    setFocusPaperId('');
     setQ('');
     setInstitutionId('');
     setProgramId('');
@@ -428,12 +406,8 @@ export default function PapersListManager({
       <section className={styles.panelCard} aria-label="Filter and search papers">
         <div className={styles.panelCardHeader}>
           <div>
-            <h2 className={styles.panelCardTitle}>Papers Console</h2>
-            <p className={styles.panelCardSubtitle}>
-              {role === 'super_admin'
-                ? 'Search, filter, publish, manage D1a visibility overrides, and safely delete unprocessed drafts across all institutions.'
-                : 'Manage question papers conducted by your assigned institution.'}
-            </p>
+            <h2 className={styles.panelCardTitle}>Search papers</h2>
+
           </div>
           <div className={styles.actionRow}>
             <button
@@ -465,7 +439,7 @@ export default function PapersListManager({
             <input
               type="search"
               className={styles.searchInput}
-              style={{ flex: 1, minWidth: '240px' }}
+              style={{ flex: '1 1 15rem', minWidth: 0 }}
               aria-label="Search papers"
               placeholder="Search filename, session, title, subject code/name, or institution..."
               value={q}
@@ -1019,17 +993,17 @@ export default function PapersListManager({
 
         {papers.length === 0 ? (
           <div className={styles.emptyState}>
-            No papers matched the current filters.
+            No papers matched the current filters. <button type="button" className={styles.smallBtn} onClick={handleResetFilters}>Clear filters</button> {onUploadPaper ? <button type="button" className={styles.smallBtn} onClick={onUploadPaper}>Upload Paper</button> : <a href="/admin/papers?upload=1">Upload Paper</a>}
           </div>
         ) : (
           <div className={styles.tableWrap}>
-            <table className={styles.adminTable}>
+            <table className={`${styles.adminTable} ${styles.papersTable}`}>
               <thead>
                 <tr>
                   <th>Paper &amp; Subject</th>
                   <th>Institution &amp; Structure</th>
                   <th>Exam &amp; Eligibility</th>
-                  <th>Status &amp; AI</th>
+                  <th>Status</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -1038,19 +1012,15 @@ export default function PapersListManager({
                   const subj = paper.scheme_subject || paper.offering_local_subject;
                   const isLocalSubj = Boolean(paper.offering_local_subject_id);
                   const eligList = (paper.student_categories || []).map((c) => c.student_category);
-                  const aiSummary = resolveAiStatusSummary(paper);
                   const isBusy = busyPaperId === paper.id;
 
                   return (
                     <tr key={paper.id}>
                       <td>
-                        <strong>{paper.title || paper.original_filename || 'Untitled PDF'}</strong>
+                        <strong>{subj?.subject_name || paper.title || paper.original_filename || 'Untitled PDF'}</strong>
                         <div className={styles.metaSubtext}>
                           {subj ? `${subj.subject_name} (${subj.subject_code})` : 'Subject'} ·{' '}
                           {isLocalSubj ? 'Local Elective' : 'Scheme Subject'}
-                        </div>
-                        <div className={styles.metaSubtext}>
-                          {paper.original_filename} · {formatBytes(paper.file_size_bytes)}
                         </div>
                       </td>
                       <td>
@@ -1090,9 +1060,6 @@ export default function PapersListManager({
                           >
                             {paper.is_published ? 'Published' : 'Unpublished Draft'}
                           </span>
-                          <span className={`${styles.statusBadge} ${aiSummary.badgeClass}`}>
-                            {aiSummary.label}
-                          </span>
                         </div>
                       </td>
                       <td>
@@ -1108,6 +1075,7 @@ export default function PapersListManager({
                             {paper.is_published ? 'Unpublish' : 'Publish'}
                           </button>
 
+                          <details><summary>More actions</summary>
                           <button
                             type="button"
                             className={styles.smallBtn}
@@ -1176,6 +1144,7 @@ export default function PapersListManager({
                               Unpublish first to delete
                             </span>
                           )}
+                          </details>
                         </div>
                       </td>
                     </tr>
