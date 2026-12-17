@@ -451,11 +451,6 @@ async function run() {
     const adminB = await createRoleUser(instBAdminEmail, 'institution_admin', instB.id);
     console.log('  ✓ Seeded institutions, schemes, subjects, local elective, assessment types, and 5 role accounts.');
     if (process.env.COLLEGEPAPERS_ADMIN_BROWSER_SCENARIOS === '1') {
-      const { runBulkPaperBrowserScenario } = await import('./bulk-paper-browser-scenario.mjs');
-      await runBulkPaperBrowserScenario({
-        BASE_URL, serviceClient, nonce, superUser, editorA, instA, instB, prog1, prog2, sch1, sem1Sch1,
-        subjDS, subjPHY, semCat, atB, createdPaperIds, createdStoragePaths,
-      });
       const { runAdminBrowserScenarios } = await import('./admin-ux-browser-scenarios.mjs');
       await runAdminBrowserScenarios({
         BASE_URL, serviceClient, nonce, superUser, adminA, editorA, instA, instB,
@@ -988,6 +983,14 @@ async function run() {
       assert.ok(auditActions.has(expectedAction), `Missing expected audit action ${expectedAction}`);
     }
     console.log('  ✓ All 8 paper lifecycle audit actions verified in public.audit_logs.');
+
+    if (process.env.COLLEGEPAPERS_ADMIN_BROWSER_SCENARIOS === '1') {
+      const { runBulkPaperBrowserScenario } = await import('./bulk-paper-browser-scenario.mjs');
+      await runBulkPaperBrowserScenario({
+        BASE_URL, serviceClient, nonce, superUser, editorA, instA, instB, prog1, prog2, sch1, sem1Sch1,
+        subjDS, subjPHY, semCat, atB, createdPaperIds, createdStoragePaths,
+      });
+    }
 
     console.log('\n====================================================');
     console.log('ALL TASK 8.4 VERIFICATION TESTS PASSED!');
