@@ -2,6 +2,13 @@
 
 Use this register for open and deferred work. Record resolutions and evidence in [Progress](PROGRESS.md). [Handover](HANDOVER.md) records the current release and environment. The [superseded register](https://github.com/omsahuhai/collegepapers/blob/997b0559e56c9c807573c75168f57b1c641dfebe/docs/FUTURE_WORK.md) preserves completed items and earlier checkpoints.
 
+## Current operational follow-ups
+
+- **Bulk upload release.** The reviewed bulk uploader is present on `origin/develop` at `ae4cc9d`. The 2026-12-17 production cutover used the single-paper workflow on main `202b27e`. Recheck the current deployment before assuming bulk upload is live.
+- **Old paper links.** The cutover assigned new paper IDs. Existing saved bookmarks and share links referencing the six deleted IDs may be unavailable. Assess recovery or redirects if users report broken links.
+- **Recovery coverage.** The affected-record and six-file rollback was rehearsed locally. Managed Auth, Storage, ownership/ACL and scheduler/Vault recovery remain outside that rehearsal.
+- **Protect development data.** Hosted Development contains copied production data. Use disposable local fixtures for mutation tests and do not treat it as synthetic-only.
+
 ## PRO-10 and remaining search work
 
 - **PRO-10 programmatic SEO (`pro-10-programmatic-seo`, `pro-10-ui-parity`, released on `origin/main` `add4dd4` via PR `#16`).** The 6-route academic funnel (`/`, `/institutions/[institution]/colleges`, `/institutions/[institution]`, `/institutions/[institution]/[offering]`, `/institutions/[institution]/[offering]/[semester]`, `/institutions/[institution]/[offering]/[semester]/[subject]`) is live in production with DB-driven metadata/location/aliases, `regular` + `private` eligibility parity (deduplicated by paper ID), non-university `/colleges` 404 & orphaned `affiliated_college` sitemap parity, ancestor `noindex` parity, `CollectionPage`/`ItemList` JSON-LD, bounded pagination (`100,000` cap alignment), explicit error propagation, batched & narrowed discovery, safe 60s `unstable_cache` + targeted `revalidatePublicCatalogue()` invalidation, and automatic `<sitemapindex>` partitioning (`/sitemap.xml` and `/sitemap/[segment]`).

@@ -35,7 +35,7 @@ localStorage changes during migration, and confirm a typed unavailable-paper
 
 ## 1. Staging Rules & Mandatory Preflight
 
-Development Supabase `ezbssbftfoxedcgshpjn` holds only synthetic data, including a persistent TEST_ demo and owner admin. Production `inwwoxirmmmhtjpdeflm` holds the real papers. Never copy those records into development. Preserve the persistent demo with exact-ID cleanup:
+Development Supabase `ezbssbftfoxedcgshpjn` contains copied production data. Production `inwwoxirmmmhtjpdeflm` holds live papers. Run mutation tests on disposable local fixtures. Historical hosted test instructions below require re-evaluation against current data and authorization before use:
 
 1. **Always verify target environment first:**
    ```bash
