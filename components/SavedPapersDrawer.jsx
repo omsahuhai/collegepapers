@@ -5,8 +5,10 @@ import { useRouter } from 'next/navigation';
 import QuickPreviewModal from './QuickPreviewModal';
 import { buildPaperArchiveHref, sharePaperLink } from '../lib/share.js';
 import styles from '../styles/components/drawer.module.css';
+import { useLanguage } from './LanguageProvider';
 
 export default function SavedPapersDrawer({ isOpen, onClose, items = [], onRemove, onClear }) {
+  const { t } = useLanguage();
   const router = useRouter();
   const [previewPaper, setPreviewPaper] = useState(null);
   const [showShareToast, setShowShareToast] = useState(false);
@@ -67,17 +69,17 @@ export default function SavedPapersDrawer({ isOpen, onClose, items = [], onRemov
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label="Saved PYQs Study Vault"
+        aria-label={t('drawer.ariaLabel')}
       >
         <div className={styles.header}>
           <div className={styles.titleContainer}>
             <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ color: 'var(--accent-cyan)' }}>
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
             </svg>
-            <h3 className={styles.title}>Saved PYQs Vault</h3>
+            <h3 className={styles.title}>{t('drawer.title')}</h3>
             <span className={styles.badge}>{items.length}</span>
           </div>
-          <button className={styles.closeBtn} onClick={onClose} aria-label="Close drawer">
+          <button className={styles.closeBtn} onClick={onClose} aria-label={t('drawer.closeAria')}>
             <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -90,9 +92,9 @@ export default function SavedPapersDrawer({ isOpen, onClose, items = [], onRemov
               <svg className={styles.emptyIcon} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
               </svg>
-              <p style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>Your Study Vault is Empty</p>
+              <p style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>{t('drawer.emptyTitle')}</p>
               <p style={{ fontSize: '0.82rem' }}>
-                Click the bookmark icon on any question paper across collegepapers to save it here for instant 1-click access and downloads.
+                {t('drawer.emptyText')}
               </p>
             </div>
           ) : (
@@ -131,7 +133,7 @@ export default function SavedPapersDrawer({ isOpen, onClose, items = [], onRemov
                           padding: '0.1rem 0.55rem',
                           letterSpacing: '0.03em',
                         }}>
-                          Unavailable
+                          {t('drawer.unavailable')}
                         </span>
                       )}
                     </div>
@@ -141,8 +143,8 @@ export default function SavedPapersDrawer({ isOpen, onClose, items = [], onRemov
                         e.stopPropagation();
                         onRemove(paper.id);
                       }}
-                      title="Remove bookmark"
-                      aria-label={`Remove ${paper.subject_name}`}
+                      title={t('drawer.removeTitle')}
+                      aria-label={t('drawer.removeAria', { subject: paper.subject_name })}
                     >
                       <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -155,17 +157,18 @@ export default function SavedPapersDrawer({ isOpen, onClose, items = [], onRemov
                     {!isUnavailable && (
                       <button
                         type="button"
-                        className={styles.iconBtn}
+                        className={styles.actionBtn}
                         onClick={(e) => {
                           e.stopPropagation();
                           setPreviewPaper(paper);
                         }}
-                        title="Quick Preview Examination Metadata"
-                        aria-label="Quick preview paper metadata"
+                        title={t('drawer.previewTitle')}
+                        aria-label={t('drawer.previewAria')}
                       >
-                        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
+                        <span>{t('drawer.previewLabel')}</span>
                       </button>
                     )}
 
@@ -173,14 +176,15 @@ export default function SavedPapersDrawer({ isOpen, onClose, items = [], onRemov
                     {!isUnavailable && (
                       <button
                         type="button"
-                        className={styles.iconBtn}
+                        className={styles.actionBtn}
                         onClick={(e) => handleShare(e, paper)}
-                        title="Share Website Page Link"
-                        aria-label="Share website page link"
+                        title={t('paper.shareTitle')}
+                        aria-label={t('paper.shareAria')}
                       >
-                        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
                         </svg>
+                        <span>{t('paper.shareLabel')}</span>
                       </button>
                     )}
 
@@ -195,14 +199,14 @@ export default function SavedPapersDrawer({ isOpen, onClose, items = [], onRemov
                         <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                         </svg>
-                        Download
+                        {t('paper.download')}
                       </a>
                     ) : (
                       <span className={styles.downloadBtn} style={{ opacity: 0.4, cursor: 'not-allowed', pointerEvents: 'none' }}>
                         <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                         </svg>
-                        Download
+                        {t('paper.download')}
                       </span>
                     )}
                   </div>
@@ -215,7 +219,7 @@ export default function SavedPapersDrawer({ isOpen, onClose, items = [], onRemov
         {items.length > 0 && (
           <div className={styles.footer}>
             <button className={styles.clearBtn} onClick={onClear}>
-              Clear All Saved Papers
+              {t('drawer.clearAll')}
             </button>
           </div>
         )}
@@ -246,7 +250,7 @@ export default function SavedPapersDrawer({ isOpen, onClose, items = [], onRemov
           zIndex: 100000,
           animation: 'fadeIn 0.25s ease-out'
         }}>
-          Share link copied to clipboard!
+          {t('paper.shareCopied')}
         </div>
       )}
     </div>

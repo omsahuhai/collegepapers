@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import Header from '../Header';
@@ -11,6 +11,84 @@ import BackButton from '../BackButton';
 import BreadcrumbNav from '../BreadcrumbNav';
 import { getBreadcrumbSteps, getBackUrl } from '../../lib/navigation';
 import { resolvePaperArchiveViewState } from '../../lib/paper-archive-state';
+import { useLanguage } from '../LanguageProvider';
+import { translateCategoryLabel, translateSemesterLabel } from '../../lib/i18n/translations';
+
+function filterAndSortPapers(allPapers, filterType, filterYear, showPapers) {
+  if (!showPapers) return [];
+  let filtered = [...allPapers];
+  const extractYear = (p) => String(p.examination_year || p.examination_session?.match(/\d{4}/)?.[0] || 'Unknown');
+
+  if (filterType && filterType !== 'all') {
+    filtered = filtered.filter((p) => p.exam_type === filterType);
+  }
+  if (filterYear && filterYear !== 'all') {
+    filtered = filtered.filter((p) => extractYear(p) === filterYear);
+  }
+
+  return filtered.sort((a, b) => {
+    const yearA = extractYear(a);
+    const yearB = extractYear(b);
+    if (yearA !== yearB) return yearB.localeCompare(yearA);
+    if (a.exam_type !== b.exam_type) return (a.exam_type || '').localeCompare(b.exam_type || '');
+    return 0;
+  });
+}
+
+function localizeViewState(viewState, t, language) {
+  if (viewState.mode === 'empty_category') {
+    const currentCategoryLabel = translateCategoryLabel(viewState.category, language);
+    const alternateCategoryLabel = translateCategoryLabel(
+      viewState.category === 'private' ? 'regular' : 'private',
+      language
+    );
+    return {
+      title:
+        viewState.category === 'private'
+          ? t('archive.emptyPrivateTitle')
+          : t('archive.emptyRegularTitle'),
+      description: t('archive.emptyDesc', {
+        category: currentCategoryLabel,
+        alternate: alternateCategoryLabel,
+      }),
+    };
+  }
+  if (viewState.mode === 'prompt') {
+    return {
+      title: t('archive.promptTitle'),
+      description: t('archive.promptDesc'),
+    };
+  }
+  return {
+    title: viewState.title,
+    description: viewState.description,
+  };
+}
+
+function localizeAlternateNotice(notice, { show, currentCategory, selectedSubject, language, t }) {
+  if (!show || !notice || language !== 'hi') return notice;
+  const count = notice.count;
+  const targetCatLabel = translateCategoryLabel(notice.targetCategory, language);
+  const currCatLabel = translateCategoryLabel(currentCategory, language);
+  const yearsPart = notice.yearsText ? ` (${notice.yearsText})` : '';
+  const typesPart = notice.typesText ? ` [${notice.typesText}]` : '';
+  return {
+    ...notice,
+    title: t(count === 1 ? 'archive.altTitleSingular' : 'archive.altTitlePlural', {
+      count,
+      category: targetCatLabel,
+    }),
+    description: t(count === 1 ? 'archive.altDescSingular' : 'archive.altDescPlural', {
+      subject: notice.subjectName || selectedSubject,
+      currentCategory: currCatLabel,
+      targetCategory: targetCatLabel,
+      count,
+      years: yearsPart,
+      types: typesPart,
+    }),
+    linkLabel: t('archive.altLink', { targetCategory: targetCatLabel }),
+  };
+}
 
 // filtering is client side so nextjs builds this statically without server side searchParams
 export default function PaperArchive({ 
@@ -33,10 +111,12 @@ export default function PaperArchive({
   alternateAvailabilityNotice = null,
   bottomSlot = null,
 }) {
+  const { language, t } = useLanguage();
   const searchParams = useSearchParams();
-  const filterType = searchParams?.get('type');
-  const filterYear = searchParams?.get('year');
+  const filterType = searchParams?.get('type') ?? '';
+  const filterYear = searchParams?.get('year') ?? '';
   const currentCategory = searchParams?.get('category') || activeCategory;
+  const highlightRef = String(searchParams?.get('p') || '').trim().toLowerCase();
   const viewState = resolvePaperArchiveViewState({
     allPapers,
     category: currentCategory,
@@ -45,29 +125,7 @@ export default function PaperArchive({
   });
   const showPapers = viewState.mode === 'results';
 
-  const filteredPapers = useMemo(() => {
-    if (!showPapers) return [];
-    
-    let filtered = [...allPapers];
-    const extractYear = (p) => String(p.examination_year || p.examination_session?.match(/\d{4}/)?.[0] || 'Unknown');
-
-    if (filterType && filterType !== 'all') {
-      filtered = filtered.filter(p => p.exam_type === filterType);
-    }
-    if (filterYear && filterYear !== 'all') {
-      filtered = filtered.filter(p => extractYear(p) === filterYear);
-    }
-    
-    return filtered.sort((a, b) => {
-      const yearA = extractYear(a);
-      const yearB = extractYear(b);
-      if (yearA !== yearB) return yearB.localeCompare(yearA);
-      if (a.exam_type !== b.exam_type) return (a.exam_type || '').localeCompare(b.exam_type || '');
-      return 0;
-    });
-  }, [allPapers, filterType, filterYear, showPapers]);
-
-  const highlightRef = String(searchParams?.get('p') || '').trim().toLowerCase();
+  const filteredPapers = filterAndSortPapers(allPapers, filterType, filterYear, showPapers);
   const steps = getBreadcrumbSteps({ university, uniRecord, collegeRecord, courseRecord, selectedSemester, semesterNumber, selectedSubject });
   const backUrl = getBackUrl({ university, uniRecord, collegeRecord, courseRecord, selectedSemester, semesterNumber, selectedSubject });
   const HeadingTag = showShell !== false ? 'h1' : 'h2';
@@ -78,29 +136,39 @@ export default function PaperArchive({
       currentCategory !== alternateAvailabilityNotice.targetCategory
   );
 
+  const localizedSemester = translateSemesterLabel(selectedSemester, language);
+  const { title: resolvedViewTitle, description: resolvedViewDescription } = localizeViewState(
+    viewState,
+    t,
+    language
+  );
+  const resolvedAltNotice = localizeAlternateNotice(alternateAvailabilityNotice, {
+    show: showAlternateNotice,
+    currentCategory,
+    selectedSubject,
+    language,
+    t,
+  });
+
   const mainContent = (
     <main className="container animate-fade-in" style={showShell !== false ? { flex: 1 } : undefined}>
       <BreadcrumbNav steps={steps} />
       <BackButton href={backUrl} />
 
       <div className="glass-panel">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: summaryText ? '0.65rem' : '1.25rem' }}>
           <div>
             <span style={{ fontSize: '0.78rem', color: 'var(--accent-cyan)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              {kickerOverride || `${selectedSemester} \u2022 ${selectedSubject}`}
+              {kickerOverride || `${localizedSemester} \u2022 ${selectedSubject}`}
             </span>
             <HeadingTag style={{ fontSize: '1.45rem', marginTop: '0.2rem', fontWeight: 700 }}>
-              {titleOverride || `${selectedSubject} Question Papers`}
+              {titleOverride || t('archive.titleSuffix', { subject: selectedSubject })}
             </HeadingTag>
           </div>
         </div>
 
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', marginBottom: summaryText ? '0.6rem' : '1.75rem', lineHeight: '1.5' }}>
-          Please select both Exam Type and PYQ Year from the dropdowns below, then click &quot;See Papers&quot; to search and view the archives.
-        </p>
-
         {summaryText && (
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', marginBottom: '1.5rem', lineHeight: '1.5' }}>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', marginBottom: '1.25rem', lineHeight: '1.5' }}>
             {summaryText}
           </p>
         )}
@@ -139,15 +207,15 @@ export default function PaperArchive({
               </svg>
             </div>
             <p style={{ color: 'var(--text-primary)', fontSize: '0.98rem', fontWeight: 700 }}>
-              {showAlternateNotice ? alternateAvailabilityNotice.title : viewState.title}
+              {showAlternateNotice ? resolvedAltNotice.title : resolvedViewTitle}
             </p>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', maxWidth: '46ch', lineHeight: 1.5 }}>
-              {showAlternateNotice ? alternateAvailabilityNotice.description : viewState.description}
+              {showAlternateNotice ? resolvedAltNotice.description : resolvedViewDescription}
             </p>
-            {showAlternateNotice && alternateAvailabilityNotice.href && (
+            {showAlternateNotice && resolvedAltNotice.href && (
               <Link
-                href={alternateAvailabilityNotice.href}
-                rel={alternateAvailabilityNotice.nofollow ? 'nofollow' : undefined}
+                href={resolvedAltNotice.href}
+                rel={resolvedAltNotice.nofollow ? 'nofollow' : undefined}
                 style={{
                   marginTop: '0.35rem',
                   fontSize: '0.85rem',
@@ -156,7 +224,7 @@ export default function PaperArchive({
                   textDecoration: 'underline',
                 }}
               >
-                {alternateAvailabilityNotice.linkLabel || 'View available papers'}
+                {resolvedAltNotice.linkLabel || t('subject.levelText')}
               </Link>
             )}
           </div>
@@ -172,49 +240,14 @@ export default function PaperArchive({
                 />
               ))
             ) : (
-              <div style={{ textAlign: 'center', padding: '3rem 1.5rem', background: 'var(--surface-elevated)', borderRadius: '16px', border: '1.5px dashed var(--border-crisp)', boxShadow: 'var(--shadow-vault)' }}>
+              <div style={{ textAlign: 'center', padding: '2.5rem 1.25rem', background: 'var(--surface-elevated)', borderRadius: '16px', border: '1.5px dashed var(--border-crisp)', boxShadow: 'var(--shadow-vault)' }}>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', fontWeight: 600 }}>
-                  No question papers match the selected filters.
+                  {t('archive.noMatch')}
                 </p>
               </div>
             )}
           </div>
-        ) : (
-          <div style={{ 
-            textAlign: 'center', 
-            padding: '3.5rem 1.5rem', 
-            background: 'var(--surface-elevated)', 
-            borderRadius: '16px', 
-            border: '1.5px dashed var(--border-crisp)',
-            boxShadow: 'var(--shadow-vault)',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '0.65rem'
-          }}>
-            <div style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '12px',
-              background: 'var(--tint-blue)',
-              color: 'var(--text-accent)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginBottom: '0.25rem'
-            }}>
-              <svg width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </div>
-            <p style={{ color: 'var(--text-primary)', fontSize: '0.96rem', fontWeight: 600 }}>
-              {viewState.title}
-            </p>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-              {viewState.description}
-            </p>
-          </div>
-        )}
+        ) : null}
 
         {bottomSlot}
       </div>

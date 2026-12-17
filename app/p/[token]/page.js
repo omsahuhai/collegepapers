@@ -1,9 +1,9 @@
 import React from 'react';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Header from '../../../components/Header';
 import Footer from '../../../components/Footer';
 import ShareRedirectClient from '../../../components/ShareRedirectClient';
+import SharedPaperView from '../../../components/SharedPaperView';
 import { resolvePublicPaperById } from '../../../lib/data/public-paper.js';
 import { readFeatureFlags } from '../../../lib/feature-flags.js';
 import {
@@ -15,7 +15,6 @@ import {
   socialProgramLabel,
 } from '../../../lib/seo/shared.mjs';
 import { buildPaperArchiveHref, decodePaperShareToken, extractPaperYear } from '../../../lib/share.js';
-import homeStyles from '../../../styles/components/home.module.css';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
@@ -127,41 +126,15 @@ export default async function SharedPaperPage({ params, searchParams }) {
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <ShareRedirectClient targetUrl={archiveHref} />
       <Header />
-      <main className={homeStyles.infoMain} style={{ flex: 1 }}>
-        <div className={homeStyles.heroInner}>
-          <div className={homeStyles.infoCard} style={{ maxWidth: '640px', marginInline: 'auto' }}>
-            <span className={homeStyles.eyebrow}>
-              {[courseShort, paper.semester_number ? `Semester ${paper.semester_number}` : '']
-                .filter(Boolean)
-                .join(' · ') || 'Question Paper'}
-            </span>
-            <h1 style={{ fontSize: 'clamp(1.5rem, 3vw, 2rem)', margin: 0 }}>
-              {paper.subject_name}
-            </h1>
-            <p style={{ color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
-              {[paper.exam_type, sessionLabel, instShort].filter(Boolean).join(' · ')}
-            </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginTop: '0.5rem' }}>
-              <Link
-                href={archiveHref}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: '0.7rem 1.3rem',
-                  borderRadius: '12px',
-                  background: 'var(--accent-deep)',
-                  color: 'var(--on-accent)',
-                  fontWeight: 700,
-                  textDecoration: 'none',
-                }}
-              >
-                Open Question Paper
-              </Link>
-            </div>
-          </div>
-        </div>
-      </main>
+      <SharedPaperView
+        courseShort={courseShort}
+        semesterNumber={paper.semester_number}
+        subjectName={paper.subject_name}
+        examType={paper.exam_type}
+        sessionLabel={sessionLabel}
+        instShort={instShort}
+        archiveHref={archiveHref}
+      />
       <Footer />
     </div>
   );

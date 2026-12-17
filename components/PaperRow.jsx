@@ -5,6 +5,8 @@ import styles from '../styles/components/paper.module.css';
 import { useBookmarks } from '../hooks/useBookmarks';
 import { sharePaperLink } from '../lib/share.js';
 import ExamIntelligenceModal from './ExamIntelligenceModal';
+import { useLanguage } from './LanguageProvider';
+import { formatBytesLocalized } from '../lib/i18n/translations';
 
 function animateFlyToSaved(originEl) {
   if (typeof window === 'undefined' || !originEl) return;
@@ -99,6 +101,7 @@ function animateFlyToSaved(originEl) {
 }
 
 export default function PaperRow({ paper, aiEnabled = false, highlighted = false }) {
+  const { language, t } = useLanguage();
   const { isSaved, toggleSave } = useBookmarks();
   const [showShareToast, setShowShareToast] = useState(false);
   const [showIntelligence, setShowIntelligence] = useState(false);
@@ -152,7 +155,7 @@ export default function PaperRow({ paper, aiEnabled = false, highlighted = false
             {paper.exam_type && <span className={styles.metaTag}>{paper.exam_type}</span>}
             {paper.curriculum_scheme && <span className={styles.metaTag}>{paper.curriculum_scheme}</span>}
             {paper.file_size_bytes > 0 && (
-              <span className={styles.metaTag}>{formatBytes(paper.file_size_bytes)}</span>
+              <span className={styles.metaTag}>{formatBytesLocalized(paper.file_size_bytes, language)}</span>
             )}
           </div>
         </div>
@@ -160,22 +163,23 @@ export default function PaperRow({ paper, aiEnabled = false, highlighted = false
         <div className={styles.actionsGroup}>
           <button
             type="button"
-            className={`${styles.iconBtn} ${saved ? styles.savedBtnActive : ''}`}
+            className={`${styles.actionBtn} ${saved ? styles.savedBtnActive : ''}`}
             onClick={handleToggleSave}
-            title={saved ? 'Remove from Saved PYQs' : 'Save PYQ to Saved List'}
-            aria-label={saved ? 'Remove bookmark' : 'Bookmark paper'}
+            title={saved ? t('paper.removeSaveTitle') : t('paper.saveTitle')}
+            aria-label={saved ? t('paper.removeSaveAria') : t('paper.saveAria')}
           >
-            <svg width="18" height="18" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24">
+            <svg width="17" height="17" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
             </svg>
+            <span>{saved ? t('paper.savedLabel') : t('paper.saveLabel')}</span>
           </button>
 
           {aiEnabled && <button
             type="button"
             className={styles.iconBtn}
             onClick={() => setShowIntelligence(true)}
-            title="AI Exam Intelligence"
-            aria-label="AI Exam Intelligence"
+            title={t('paper.aiTitle')}
+            aria-label={t('paper.aiTitle')}
             style={{
               color: 'var(--accent-cyan)',
               fontWeight: 800,
@@ -184,26 +188,27 @@ export default function PaperRow({ paper, aiEnabled = false, highlighted = false
               letterSpacing: '0.03em',
             }}
           >
-            AI
+            {t('paper.aiLabel')}
           </button>}
 
           <button
             type="button"
-            className={styles.iconBtn}
+            className={styles.actionBtn}
             onClick={handleQuickShare}
-            title="Share Website Page Link"
-            aria-label="Share website page link"
+            title={t('paper.shareTitle')}
+            aria-label={t('paper.shareAria')}
           >
-            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg width="17" height="17" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
             </svg>
+            <span>{t('paper.shareLabel')}</span>
           </button>
 
           <a href={downloadUrl} className={styles.downloadButton} download>
-            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
-            Download
+            {t('paper.download')}
           </a>
         </div>
       </div>
@@ -223,7 +228,7 @@ export default function PaperRow({ paper, aiEnabled = false, highlighted = false
           zIndex: 100000,
           animation: 'fadeIn 0.25s ease-out'
         }}>
-          Share link copied to clipboard!
+          {t('paper.shareCopied')}
         </div>
       )}
       

@@ -36,9 +36,9 @@ export default async function InstitutionsIndexPage() {
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
         <section className={homeStyles.infoMain} style={{ flex: 0, paddingBottom: '2rem' }}>
           <ComingSoonNotice
-            eyebrow="Institutions Directory"
-            title="Universities & Colleges"
-            description="Select an active university or autonomous college below to open its courses, semesters, and previous year question papers. Expanded multi-institute listings are being rolled out."
+            eyebrowKey="institutionsPage.eyebrow"
+            titleKey="institutionsPage.title"
+            descriptionKey="institutionsPage.description"
             ctaHref={null}
           />
         </section>

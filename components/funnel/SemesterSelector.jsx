@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import Header from '../Header';
 import Footer from '../Footer';
@@ -5,6 +7,8 @@ import SelectorList from '../SelectorList';
 import BackButton from '../BackButton';
 import BreadcrumbNav from '../BreadcrumbNav';
 import { getBreadcrumbSteps, getBackUrl } from '../../lib/navigation';
+import { useLanguage } from '../LanguageProvider';
+import { translateSemesterLabel } from '../../lib/i18n/translations';
 
 export default function SemesterSelector({
   university,
@@ -20,6 +24,7 @@ export default function SemesterSelector({
   kickerOverride = null,
   summaryText = null,
 }) {
+  const { language, t } = useLanguage();
   const steps = getBreadcrumbSteps({ university, uniRecord, collegeRecord, courseRecord });
   const backUrl = getBackUrl({ university, uniRecord, collegeRecord, courseRecord });
   const activeInstCode = collegeRecord?.code || uniRecord?.code || university;
@@ -50,30 +55,34 @@ export default function SemesterSelector({
           semesters.map((semItem, idx) => {
             const isObj = typeof semItem === 'object' && semItem !== null;
             const semNum = isObj ? semItem.semester_number : String(semItem).replace(/\D+/g, '') || String(idx + 1);
-            const semLabel = isObj ? semItem.name || `Semester ${semItem.semester_number}` : String(semItem);
+            const rawSemLabel = isObj ? semItem.name || `Semester ${semItem.semester_number}` : String(semItem);
+            const semLabel = translateSemesterLabel(rawSemLabel, language);
             const subtitle = isObj && semItem.subtitle
               ? semItem.subtitle
               : isObj && semItem.subjectCount != null
-                ? `${semItem.subjectCount} subject(s) in archive`
-                : 'Previous Year Question Papers';
+                ? t(
+                    semItem.subjectCount === 1
+                      ? 'semester.subjectCountSingular'
+                      : 'semester.subjectCountPlural',
+                    { count: semItem.subjectCount }
+                  )
+                : t('semester.subtitleFallback');
             const href = hrefBuilder
               ? hrefBuilder(semItem)
               : `/institutions/${activeInstCode}/${courseRecord.code}/${semNum}`;
-            const stepNum = (idx + 1).toString().padStart(2, '0');
             return (
               <SelectorList
-                key={isObj ? semItem.id || semNum : semLabel}
-                stepNumber={stepNum}
+                key={isObj ? semItem.id || semNum : rawSemLabel}
                 title={semLabel}
                 subtitle={subtitle}
-                levelText="Active Archive"
+                levelText={null}
                 href={href}
               />
             );
           })
         ) : (
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', padding: '1.5rem 0' }}>
-            No semesters or subjects found for this programme yet.
+            {t('semester.empty')}
           </p>
         )}
       </div>

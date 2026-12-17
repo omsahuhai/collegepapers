@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import Header from '../Header';
 import Footer from '../Footer';
@@ -5,6 +7,7 @@ import SelectorList from '../SelectorList';
 import BackButton from '../BackButton';
 import BreadcrumbNav from '../BreadcrumbNav';
 import { getBreadcrumbSteps, getBackUrl } from '../../lib/navigation';
+import { useLanguage } from '../LanguageProvider';
 
 export default function CourseSelector({
   university,
@@ -19,6 +22,7 @@ export default function CourseSelector({
   kickerOverride = null,
   summaryText = null,
 }) {
+  const { language, t } = useLanguage();
   const steps = getBreadcrumbSteps({ university, uniRecord, collegeRecord });
   const backUrl = getBackUrl({ university, uniRecord, collegeRecord });
   const activeInstCode = collegeRecord?.code || uniRecord?.code || university;
@@ -29,7 +33,7 @@ export default function CourseSelector({
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
         <div>
           <span style={{ fontSize: '0.78rem', color: 'var(--accent-cyan)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            {kickerOverride || 'Course & Program Selection'}
+            {kickerOverride || t('course.kickerFallback')}
           </span>
           <HeadingTag style={{ fontSize: '1.45rem', marginTop: '0.2rem', fontWeight: 700 }}>
             {titleOverride || (collegeRecord ? collegeRecord.name : uniRecord?.name || university)}
@@ -46,25 +50,29 @@ export default function CourseSelector({
 
       <div style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
         {courses && courses.length > 0 ? (
-          courses.map((course, idx) => {
+          courses.map((course) => {
             const href = hrefBuilder
               ? hrefBuilder(course)
               : `/institutions/${activeInstCode}/${course.code}`;
-            const stepNum = (idx + 1).toString().padStart(2, '0');
+            const rawSubtitle = course.degree_level || course.subtitle;
+            const localizedSubtitle = !rawSubtitle || rawSubtitle === 'Degree Program'
+              ? t('course.subtitleFallback')
+              : language === 'hi'
+                ? rawSubtitle.replace('Degree Program', t('course.subtitleFallback'))
+                : rawSubtitle;
             return (
               <SelectorList
                 key={course.id}
-                stepNumber={stepNum}
                 title={course.display_name || course.name || course.code}
-                subtitle={course.degree_level || course.subtitle || 'Degree Program'}
-                levelText={(course.code || 'COURSE').toUpperCase()}
+                subtitle={localizedSubtitle}
+                levelText={course.code ? course.code.toUpperCase() : null}
                 href={href}
               />
             );
           })
         ) : (
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', padding: '1.5rem 0' }}>
-            No active programmes have been published for this institution yet.
+            {t('course.empty')}
           </p>
         )}
       </div>

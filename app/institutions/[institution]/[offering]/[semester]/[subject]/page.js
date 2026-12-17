@@ -204,6 +204,9 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
     alternateAvailabilityNotice = {
       targetCategory: 'private',
       count: privateResult.papers.length,
+      subjectName: subject.subject_name,
+      yearsText: privYears || '',
+      typesText: privTypes.join(', '),
       href: `${academicPath(institution.code, offering.code, semesterNumber, {
         subject_code: safeSlug,
       })}?category=private`,
@@ -223,6 +226,9 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
     alternateAvailabilityNotice = {
       targetCategory: 'regular',
       count: regularResult.papers.length,
+      subjectName: subject.subject_name,
+      yearsText: regYears || '',
+      typesText: '',
       href: academicPath(institution.code, offering.code, semesterNumber, {
         subject_code: safeSlug,
       }),

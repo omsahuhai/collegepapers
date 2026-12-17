@@ -13,8 +13,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 1.15rem;
-  padding-bottom: 0.85rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
   border-bottom: 1px solid var(--border-subtle);
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -35,6 +35,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .headerTitle {
@@ -83,15 +84,56 @@
   min-width: 120px;
 }
 
+.labelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  min-height: 20px;
+}
+
 .label {
   font-size: 0.75rem;
   color: var(--text-primary);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+  cursor: pointer;
+}
+
+.stateChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0.2rem 0.48rem;
+  border-radius: 9999px;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+
+.stateChipSelected {
+  background: var(--tint-blue);
+  color: var(--text-accent);
+  border: 1px solid var(--card-selected-border);
+}
+
+.stateChipRequired {
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-crisp);
+}
+
+.stateChipDisabled {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px dashed var(--border-crisp);
 }
 
 .select {
@@ -100,35 +142,73 @@
   -moz-appearance: none;
   width: 100%;
   height: 44px;
-  padding: 0.65rem 2.1rem 0.65rem 0.85rem;
+  padding: 0.6rem 2.25rem 0.6rem 0.85rem;
   border-radius: 12px;
-  background: var(--surface-card);
+  background-color: var(--surface-card);
   color: var(--text-primary);
-  border: 1px solid var(--border-crisp);
+  border: 1.5px solid var(--border-crisp);
   outline: none;
+  font-family: var(--font-sans);
   font-size: 0.94rem;
   font-weight: 600;
   cursor: pointer;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23181c22' stroke-width='2.2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 0.85rem center;
-  background-size: 1.1rem;
+  background-position: right 0.8rem center;
+  background-size: 1.05rem;
   box-shadow: var(--shadow-vault);
-  transition: all 0.15s ease-out;
+  transition: var(--transition-smooth);
 }
 
 :global([data-theme='dark']) .select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23c0c7d5' stroke-width='2.2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
 }
 
+/* Selected state: tinted surface + crisp highlight border + strong text */
+.selectSelected {
+  background-color: var(--card-selected-bg);
+  border-color: var(--card-selected-border);
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+/* Placeholder (needs selection, enabled): clear clickable border + muted prompt text */
+.selectPlaceholder {
+  background-color: var(--surface-card);
+  border-color: var(--border-crisp);
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+/* Hover for enabled selects */
+.select:hover:not(:disabled) {
+  border-color: var(--border-hover);
+  background-color: var(--surface-card-hover);
+}
+
+.selectSelected:hover:not(:disabled) {
+  background-color: var(--tint-blue);
+  border-color: var(--border-hover);
+}
+
+/* Keyboard focus */
+.select:focus-visible,
 .select:focus {
   border-color: var(--border-hover);
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
+/* Disabled state: dashed border, muted band surface, no shadow, dimmed chevron */
+.selectDisabled,
 .select:disabled {
-  opacity: 0.6;
+  background-color: var(--surface-band);
+  border: 1px dashed var(--border-crisp);
+  color: var(--text-muted);
+  font-weight: 500;
+  opacity: 0.72;
   cursor: not-allowed;
+  box-shadow: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23949ca9' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
 }
 
 .select option {
@@ -151,17 +231,19 @@
   border-radius: 12px;
   background: var(--tab-active-bg);
   color: var(--tab-active-fg);
-  border: 1px solid var(--tab-active-bg);
+  border: 1.5px solid var(--tab-active-bg);
+  font-family: var(--font-display);
   font-size: 0.95rem;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease-out;
+  transition: var(--transition-smooth);
   height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   box-shadow: var(--shadow-vault);
+  white-space: nowrap;
 }
 
 .submitBtn:hover:not(:disabled) {
@@ -169,12 +251,35 @@
   border-color: var(--accent-deep);
 }
 
+.submitBtn:focus-visible {
+  outline: none;
+  border-color: var(--border-hover);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
 .submitBtn:disabled {
-  background: var(--surface-card);
+  background: var(--surface-band);
   color: var(--text-muted);
-  border: 1px solid var(--border-crisp);
+  border: 1px dashed var(--border-crisp);
+  opacity: 0.72;
   cursor: not-allowed;
   box-shadow: none;
+}
+
+.helperText {
+  margin-top: 0.85rem;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.helperTextMuted {
+  color: var(--text-secondary);
+}
+
+.helperTextReady {
+  color: var(--text-accent);
+  font-weight: 500;
 }
 
 .spinnerContainer {

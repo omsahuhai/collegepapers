@@ -2,10 +2,12 @@
 
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
+import { useLanguage } from './LanguageProvider';
 
 export default function ThemeToggle() {
   const [mounted, setMounted] = useState(false);
   const { theme, resolvedTheme, setTheme } = useTheme();
+  const { t } = useLanguage();
 
   useEffect(() => {
     setMounted(true);
@@ -47,8 +49,8 @@ export default function ThemeToggle() {
         flexShrink: 0,
         transition: 'var(--transition-smooth)',
       }}
-      aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-      title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+      aria-label={isDark ? t('theme.toLight') : t('theme.toDark')}
+      title={isDark ? t('theme.toLight') : t('theme.toDark')}
     >
       {isDark ? (
         <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">

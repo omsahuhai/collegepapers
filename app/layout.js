@@ -1,5 +1,6 @@
 import '../styles/globals.css';
 import { ThemeProvider } from '../components/ThemeProvider';
+import { LanguageProvider } from '../components/LanguageProvider';
 import { SITE_ORIGIN } from '../lib/seo/shared.mjs';
 
 export const metadata = {
@@ -23,7 +24,9 @@ export default function RootLayout({ children }) {
     <html lang="en" suppressHydrationWarning>
       <body>
         <ThemeProvider attribute="data-theme" defaultTheme="system" enableSystem>
-          {children}
+          <LanguageProvider>
+            {children}
+          </LanguageProvider>
         </ThemeProvider>
       </body>
     </html>

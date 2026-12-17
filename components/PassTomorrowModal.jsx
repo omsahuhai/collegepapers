@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
+import { useLanguage } from './LanguageProvider';
 
 // Fade-in single input step component
-function StepInput({ question, value, onChange, onEnter, placeholder, exampleText }) {
+function StepInput({ question, value, onChange, onEnter, placeholder, exampleText, enterPrompt }) {
   const inputRef = useRef(null);
   useEffect(() => {
     if (inputRef.current) inputRef.current.focus();
@@ -41,13 +42,14 @@ function StepInput({ question, value, onChange, onEnter, placeholder, exampleTex
         </p>
       )}
       <p style={{ marginTop: '2rem', color: 'var(--text-muted)', fontSize: '0.8rem', opacity: value.trim() ? 1 : 0, transition: 'opacity 0.2s' }}>
-        Press Enter ↵
+        {enterPrompt}
       </p>
     </div>
   );
 }
 
 export default function PassTomorrowModal({ paper, onClose }) {
+  const { t } = useLanguage();
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [strategy, setStrategy] = useState(null);
@@ -69,10 +71,10 @@ export default function PassTomorrowModal({ paper, onClose }) {
   useEffect(() => {
     if (loading) {
       const texts = [
-        "Understanding your preparation...",
-        "Reading previous papers...",
-        "Finding the fastest path...",
-        "Creating your strategy..."
+        t('passModal.loading1'),
+        t('passModal.loading2'),
+        t('passModal.loading3'),
+        t('passModal.loading4'),
       ];
       let i = 0;
       setLoadingText(texts[0]);
@@ -82,7 +84,7 @@ export default function PassTomorrowModal({ paper, onClose }) {
       }, 1500);
       return () => clearInterval(interval);
     }
-  }, [loading]);
+  }, [loading, t]);
 
   const generateStrategy = async () => {
     setLoading(true);
@@ -105,11 +107,11 @@ export default function PassTomorrowModal({ paper, onClose }) {
       });
       if (!res.ok) {
          const errData = await res.json().catch(() => ({}));
-         throw new Error(errData.error || 'Failed to load study strategy');
+         throw new Error(errData.error || t('passModal.errorFallback'));
       }
       const data = await res.json();
       if (data.ready === false) {
-        setNotReadyMessage(data.message || 'Pre-computed AI analysis is not ready for this paper yet.');
+        setNotReadyMessage(data.message || t('passModal.notReadyFallback'));
         setStrategy(null);
       } else {
         setStrategy(data.strategy);
@@ -152,7 +154,7 @@ export default function PassTomorrowModal({ paper, onClose }) {
           position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10
         }}>
           <h3 style={{ margin: 0, fontSize: '1.1rem', color: 'var(--text-primary)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            🚀 AI Pass Strategy
+            🚀 {t('passModal.title')}
           </h3>
           <button onClick={onClose} style={{
             background: 'var(--surface-elevated)', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer',
@@ -167,22 +169,22 @@ export default function PassTomorrowModal({ paper, onClose }) {
           
           {step === 0 && (
             <>
-              <h4 style={{ color: 'var(--text-secondary)', fontWeight: 400, marginBottom: '2rem', animation: 'fadeIn 0.5s', textAlign: 'center' }}>Let&apos;s make the most of the time you have.</h4>
-              <StepInput question="When is your exam?" value={examDate} onChange={setExamDate} onEnter={nextStep}
-                placeholder="e.g. tomorrow morning" exampleText="(tomorrow morning, afternoon, evening, in 2 days)" />
+              <h4 style={{ color: 'var(--text-secondary)', fontWeight: 400, marginBottom: '2rem', animation: 'fadeIn 0.5s', textAlign: 'center' }}>{t('passModal.intro')}</h4>
+              <StepInput question={t('passModal.q1')} value={examDate} onChange={setExamDate} onEnter={nextStep}
+                placeholder={t('passModal.q1Placeholder')} exampleText={t('passModal.q1Example')} enterPrompt={t('passModal.pressEnter')} />
             </>
           )}
           {step === 1 && (
-            <StepInput question="How many hours can you actually study?" value={studyHours} onChange={setStudyHours} onEnter={nextStep}
-              placeholder="e.g. 6" exampleText="Enter a number of hours (2, 4, 8, 12)" />
+            <StepInput question={t('passModal.q2')} value={studyHours} onChange={setStudyHours} onEnter={nextStep}
+              placeholder={t('passModal.q2Placeholder')} exampleText={t('passModal.q2Example')} enterPrompt={t('passModal.pressEnter')} />
           )}
           {step === 2 && (
-            <StepInput question="How much syllabus have you completed?" value={completedSyllabus} onChange={setCompletedSyllabus} onEnter={nextStep}
-              placeholder="e.g. 25" exampleText="Enter a percentage (0, 25, 50, 75)" />
+            <StepInput question={t('passModal.q3')} value={completedSyllabus} onChange={setCompletedSyllabus} onEnter={nextStep}
+              placeholder={t('passModal.q3Placeholder')} exampleText={t('passModal.q3Example')} enterPrompt={t('passModal.pressEnter')} />
           )}
           {step === 3 && (
-            <StepInput question="What is your goal?" value={goal} onChange={setGoal} onEnter={nextStep}
-              placeholder="e.g. Just pass" exampleText="(pass, 60%, 75%, highest possible)" />
+            <StepInput question={t('passModal.q4')} value={goal} onChange={setGoal} onEnter={nextStep}
+              placeholder={t('passModal.q4Placeholder')} exampleText={t('passModal.q4Example')} enterPrompt={t('passModal.pressEnter')} />
           )}
           
           {loading && (
@@ -206,17 +208,17 @@ export default function PassTomorrowModal({ paper, onClose }) {
               <svg width="48" height="48" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ marginBottom: '1rem' }}>
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
-              <h3>Error generating strategy</h3>
+              <h3>{t('passModal.errorHeading')}</h3>
               <p>{error}</p>
-              <button onClick={() => setStep(0)} style={{ marginTop: '1.5rem', padding: '0.75rem 1.5rem', background: 'var(--surface-elevated)', border: '1px solid var(--border-crisp)', color: 'var(--text-primary)', borderRadius: '8px', cursor: 'pointer', fontWeight: 600 }}>Try Again</button>
+              <button onClick={() => setStep(0)} style={{ marginTop: '1.5rem', padding: '0.75rem 1.5rem', background: 'var(--surface-elevated)', border: '1px solid var(--border-crisp)', color: 'var(--text-primary)', borderRadius: '8px', cursor: 'pointer', fontWeight: 600 }}>{t('passModal.tryAgain')}</button>
             </div>
           )}
 
           {notReadyMessage && !loading && (
             <div style={{ textAlign: 'center', animation: 'fadeUp 0.3s', color: 'var(--text-secondary)', maxWidth: '460px' }}>
-              <h3 style={{ color: 'var(--text-primary)', marginBottom: '0.75rem' }}>Study plan not ready yet</h3>
+              <h3 style={{ color: 'var(--text-primary)', marginBottom: '0.75rem' }}>{t('passModal.notReadyHeading')}</h3>
               <p style={{ margin: 0 }}>{notReadyMessage}</p>
-              <button onClick={onClose} style={{ marginTop: '1.5rem', padding: '0.75rem 1.5rem', background: 'var(--surface-elevated)', border: '1px solid var(--border-crisp)', color: 'var(--text-primary)', borderRadius: '8px', cursor: 'pointer', fontWeight: 600 }}>Close</button>
+              <button onClick={onClose} style={{ marginTop: '1.5rem', padding: '0.75rem 1.5rem', background: 'var(--surface-elevated)', border: '1px solid var(--border-crisp)', color: 'var(--text-primary)', borderRadius: '8px', cursor: 'pointer', fontWeight: 600 }}>{t('passModal.close')}</button>
             </div>
           )}
 
@@ -224,18 +226,18 @@ export default function PassTomorrowModal({ paper, onClose }) {
             <div style={{ width: '100%', animation: 'fadeUp 0.5s ease-out' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', marginBottom: '2.5rem', flexWrap: 'wrap' }}>
                 <div style={{ flex: 1, background: 'var(--surface-elevated)', padding: '1.5rem', borderRadius: '16px', textAlign: 'center', border: '1px solid var(--border-crisp)' }}>
-                  <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 600 }}>Topics Analyzed</p>
+                  <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 600 }}>{t('passModal.topicsAnalyzed')}</p>
                   <h2 style={{ margin: '0.5rem 0 0 0', color: 'var(--accent-cyan)', fontSize: '3rem', fontWeight: 800 }}>{strategy.topicsAnalyzedCount ?? 0}</h2>
                 </div>
                 <div style={{ flex: 1, background: 'var(--surface-elevated)', padding: '1.5rem', borderRadius: '16px', textAlign: 'center', border: '1px solid var(--border-crisp)' }}>
-                  <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 600 }}>Historical Papers</p>
+                  <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 600 }}>{t('passModal.historicalPapers')}</p>
                   <h2 style={{ margin: '0.5rem 0 0 0', color: 'var(--text-primary)', fontSize: '3rem', fontWeight: 800 }}>{strategy.historicalPapersCount ?? 1}</h2>
                 </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem', marginBottom: '2.5rem' }}>
                 <div>
-                  <h4 style={{ color: 'var(--accent-cyan)', fontSize: '1rem', marginBottom: '1rem', borderBottom: '1px solid var(--border-crisp)', paddingBottom: '0.5rem', letterSpacing: '0.05em' }}>FOCUS FIRST</h4>
+                  <h4 style={{ color: 'var(--accent-cyan)', fontSize: '1rem', marginBottom: '1rem', borderBottom: '1px solid var(--border-crisp)', paddingBottom: '0.5rem', letterSpacing: '0.05em' }}>{t('passModal.focusFirst')}</h4>
                   <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                     {strategy.focusTopics?.map((topic, i) => (
                       <li key={i} style={{ background: 'var(--border-highlight)', color: 'var(--text-primary)', padding: '0.85rem 1rem', borderRadius: '10px', fontSize: '0.95rem', display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
@@ -246,7 +248,7 @@ export default function PassTomorrowModal({ paper, onClose }) {
                 </div>
                 
                 <div>
-                  <h4 style={{ color: 'var(--accent-orange)', fontSize: '1rem', marginBottom: '1rem', borderBottom: '1px solid var(--border-crisp)', paddingBottom: '0.5rem', letterSpacing: '0.05em' }}>LOWER PRIORITY</h4>
+                  <h4 style={{ color: 'var(--accent-orange)', fontSize: '1rem', marginBottom: '1rem', borderBottom: '1px solid var(--border-crisp)', paddingBottom: '0.5rem', letterSpacing: '0.05em' }}>{t('passModal.lowerPriority')}</h4>
                   <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                     {strategy.postponeTopics?.map((topic, i) => (
                       <li key={i} style={{ background: 'var(--surface-elevated)', color: 'var(--text-secondary)', padding: '0.85rem 1rem', borderRadius: '10px', fontSize: '0.95rem' }}>
@@ -258,7 +260,7 @@ export default function PassTomorrowModal({ paper, onClose }) {
               </div>
 
               <div style={{ marginBottom: '2.5rem' }}>
-                <h4 style={{ color: 'var(--accent-amber)', fontSize: '1rem', marginBottom: '1rem', borderBottom: '1px solid var(--border-crisp)', paddingBottom: '0.5rem', letterSpacing: '0.05em' }}>RECURRING &amp; HIGH-WEIGHT QUESTIONS</h4>
+                <h4 style={{ color: 'var(--accent-amber)', fontSize: '1rem', marginBottom: '1rem', borderBottom: '1px solid var(--border-crisp)', paddingBottom: '0.5rem', letterSpacing: '0.05em' }}>{t('passModal.recurring')}</h4>
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                   {strategy.repeatedQuestions?.map((q, i) => (
                     <li key={i} style={{ background: 'var(--surface-elevated)', color: 'var(--text-primary)', padding: '1.25rem', borderRadius: '12px', fontSize: '0.95rem', borderLeft: '4px solid var(--accent-amber)', lineHeight: 1.5 }}>
@@ -269,7 +271,7 @@ export default function PassTomorrowModal({ paper, onClose }) {
               </div>
 
               <div style={{ marginBottom: '2.5rem' }}>
-                <h4 style={{ color: 'var(--text-primary)', fontSize: '1rem', marginBottom: '1rem', borderBottom: '1px solid var(--border-crisp)', paddingBottom: '0.5rem', letterSpacing: '0.05em', textTransform: 'uppercase' }}>{strategy.strategyTitle || 'REVISION TIMELINE'}</h4>
+                <h4 style={{ color: 'var(--text-primary)', fontSize: '1rem', marginBottom: '1rem', borderBottom: '1px solid var(--border-crisp)', paddingBottom: '0.5rem', letterSpacing: '0.05em', textTransform: 'uppercase' }}>{strategy.strategyTitle || t('passModal.revisionTimeline')}</h4>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                   {strategy.revisionTimeline?.map((t, i) => (
                     <div key={i} style={{ display: 'flex', gap: '1.25rem', alignItems: 'center', padding: '1rem', background: 'var(--surface-elevated)', borderRadius: '12px', border: '1px solid var(--border-crisp)' }}>
@@ -281,7 +283,7 @@ export default function PassTomorrowModal({ paper, onClose }) {
               </div>
 
               <div style={{ marginBottom: '1rem' }}>
-                <h4 style={{ color: 'var(--text-primary)', fontSize: '1rem', marginBottom: '1rem', borderBottom: '1px solid var(--border-crisp)', paddingBottom: '0.5rem', letterSpacing: '0.05em' }}>EXAM HALL STRATEGY</h4>
+                <h4 style={{ color: 'var(--text-primary)', fontSize: '1rem', marginBottom: '1rem', borderBottom: '1px solid var(--border-crisp)', paddingBottom: '0.5rem', letterSpacing: '0.05em' }}>{t('passModal.examHallStrategy')}</h4>
                 <ul style={{ paddingLeft: '1.5rem', color: 'var(--text-secondary)', lineHeight: 1.7, fontSize: '0.95rem' }}>
                   {strategy.examHallStrategy?.map((tip, i) => (
                     <li key={i} style={{ marginBottom: '0.75rem' }}>{tip}</li>

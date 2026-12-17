@@ -27,11 +27,11 @@ export default function ProgramsPage() {
       <Header />
       <main className={homeStyles.infoMain}>
         <ComingSoonNotice
-          eyebrow="Degree Programs"
-          title="Browse by Program"
-          description="Cross-institution program filtering is coming soon. Meanwhile, select your university or college first to browse every active degree program, semester, and subject archive."
+          eyebrowKey="programs.eyebrow"
+          titleKey="programs.title"
+          descriptionKey="programs.description"
           ctaHref="/institutions"
-          ctaLabel="Choose Your Institution"
+          ctaLabelKey="programs.cta"
         />
       </main>
       <Footer />
