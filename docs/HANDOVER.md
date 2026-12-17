@@ -27,6 +27,10 @@ PRO-1 repo maintenance and PRO-2 advisor hardening were independently tested, me
 
 The feature worktree contains the admin UX overhaul. The independent local fixture and browser retest passed, and review confirmed the usage analytics, empty-state action and guided scheme scope findings are resolved. The screenshot-enabled browser harness passed its viewport-width and rapid-submit assertions on disposable loopback fixtures. The changes remain in the local feature worktree for founder review.
 
+## Bulk paper intake
+
+**Papers → Bulk Upload** uses filename evidence and scoped catalogue entries to suggest per-file metadata. Admins review and select files, upload verified drafts sequentially and publish selected drafts as a separate action. The [pilot guide](PILOT_ONBOARDING.md#3-upload-pilot-papers) covers duplicate review and interrupted uploads. Branded replacement remains a separate workflow to design. The feature requires founder approval before production release.
+
 ## Resume safely
 
 1. Fetch and inspect `origin/main`, `origin/develop`, open PRs and the latest checks. Use an isolated feature branch based on the reviewed development line (`origin/develop` or `origin/main`). Incorporate any missing release ancestry through a reviewed PR, without force-pushing.

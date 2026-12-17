@@ -2238,3 +2238,43 @@
   grid-column: 1 / -1;
   gap: 0.5rem;
 }
+
+.bulkDrop {
+  padding: 1rem;
+  border: 1px dashed var(--border-crisp);
+  border-radius: 12px;
+}
+
+.bulkTable td {
+  min-width: 9rem;
+  overflow-wrap: anywhere;
+}
+
+.bulkTable td:first-child {
+  min-width: auto;
+}
+
+.bulkEditor {
+  display: grid;
+  gap: 0.75rem;
+  min-inline-size: 0;
+  border: 1px solid var(--border-crisp);
+  border-radius: 12px;
+  padding: 0.85rem;
+}
+
+.bulkEditor legend {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.bulkFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.75rem;
+}
+
+.bulkFields select {
+  min-width: 0;
+  width: 100%;
+}

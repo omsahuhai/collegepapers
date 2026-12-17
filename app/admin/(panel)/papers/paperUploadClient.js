@@ -215,10 +215,49 @@ export function uploadFileToSignedUrl(signedUrl, file, onProgress) {
   });
 }
 
+export async function requestPaperUploadIntent({
+  file, conductingInstitutionId, examinationCategoryId, assessmentTypeId, academicProgramId,
+  academicSchemeId, semesterId, schemeSubjectId, offeringLocalSubjectId,
+  examinationYear, examinationSession, title, studentCategories, clientUploadId, checkOnly = false,
+}) {
+  const response = await fetch('/api/upload/intent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      conducting_institution_id: conductingInstitutionId,
+      examination_category_id: examinationCategoryId,
+      assessment_type_id: assessmentTypeId || null,
+      academic_program_id: academicProgramId,
+      academic_scheme_id: academicSchemeId,
+      semester_id: semesterId,
+      scheme_subject_id: schemeSubjectId || null,
+      offering_local_subject_id: offeringLocalSubjectId || null,
+      examination_year: examinationYear,
+      examination_session: examinationSession,
+      title: typeof title === 'string' && title.trim() ? title.trim() : null,
+      original_filename: file.name,
+      file_size_bytes: file.size,
+      student_categories: studentCategories,
+      client_upload_id: clientUploadId,
+      check_only: checkOnly,
+    }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || (checkOnly ? !data.success : !data.paper_id || !data.signed_url)) {
+    const error = new Error(data.error || `Could not check upload details (${response.status}).`);
+    if (response.status === 409 && data.code === 'PAPER_INTENT_DUPLICATE_NO_WRITE') {
+      error.code = data.code;
+      error.existingPaperId = data.existing_paper_id;
+    }
+    throw error;
+  }
+  return data;
+}
+
 /**
  * Single canonical upload + finalize + optional publish pipeline shared by BOTH
  * Single Paper Upload and Bulk Paper Upload.
- * Cleans up a draft when storage PUT fails before finalization begins.
+ * Retains the original draft when an upload is interrupted.
  */
 export async function uploadSinglePaperPipeline({
   file,
@@ -235,6 +274,7 @@ export async function uploadSinglePaperPipeline({
   studentCategories = ['regular'],
   title = '',
   publishNow = false,
+  clientUploadId = null,
   onStageChange = null,
   onPaperId = null,
   onIntent = null,
@@ -261,35 +301,12 @@ export async function uploadSinglePaperPipeline({
   }
 
   onStageChange?.('creating_intent');
-  const intentRes = await fetch('/api/upload/intent', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      conducting_institution_id: conductingInstitutionId,
-      examination_category_id: examinationCategoryId,
-      assessment_type_id: assessmentTypeId || null,
-      academic_program_id: academicProgramId,
-      academic_scheme_id: academicSchemeId,
-      semester_id: semesterId,
-      scheme_subject_id: schemeSubjectId || null,
-      offering_local_subject_id: offeringLocalSubjectId || null,
-      examination_year: sessionCheck.year,
-      examination_session: sessionCheck.session,
-      title: typeof title === 'string' && title.trim() ? title.trim() : null,
-      original_filename: file.name,
-      file_size_bytes: file.size,
-      student_categories: studentCategories,
-    }),
+  const intentData = await requestPaperUploadIntent({
+    file, conductingInstitutionId, examinationCategoryId, assessmentTypeId, academicProgramId,
+    academicSchemeId, semesterId, schemeSubjectId, offeringLocalSubjectId,
+    examinationYear: sessionCheck.year, examinationSession: sessionCheck.session,
+    title, studentCategories, clientUploadId,
   });
-
-  const intentData = await intentRes.json().catch(() => ({}));
-  if (!intentRes.ok || !intentData?.paper_id || !intentData?.signed_url) {
-    const error = new Error(intentData?.error || `Failed creating upload intent (${intentRes.status}).`);
-    if (intentRes.status === 409 && intentData?.code === 'PAPER_INTENT_DUPLICATE_NO_WRITE') {
-      error.code = 'PAPER_INTENT_DUPLICATE_NO_WRITE';
-    }
-    throw error;
-  }
 
   const paperId = intentData.paper_id;
   onPaperId?.(paperId);

@@ -5,6 +5,7 @@ import { verifyAdminRole, writeAuditLog, buildCanonicalStoragePath, PAPERS_STORA
 import { requireApiAdminSession } from '../../../../lib/admin/session.js';
 import { mapDatabaseError } from '../../../../lib/admin-auth.js';
 import {
+  normalizePathSlug,
   validatePaperHierarchySelection,
   validateSessionIncludesYear,
   validateStudentCategoriesForExam,
@@ -27,6 +28,10 @@ export async function POST(request) {
       body = await request.json();
     } catch {
       return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
+    }
+
+    if (!body || typeof body !== 'object' || (body.client_upload_id != null && (typeof body.client_upload_id !== 'string' || !UUID_REGEX.test(body.client_upload_id)))) {
+      return NextResponse.json({ error: 'Invalid upload request.' }, { status: 400 });
     }
 
     // 1. Validate required UUID fields
@@ -239,7 +244,7 @@ export async function POST(request) {
       authorityCode = authority.code;
     }
 
-    const canonicalPath = buildCanonicalStoragePath({
+    const pathDetails = {
       authorityCode: authorityCode || 'univ',
       programCode: program.code || 'prog',
       schemeCode: scheme.code || 'scheme',
@@ -248,25 +253,52 @@ export async function POST(request) {
       categoryCode: category.category_code || 'semester_exam',
       session: normalizedSession || String(examYear),
       assessmentCode: assessmentType?.code || null,
-    });
-    const { data: existingPapers, error: existingError } = await supabase
-      .from('papers')
-      .select('id')
-      .eq('storage_bucket', PAPERS_STORAGE_BUCKET)
-      .eq('storage_path', canonicalPath)
-      .limit(1);
-    if (existingError) {
+    };
+    const canonicalPath = buildCanonicalStoragePath(pathDetails);
+    const sessionKey = (value) => normalizePathSlug(value).replace(/[-_]/g, '');
+    // Reserve the destination through the existing primary-key constraint, even
+    // while the draft's actual object lives at an independent random incoming key.
+    const reservationPath = buildCanonicalStoragePath({ ...pathDetails, session: sessionKey(normalizedSession) });
+    const destinationHash = crypto.createHash('sha256').update(PAPERS_STORAGE_BUCKET + '/' + reservationPath).digest('hex');
+    const paperId = [
+      destinationHash.slice(0, 8), destinationHash.slice(8, 12), '8' + destinationHash.slice(13, 16),
+      '8' + destinationHash.slice(17, 20), destinationHash.slice(20, 32),
+    ].join('-');
+
+    async function duplicate(existing) {
+      const scope = existing && await verifyAdminRole({ userId, institutionId: existing.conducting_institution_id });
+      return NextResponse.json({
+        error: 'A paper already exists for these examination details.',
+        code: 'PAPER_INTENT_DUPLICATE_NO_WRITE',
+        ...(scope?.authorized ? { existing_paper_id: existing.id } : {}),
+      }, { status: 409 });
+    }
+
+    const columns = 'id, conducting_institution_id, examination_session';
+    let academicLookup = supabase.from('papers').select(columns)
+      .eq('academic_scheme_id', scheme.id)
+      .eq('semester_id', semester.id)
+      .eq('examination_category_id', category.id)
+      .eq('examination_year', examYear);
+    academicLookup = schemeSubject
+      ? academicLookup.eq('scheme_subject_id', schemeSubject.id)
+      : academicLookup.eq('offering_local_subject_id', localSubject.id);
+    if (assessmentType) academicLookup = academicLookup.eq('assessment_type_id', assessmentType.id);
+    if (category.category_code === 'internal_exams') {
+      academicLookup = academicLookup.eq('conducting_institution_id', conductingInstitution.id);
+    }
+    const [destination, academic] = await Promise.all([
+      supabase.from('papers').select(columns).eq('storage_bucket', PAPERS_STORAGE_BUCKET)
+        .eq('storage_path', canonicalPath).maybeSingle(),
+      academicLookup,
+    ]);
+    if (destination.error || academic.error) {
       return NextResponse.json({ error: 'Unable to check for an existing paper.' }, { status: 503 });
     }
-    if (existingPapers?.length) {
-      return NextResponse.json(
-        {
-          error: 'A paper already exists for these examination details. Change the details or review Papers.',
-          code: 'PAPER_INTENT_DUPLICATE_NO_WRITE',
-        },
-        { status: 409 }
-      );
-    }
+    const existing = destination.data || academic.data?.find((item) =>
+      sessionKey(item.examination_session) === sessionKey(normalizedSession));
+    if (existing) return duplicate(existing);
+    if (body.check_only === true) return NextResponse.json({ success: true });
 
     // 4. Generate temporary storage path under incoming/{upload_uuid}.pdf
     const uploadUuid = crypto.randomUUID();
@@ -277,6 +309,7 @@ export async function POST(request) {
       .from('papers')
       .insert([
         {
+          id: paperId,
           conducting_institution_id: body.conducting_institution_id,
           examination_category_id: body.examination_category_id,
           assessment_type_id: body.assessment_type_id || null,
@@ -295,9 +328,10 @@ export async function POST(request) {
           is_published: false,
           published_at: null,
           metadata: {
+            ...(body.metadata && typeof body.metadata === 'object' ? body.metadata : {}),
             upload_uuid: uploadUuid,
             intent_created_by: userId,
-            ...(body.metadata && typeof body.metadata === 'object' ? body.metadata : {}),
+            client_upload_id: body.client_upload_id || null,
           },
         },
       ])
@@ -305,13 +339,8 @@ export async function POST(request) {
       .single();
 
     if (insertError?.code === '23505') {
-      return NextResponse.json(
-        {
-          error: 'A paper already exists for these examination details. Change the details or review the existing paper in Papers.',
-          code: 'PAPER_INTENT_DUPLICATE_NO_WRITE',
-        },
-        { status: 409 }
-      );
+      const { data: reservedPaper } = await supabase.from('papers').select(columns).eq('id', paperId).maybeSingle();
+      return duplicate(reservedPaper);
     }
 
     if (insertError || !paper) {

@@ -257,9 +257,9 @@ async function run() {
           is_active: true,
         },
         {
-          code: `test-84-bsc-${nonce}`,
-          name: `TEST_ 84 BSc ${nonce}`,
-          award_name: 'BSc',
+          code: `test-84-bcom-${nonce}`,
+          name: `TEST_ 84 BCom ${nonce}`,
+          award_name: 'BCom',
           degree_level: 'undergraduate',
           is_active: true,
         },
@@ -267,7 +267,7 @@ async function run() {
       .select('*');
     if (pErr) throw pErr;
     const prog1 = progRows.find((r) => r.code.includes('bca'));
-    const prog2 = progRows.find((r) => r.code.includes('bsc'));
+    const prog2 = progRows.find((r) => r.code.includes('bcom'));
     createdProgramIds.push(prog1.id, prog2.id);
 
     const { data: schRows, error: sErr } = await serviceClient
@@ -358,7 +358,7 @@ async function run() {
           awarding_institution_id: instB.id,
           examination_authority_id: instB.id,
           code: `test-84-off-b-${nonce}`,
-          display_name: 'TEST_ BSc Inst B',
+          display_name: 'TEST_ BCom Inst B',
           is_active: true,
         },
       ])
@@ -451,6 +451,11 @@ async function run() {
     const adminB = await createRoleUser(instBAdminEmail, 'institution_admin', instB.id);
     console.log('  ✓ Seeded institutions, schemes, subjects, local elective, assessment types, and 5 role accounts.');
     if (process.env.COLLEGEPAPERS_ADMIN_BROWSER_SCENARIOS === '1') {
+      const { runBulkPaperBrowserScenario } = await import('./bulk-paper-browser-scenario.mjs');
+      await runBulkPaperBrowserScenario({
+        BASE_URL, serviceClient, nonce, superUser, editorA, instA, instB, prog1, prog2, sch1, sem1Sch1,
+        subjDS, subjPHY, semCat, atB, createdPaperIds, createdStoragePaths,
+      });
       const { runAdminBrowserScenarios } = await import('./admin-ux-browser-scenarios.mjs');
       await runAdminBrowserScenarios({
         BASE_URL, serviceClient, nonce, superUser, adminA, editorA, instA, instB,
