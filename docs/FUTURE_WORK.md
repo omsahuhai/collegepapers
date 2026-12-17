@@ -201,6 +201,9 @@ Use this register for open and deferred work. Record resolutions and evidence in
 
 ## 8. Admin Panel (Phase 8)
 
+- **ADMIN-UX-01 local verification.** The independent fixture and browser retests passed, including screenshots, viewport-width checks and one upload intent for rapid submissions. Late identical-PDF conflicts still require manual review of the existing draft. Hosted Preview verification and release require separate approval.
+
+
 - **Optional custom SMTP / Supabase email-invite switch**
   - *What it is:* Tasks `8.2`/`8.3` issue one-time temporary passwords (`must_change_password = true`) for onboarding and resets because no custom SMTP provider is configured.
   - *Why deferred:* Pending founder preference on whether to configure custom SMTP (`inviteUserByEmail`).

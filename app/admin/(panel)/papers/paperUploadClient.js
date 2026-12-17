@@ -65,7 +65,7 @@ export function getAvailableSchemesForSelection({
 
   return schemes.filter(
     (s) =>
-      s.academic_program_id === programId &&
+      s.is_active !== false && s.academic_program_id === programId &&
       (adoptedSchemeIds.has(s.id) || s.authority_institution_id === institutionId)
   );
 }
@@ -97,7 +97,7 @@ export function getAvailableSubjectsForSelection({
   if (!institutionId || !programId || !schemeId || !semesterId) return [];
 
   const schemeItems = schemeSubjects
-    .filter((s) => s.academic_scheme_id === schemeId && s.semester_id === semesterId)
+    .filter((s) => s.is_active !== false && s.academic_scheme_id === schemeId && s.semester_id === semesterId)
     .map((s) => ({
       value: `scheme:${s.id}`,
       kind: 'scheme',
@@ -128,7 +128,7 @@ export function getAvailableSubjectsForSelection({
   const localItems = localSubjects
     .filter(
       (ls) =>
-        ls.semester_id === semesterId &&
+        ls.is_active !== false && ls.semester_id === semesterId &&
         matchingOfferingIds.has(ls.institution_course_offering_id)
     )
     .map((ls) => ({
@@ -236,6 +236,8 @@ export async function uploadSinglePaperPipeline({
   title = '',
   publishNow = false,
   onStageChange = null,
+  onPaperId = null,
+  onIntent = null,
   onUploadProgress = null,
 }) {
   if (!file) {
@@ -282,10 +284,16 @@ export async function uploadSinglePaperPipeline({
 
   const intentData = await intentRes.json().catch(() => ({}));
   if (!intentRes.ok || !intentData?.paper_id || !intentData?.signed_url) {
-    throw new Error(intentData?.error || `Failed creating upload intent (${intentRes.status}).`);
+    const error = new Error(intentData?.error || `Failed creating upload intent (${intentRes.status}).`);
+    if (intentRes.status === 409 && intentData?.code === 'PAPER_INTENT_DUPLICATE_NO_WRITE') {
+      error.code = 'PAPER_INTENT_DUPLICATE_NO_WRITE';
+    }
+    throw error;
   }
 
   const paperId = intentData.paper_id;
+  onPaperId?.(paperId);
+  onIntent?.({ paperId, signedUrl: intentData.signed_url });
   let finalizeDispatched = false;
   let finalized = false;
 
@@ -332,16 +340,9 @@ export async function uploadSinglePaperPipeline({
     };
   } catch (err) {
     // A finalization request may have committed even if its response was lost.
-    if (!finalizeDispatched) {
-      await fetch('/api/papers/delete', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ paper_id: paperId, confirm: true }),
-      }).catch(() => {});
-    }
     if (finalizeDispatched && !finalized) {
       const message = err instanceof Error ? err.message : 'Finalization could not be confirmed.';
-      throw new Error(`${message} Check the existing paper in Manage Papers before retrying (paper ID: ${paperId}).`);
+      throw new Error(`${message} Check the existing paper in Papers before retrying.`);
     }
     throw err;
   }

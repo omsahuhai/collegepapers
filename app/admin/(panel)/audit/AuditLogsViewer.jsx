@@ -164,9 +164,6 @@ export default function AuditLogsViewer({ initialData }) {
       <section className={styles.heroCard} aria-labelledby="audit-heading">
         <div className={styles.heroTop}>
           <div>
-            <span className={`${styles.comingSoonPill} ${styles.activePill}`}>
-              Read-Only · Append-Only Rule #13
-            </span>
             <h1 id="audit-heading" className={styles.heroTitle}>
               Audit Log Viewer
             </h1>

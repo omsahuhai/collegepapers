@@ -81,12 +81,6 @@ export default function AnalyticsConsole({ initialData }) {
       <section className={styles.heroCard} aria-label="Analytics Console header">
         <div className={styles.heroTop}>
           <div>
-            <span className={`${styles.comingSoonPill} ${styles.activePill}`}>
-              Active ·{' '}
-              {role === 'super_admin'
-                ? 'Super Admin (Global)'
-                : `${role === 'institution_admin' ? 'Institution Admin' : 'Paper Editor'} (Read-Only)`}
-            </span>
             <h1 className={styles.heroTitle}>Comparison Groups &amp; Analytics</h1>
           </div>
           <div className={styles.actionRow}>

@@ -14,6 +14,7 @@ const params = {
 async function exercise(finalizeResponse, putFails = false) {
   const previousFetch = globalThis.fetch;
   const calls = [];
+  let capturedPaperId;
   globalThis.fetch = async (url, options) => {
     calls.push({ url, options });
     if (url === '/api/upload/intent') {
@@ -30,9 +31,9 @@ async function exercise(finalizeResponse, putFails = false) {
     throw new Error(`Unexpected request: ${url}`);
   };
   try {
-    await assert.rejects(uploadSinglePaperPipeline(params), (error) => {
+    await assert.rejects(uploadSinglePaperPipeline({ ...params, onPaperId: (id) => { capturedPaperId = id; } }), (error) => {
       if (putFails) assert.match(error.message, /Storage upload failed/);
-      else assert.match(error.message, /Manage Papers.*TEST_paper_id/);
+      else { assert.match(error.message, /existing paper in Papers/); assert.equal(capturedPaperId, paperId); }
       return true;
     });
   } finally {
@@ -51,8 +52,7 @@ test('an HTTP 5xx finalize response retains the draft', async () => {
   assert.deepEqual(calls.map(({ url }) => url), ['/api/upload/intent', signedUrl, '/api/upload/finalize']);
 });
 
-test('a signed PUT failure deletes the draft before finalization starts', async () => {
+test('a signed PUT failure retains the draft before finalization starts', async () => {
   const calls = await exercise(null, true);
-  assert.deepEqual(calls.map(({ url }) => url), ['/api/upload/intent', signedUrl, '/api/papers/delete']);
-  assert.deepEqual(JSON.parse(calls[2].options.body), { paper_id: paperId, confirm: true });
+  assert.deepEqual(calls.map(({ url }) => url), ['/api/upload/intent', signedUrl]);
 });

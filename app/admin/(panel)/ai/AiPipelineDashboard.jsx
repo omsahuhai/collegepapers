@@ -119,12 +119,6 @@ export default function AiPipelineDashboard({ initialData }) {
       <section className={styles.heroCard} aria-label="AI Pipeline overview">
         <div className={styles.heroTop}>
           <div>
-            <span className={`${styles.comingSoonPill} ${styles.activePill}`}>
-              Active ·{' '}
-              {role === 'super_admin'
-                ? 'Super Admin (Global)'
-                : `${role === 'institution_admin' ? 'Institution Admin' : 'Paper Editor'} (Read-Only)`}
-            </span>
             <h1 className={styles.heroTitle}>AI Pipeline &amp; Processing Queue</h1>
           </div>
           <div className={styles.actionRow}>

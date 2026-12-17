@@ -51,7 +51,7 @@ function mock(input) {
         eq(key, value) { this.filters.push([key, value]); return this; },
         neq() { return this; },
         in(key, value) { result.checkedHashes = value; return this; },
-        limit() { return Promise.resolve(this.selection === 'id, storage_path' ? { data: result.duplicates, error: result.duplicateError } : { data: [], error: null }); },
+        limit() { return Promise.resolve(this.selection === 'id' ? { data: result.duplicates, error: result.duplicateError } : { data: [], error: null }); },
         update(values) { this.updateValues = values; return this; },
         single() {
           if (this.updateValues) {
