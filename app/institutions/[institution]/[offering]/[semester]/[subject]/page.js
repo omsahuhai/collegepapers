@@ -2,6 +2,8 @@ import React from 'react';
 import { notFound } from 'next/navigation';
 import Header from '@/components/Header';
 import PaperArchive from '@/components/funnel/PaperArchive';
+import FeaturedVideo from '@/components/funnel/FeaturedVideo';
+import { getFeaturedVideo } from '@/lib/featured-videos';
 import {
   getInstitutionOfferingSemesterSubjects,
   resolveParentUniversityForInstitution,
@@ -193,6 +195,7 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
   };
 
   const safeSlug = safeSubjectSlug(offering, semesterNumber, subject);
+  const featuredVideo = getFeaturedVideo(institution.code, offering.code, Number(semesterNumber), safeSlug);
   const isEligible =
     Boolean(safeSlug) &&
     regularResult.status === 200 &&
@@ -300,6 +303,7 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
         activeCategory={category}
         aiEnabled={aiEnabled}
         alternateAvailabilityNotice={alternateAvailabilityNotice}
+        topSlot={featuredVideo ? <FeaturedVideo {...featuredVideo} /> : null}
       />
     </>
   );
