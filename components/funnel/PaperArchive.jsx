@@ -103,6 +103,7 @@ export default function PaperArchive({
   kickerOverride = null,
   summaryText = null,
   alternateAvailabilityNotice = null,
+  topSlot = null,
   bottomSlot = null,
 }) {
   const { language, t } = useLanguage();
@@ -158,6 +159,8 @@ export default function PaperArchive({
             </HeadingTag>
           </div>
         </div>
+
+        {topSlot}
 
         {summaryText && (
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', marginBottom: '1.25rem', lineHeight: '1.5' }}>
