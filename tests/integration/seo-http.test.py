@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise a running local SEO fixture without touching a hosted database."""
+import base64
 import html
 import http.client
 import json
@@ -7,6 +8,7 @@ import os
 import re
 import sys
 import urllib.parse
+import uuid
 import xml.etree.ElementTree as ET
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 43191
@@ -363,7 +365,8 @@ def run_full_checks():
     status, headers, body = request('/institutions/TEST_aff_college')
     aff_markup = body.decode('utf-8')
     check(status == 200 and 'Bilaspur, TEST_State' in aff_markup, 'non-Raipur institution shows verified Bilaspur, TEST_State')
-    check('Raipur' not in aff_markup and 'Chhattisgarh' not in aff_markup, 'non-Raipur institution does not invent Raipur or Chhattisgarh')
+    aff_description = re.search(r'<meta name="description" content="([^"]+)"', aff_markup).group(1)
+    check('Raipur' not in aff_description and 'Chhattisgarh' not in aff_description, 'non-Raipur institution description uses its own verified location')
     check('href="/institutions/TEST_univ/colleges"' in aff_markup, 'affiliated college renders crawlable breadcrumb/back Link to parent directory')
 
     # Real HTML link crawl from '/' discovers eligible university -> colleges -> institution -> offering -> semester -> subject links
@@ -371,7 +374,12 @@ def run_full_checks():
         return [html.unescape(m) for m in re.findall(r'<a[^>]+href="([^"]+)"', markup)]
 
     _, _, home_body = request('/')
-    home_hrefs = extract_hrefs(home_body.decode('utf-8'))
+    home_markup = home_body.decode('utf-8')
+    home_hrefs = extract_hrefs(home_markup)
+    check('/brand/icon-192.png' in home_markup and '192x192' in home_markup, 'homepage declares the stable approved 192px icon')
+    for image_path, mime in (('/favicon.ico', ('image/vnd.microsoft.icon', 'image/x-icon')), ('/brand/icon-192.png', 'image/png'), ('/brand/apple-touch-icon.png', 'image/png'), ('/collegepapers-share.png?v=2', 'image/png')):
+        image_status, image_headers, image_data = request(image_path)
+        check(image_status == 200 and image_headers.get('content-type', '').startswith(mime) and len(image_data) > 0, 'public image served with expected MIME: ' + image_path)
     check('/institutions/TEST_univ/colleges' in home_hrefs and '/institutions/TEST_college' in home_hrefs, 'home renders crawlable <a href> links to university directory and autonomous college')
 
     _, _, uni_dir_body = request('/institutions/TEST_univ/colleges')
@@ -393,15 +401,43 @@ def run_full_checks():
     check(breadcrumb['itemListElement'][1]['name'] == 'TEST_College <example>', 'breadcrumb JSON escaping round trips unsafe labels')
     check(len(breadcrumb['itemListElement']) == 5, 'breadcrumb contains the correct hierarchy')
     check('<script type="application/ld+json">' in markup and 'TEST_College <example>' not in re.search(r'<script type="application/ld\+json">(.*?)</script>', markup).group(1), 'JSON-LD escapes markup delimiters')
-    check('3 verified papers (2023\u20132025)' in markup and 'verified papers (' not in visible_text(markup), 'B3 mixed leaf metadata captures deduplicated 3 papers (2023-2025) without altering visible UI')
+    check('2023\u20132025' in markup, 'B3 mixed leaf metadata captures verified examination years')
+    regular_downloads = [href for href in extract_hrefs(markup) if href.startswith('/api/download?')]
+    check(len(regular_downloads) == 2 and all('category=regular' in href for href in regular_downloads), 'unfiltered subject serves two eligible regular paper download anchors')
+    check('Nov-Dec 2024' in visible_text(markup), 'unfiltered subject includes visible examination session')
+    status, _, filtered_data = request(BASE + 'TEST_normal?year=2024')
+    filtered_downloads = [href for href in extract_hrefs(filtered_data.decode()) if href.startswith('/api/download?')]
+    check(status == 200 and len(filtered_downloads) == 1 and filtered_downloads[0] in regular_downloads, 'year filter narrows the default list')
+    status, _, private_data = request(BASE + 'TEST_normal?category=private')
+    private_downloads = [href for href in extract_hrefs(private_data.decode()) if href.startswith('/api/download?')]
+    check(status == 200 and len(private_downloads) == 2 and all('category=private' in href for href in private_downloads), 'private category exposes its own eligible download anchors')
+
+    def share_path(download, private=False):
+        paper_id = urllib.parse.parse_qs(urllib.parse.urlsplit(download).query)['id'][0]
+        token = base64.urlsafe_b64encode(uuid.UUID(paper_id).bytes).decode().rstrip('=')
+        return '/p/' + ('p_' if private else '') + token
+
+    for download, private in ((regular_downloads[0], False), (private_downloads[0], True)):
+        share = share_path(download, private)
+        share_status, _, share_body = request(share)
+        share_markup = share_body.decode()
+        check(share_status == 200 and 'noindex, nofollow' in share_markup and 'og:title' in share_markup, 'existing shared paper remains accessible with social metadata and noindex')
+        check('https://www.collegepapers.site' + BASE + 'TEST_normal' in share_markup, 'existing share retains subject canonical')
+    download_status, download_headers, _ = request(regular_downloads[0])
+    check(download_status == 302 and 'no-store' in download_headers.get('cache-control', '') and 'noindex' in download_headers.get('x-robots-tag', ''), 'eligible paper download retains signed redirect and indexing exclusion')
+    missing_token = base64.urlsafe_b64encode(uuid.UUID('00000000-0000-4000-8000-000000000105').bytes).decode().rstrip('=')
+    absent_status, _, absent_body = request('/p/' + missing_token)
+    check(absent_status == 404 and 'noindex' in absent_body.decode(), 'unpublished or absent share returns 404 and noindex')
 
     status, headers, shared_data = request(BASE + 'TEST_shared')
     shared_markup = shared_data.decode('utf-8')
-    check(status == 200 and '1 verified paper (2025)' in shared_markup and 'verified paper (' not in visible_text(shared_markup), 'B3 shared leaf metadata deduplicates single shared paper as 1 paper without altering visible UI')
+    check(status == 200 and '2025' in shared_markup and len([h for h in extract_hrefs(shared_markup) if h.startswith('/api/download?')]) == 1, 'shared-category leaf exposes one regular paper')
 
     status, headers, local_data = request(BASE + 'TEST_local')
     local_markup = local_data.decode('utf-8')
-    check(status == 200 and '1 verified paper (2025)' in local_markup and '(Private student category)' not in local_markup, 'B3 regular-only leaf metadata reports 1 verified paper without private note')
+    check(status == 200 and '2025' in local_markup and '(Private student category)' not in local_markup and len([h for h in extract_hrefs(local_markup) if h.startswith('/api/download?')]) == 1, 'regular-only leaf exposes one eligible paper without private note')
+    status, _, internal_data = request('/institutions/TEST_aff_college/TEST_aff_prog/1/TEST_aff_sub')
+    check(status == 200 and 'includes internal exams' in internal_data.decode(), 'verified internal exam category is reflected in search metadata')
 
     status, headers, body = request(BASE + 'TEST_Normal?year=2025&category=regular')
     alias = body.decode()

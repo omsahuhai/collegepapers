@@ -466,7 +466,8 @@ test('noIndexMetadata and home/ancestor builders enforce noindex & verified DB l
 
   const colMeta = buildCollegesMetadata(uni, { isEligible: true, collegeCount: 3, paperCount: 12, years: [2023, 2025] });
   assert.equal(colMeta.alternates.canonical, `${SITE_ORIGIN}/institutions/TEST_u/colleges`);
-  assert.match(colMeta.title, /Durg, Chhattisgarh/);
+  assert.match(colMeta.title, /Durg Question Papers/);
+  assert.match(colMeta.description, /Durg, Chhattisgarh/);
   assert.equal(colMeta.title.includes('Raipur'), false);
 
   const instMeta = buildInstitutionMetadata(uni, null, { isEligible: true, offeringCount: 2, paperCount: 10, years: [2024] });

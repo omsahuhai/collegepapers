@@ -4,8 +4,10 @@ import { createDeploymentAccess } from './deployment-access.mjs';
 
 const mode = process.env.DEPLOY_ENVIRONMENT;
 const phase = process.env.DEPLOY_PHASE || 'stage';
+const developmentCandidateOnly = process.env.DEVELOPMENT_CANDIDATE_ONLY === 'true';
 assert.ok(['production', 'development'].includes(mode));
 assert.ok(['stage', 'promote'].includes(phase));
+assert.ok(!developmentCandidateOnly || (mode === 'development' && phase === 'stage'));
 const sha = process.env.RELEASE_SHA;
 assert.match(sha || '', /^[a-f0-9]{40}$/);
 const project = process.env.VERCEL_PROJECT_ID;
@@ -131,24 +133,33 @@ try {
   const smoke = await createDeploymentAccess(origin, shareSecret, {
     headers: mode === 'development' ? { 'x-collegepapers-development-access': devPassword } : {},
   });
-  assert.equal((await smoke('/')).status, 200, 'Candidate homepage failed');
+  const candidateHome = await smoke('/');
+  assert.equal(candidateHome.status, 200, 'Candidate homepage failed');
   assert.equal((await smoke('/api/admin/dashboard')).status, 401, 'Anonymous admin access was allowed');
   assert.equal((await smoke('/api/internal/ai/process-jobs', { method: 'POST' })).status, 503, 'Paused worker was enabled');
   if (mode === 'development') {
+    assert.match(candidateHome.headers.get('x-robots-tag') || '', /noindex/);
     const denied = await smoke('/', { headers: { 'x-collegepapers-development-access': '' } });
     assert.equal(denied.status, 401, 'Development access was public');
     assert.match(denied.headers.get('x-robots-tag') || '', /noindex/);
     const robots = await smoke('/robots.txt');
     assert.match(await robots.text(), /Disallow: \//);
-    await api('/v2/deployments/' + ready.id + '/aliases', 'POST', { alias: 'dev.collegepapers.site' });
-    const custom = await developmentAliasAccess(ready.id, shareSecret);
-    const customHome = await custom('/');
-    assert.equal(customHome.status, 200, 'Custom development hostname failed');
-    assert.match(customHome.headers.get('x-robots-tag') || '', /noindex/);
-    const customDenied = await custom('/', { headers: { 'x-collegepapers-development-access': '' } });
-    assert.equal(customDenied.status, 401, 'Custom development hostname was public');
-    assert.match(customDenied.headers.get('cache-control') || '', /no-store/);
-    console.log('Protected development build verified and assigned to the development hostname.');
+    if (developmentCandidateOnly) {
+      const sitemap = await smoke('/sitemap.xml');
+      assert.equal(sitemap.status, 404, 'Development candidate unexpectedly exposes a sitemap');
+      assert.match(sitemap.headers.get('x-robots-tag') || '', /noindex/);
+      console.log('Protected development release candidate verified without assigning a domain.');
+    } else {
+      await api('/v2/deployments/' + ready.id + '/aliases', 'POST', { alias: 'dev.collegepapers.site' });
+      const custom = await developmentAliasAccess(ready.id, shareSecret);
+      const customHome = await custom('/');
+      assert.equal(customHome.status, 200, 'Custom development hostname failed');
+      assert.match(customHome.headers.get('x-robots-tag') || '', /noindex/);
+      const customDenied = await custom('/', { headers: { 'x-collegepapers-development-access': '' } });
+      assert.equal(customDenied.status, 401, 'Custom development hostname was public');
+      assert.match(customDenied.headers.get('cache-control') || '', /no-store/);
+      console.log('Protected development build verified and assigned to the development hostname.');
+    }
   } else if (phase === 'stage') {
     fs.writeFileSync(recordPath, JSON.stringify({ project, sha, deployment: ready.id, rollback: rollbackId }) + '\n');
     console.log('Production candidate built and verified. Public assignment remains held.');

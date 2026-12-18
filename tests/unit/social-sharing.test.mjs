@@ -35,7 +35,7 @@ test('compact paper share token losslessly encodes UUID and private category', (
   assert.equal(encodePaperShareToken('not-a-uuid'), null);
 });
 
-test('social labels prefer recognizable short college and program names while SEO preserves full names', () => {
+test('search and social labels prefer recognizable short college and program names', () => {
   const institution = {
     id: 'inst-1',
     code: 'sagemmc',
@@ -76,8 +76,8 @@ test('social labels prefer recognizable short college and program names while SE
     },
   });
 
-  // SEO fields keep full official names and canonical
-  assert.match(meta.title, /Swami Atmanand Government English Medium Model College/);
+  // SEO fields use recognizable short names and retain the canonical
+  assert.match(meta.title, /BCA Sem 2 Papers – Model College, Hirapur/);
   assert.match(meta.description, /Download Data Structure \(CASC-06\)/);
   assert.equal(meta.alternates.canonical, `${SITE_ORIGIN}/institutions/sagemmc/bca/2/CASC-06`);
 
@@ -98,8 +98,10 @@ test('all public hub builders separate concise OG previews from full SEO copy', 
   const off = { id: 'o1', code: 'bca', display_name: 'Bachelor of Computer Applications', academic_programs: { award_name: 'BCA' } };
 
   const home = buildHomeMetadata([uni]);
-  assert.equal(home.title, 'CollegePapers | Previous Year Question Papers');
+  assert.equal(home.title, 'PRSU & Raipur College Question Papers – Free PDFs');
   assert.equal(home.openGraph.title, 'CollegePapers — Real Exam Papers, Zero Clutter');
+  const prayagrajHome = buildHomeMetadata([{ ...uni, district: 'Prayagraj', state: 'Uttar Pradesh' }]);
+  assert.doesNotMatch(prayagrajHome.title, /Raipur|PRSU/);
 
   const colleges = buildCollegesMetadata(uni, { isEligible: true, collegeCount: 1, paperCount: 7, years: ['2024'] });
   assert.equal(colleges.openGraph.title, 'PRSU Affiliated Colleges — PYQs');
@@ -109,6 +111,16 @@ test('all public hub builders separate concise OG previews from full SEO copy', 
 
   const course = buildOfferingMetadata(col, off, { isEligible: true, semesterCount: 3, paperCount: 5, years: ['2024'] });
   assert.equal(course.openGraph.title, 'BCA Previous Year Papers — Model College, Hirapur');
+  const commerce = buildOfferingMetadata(col, {
+    display_name: 'Bachelor of Commerce',
+    academic_programs: { name: 'Bachelor of Commerce', award_name: 'B.Com.' },
+  }, { isEligible: true }, uni);
+  assert.match(commerce.title, /^PRSU BCom Question Papers/);
+  const science = buildOfferingMetadata(col, {
+    display_name: 'BSc Mathematics',
+    academic_programs: { name: 'Bachelor of Science', award_name: 'B.Sc.' },
+  }, { isEligible: true }, uni);
+  assert.match(science.title, /^PRSU BSc Mathematics Question Papers/);
 
   const sem = buildSemesterMetadata(col, off, 2, { isEligible: true, subjectCount: 4, paperCount: 5, years: ['2024'] });
   assert.equal(sem.openGraph.title, 'BCA Sem 2 Question Papers — Model College, Hirapur');
