@@ -5,6 +5,7 @@ import {
   buildOfferingMetadata,
   institutionDisplayLabel,
   noIndexMetadata,
+  searchProgramLabel,
 } from '@/lib/seo/shared.mjs';
 import { getOfferingEligibilitySummary } from '@/lib/seo/discovery.js';
 import SemesterSelector from '../../../../components/funnel/SemesterSelector';
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }) {
   if (!result.enabled || result.error || !result.institution || !result.offering || !result.stats?.isEligible) {
     return noIndexMetadata();
   }
-  return buildOfferingMetadata(result.institution, result.offering, result.stats);
+  return buildOfferingMetadata(result.institution, result.offering, result.stats, result.parentUniversity);
 }
 
 export default async function OfferingSemestersPage({ params }) {
@@ -70,6 +71,7 @@ export default async function OfferingSemestersPage({ params }) {
     id: offering.id,
     code: offering.code,
     name: offeringName,
+    shortName: searchProgramLabel(offering),
   };
 
   const isIndexable = Boolean(enabled && stats?.isEligible);
@@ -88,7 +90,7 @@ export default async function OfferingSemestersPage({ params }) {
           <BreadcrumbData institution={institution} offering={offering} parent={parentUniversity} />
           <CollectionPageData
             name={`${offeringName} \u00b7 ${institutionDisplayLabel(institution)}`}
-            description={buildOfferingMetadata(institution, offering, stats).description}
+            description={buildOfferingMetadata(institution, offering, stats, parentUniversity).description}
             path={academicPath(institution.code, offering.code)}
             items={eligibleCollectionItems}
           />

@@ -64,7 +64,7 @@ export default function SubjectSelector({
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
         <div>
           <span style={{ fontSize: '0.78rem', color: 'var(--accent-cyan)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            {kickerOverride || `${(collegeRecord?.short_name || collegeRecord?.code || uniRecord?.code || university).toUpperCase()} \u2022 ${courseRecord?.name} \u2022 ${localizedSemester}`}
+            {kickerOverride || `${(collegeRecord?.short_name || collegeRecord?.code || uniRecord?.code || university).toUpperCase()} \u2022 ${courseRecord?.shortName || courseRecord?.name} \u2022 ${localizedSemester}`}
           </span>
           <HeadingTag style={{ fontSize: '1.45rem', marginTop: '0.2rem', fontWeight: 700 }}>
             {titleOverride || t('subject.titleFallback')}

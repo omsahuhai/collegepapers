@@ -38,7 +38,7 @@ export default function SemesterSelector({
             {kickerOverride || (collegeRecord ? collegeRecord.name : uniRecord?.name || university)}
           </span>
           <HeadingTag style={{ fontSize: '1.45rem', marginTop: '0.2rem', fontWeight: 700 }}>
-            {titleOverride || courseRecord?.name || courseRecord?.display_name || courseRecord?.code}
+            {titleOverride || t('semester.heading', { course: courseRecord?.shortName || courseRecord?.name || courseRecord?.display_name || courseRecord?.code })}
           </HeadingTag>
         </div>
         {topSlot}

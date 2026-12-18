@@ -15,6 +15,7 @@ import {
   formatYearRange,
   noIndexMetadata,
   safeSubjectSlug,
+  searchProgramLabel,
 } from '@/lib/seo/shared.mjs';
 
 export const dynamic = 'force-dynamic';
@@ -41,6 +42,7 @@ function summarizeCombinedPapers(regularPapers = [], privatePapers = []) {
     regularCount: regularPapers.length,
     privateCount: privatePapers.length,
     totalCount: combined.length,
+    hasInternalExams: combined.some((paper) => paper.examination_category_code === 'internal_exams'),
     examTypes,
     years,
   };
@@ -68,9 +70,12 @@ export async function generateMetadata({ params, searchParams }) {
     const safeSlug = safeSubjectSlug(offering, semester, subject);
     if (!safeSlug) return noIndexMetadata();
 
-    const [regularResult, privateResult] = await Promise.all([
+    const [regularResult, privateResult, parentUniversity] = await Promise.all([
       subjectPapers(result.institution.id, offering.id, subject.id, 'regular'),
       subjectPapers(result.institution.id, offering.id, subject.id, 'private'),
+      result.institution.institution_type === 'affiliated_college'
+        ? resolveParentUniversityForInstitution(result.institution.id)
+        : Promise.resolve(null),
     ]);
 
     const isEligible =
@@ -109,6 +114,7 @@ export async function generateMetadata({ params, searchParams }) {
     const summary = summarizeCombinedPapers(regularResult.papers, privateResult.papers);
     return buildSubjectMetadata({
       institution: result.institution,
+      parentUniversity,
       offering,
       semesterNumber: semester,
       subject,
@@ -183,6 +189,7 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
     id: offering.id,
     code: offering.code,
     name: offeringName,
+    shortName: searchProgramLabel(offering),
   };
 
   const safeSlug = safeSubjectSlug(offering, semesterNumber, subject);
@@ -248,6 +255,7 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
   const collectionMeta = isEligible && category !== 'private'
     ? buildSubjectMetadata({
         institution,
+        parentUniversity,
         offering,
         semesterNumber,
         subject,
