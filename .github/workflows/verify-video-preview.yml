@@ -1,0 +1,76 @@
+name: Verify Environmental Studies protected Preview
+on:
+  push:
+    branches: [codex/verify-env-video-preview]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: Development
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Verify the exact existing protected Preview
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          DEV_ACCESS_PASSWORD: ${{ secrets.DEV_ACCESS_PASSWORD }}
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {createDeploymentAccess} from './.github/scripts/deployment-access.mjs';
+          const id = 'dpl_CEqgLDnxzneBPv3a7PrRS8wE8p9N';
+          const sha = 'ef155223e01b2e38ba12c45416349f2b1fc737a0';
+          const origin = 'https://collegepapers-f82g6bdpk-omsahuhais-projects.vercel.app';
+          async function api(path, method = 'GET', body) {
+            const response = await fetch('https://api.vercel.com' + path + '?teamId=' + encodeURIComponent(process.env.VERCEL_ORG_ID), {
+              method,
+              headers: {Authorization: 'Bearer ' + process.env.VERCEL_TOKEN, 'Content-Type': 'application/json'},
+              body: body === undefined ? undefined : JSON.stringify(body),
+              signal: AbortSignal.timeout(20000),
+            });
+            assert.ok(response.ok, 'Vercel API HTTP ' + response.status);
+            const data = await response.text();
+            return data ? JSON.parse(data) : null;
+          }
+          const deployment = await api('/v13/deployments/' + id);
+          assert.equal(deployment.projectId, process.env.VERCEL_PROJECT_ID);
+          assert.equal(deployment.meta.githubCommitSha, sha);
+          assert.equal(deployment.readyState, 'READY');
+          assert.equal('https://' + deployment.url, origin);
+          let secret;
+          try {
+            const existing = Object.keys(deployment.protectionBypass || {});
+            const access = await api('/aliases/' + id + '/protection-bypass', 'PATCH', {ttl: 600});
+            const fresh = Object.entries(access.protectionBypass || {}).filter(([key, value]) => !existing.includes(key) && value.scope === 'shareable-link');
+            assert.equal(fresh.length, 1, 'Expected only the new scoped link');
+            secret = fresh[0][0];
+            const request = await createDeploymentAccess(origin, secret, {headers: {'x-collegepapers-development-access': process.env.DEV_ACCESS_PASSWORD}});
+            const path = '/institutions/sagemmc/bca/3/AEC-01';
+            for (const suffix of ['', '?category=private']) {
+              const response = await request(path + suffix);
+              assert.equal(response.status, 200, 'Target archive HTTP status');
+              const html = await response.text();
+              const heading = html.indexOf('Environmental Studies Question Papers');
+              const player = html.search(/<iframe\b[^>]+youtube-nocookie\.com\/embed\/7FxnAK4elhI/);
+              const filters = html.indexOf('Find Question Papers');
+              assert.ok(heading >= 0 && heading < player && player < filters, 'Heading, player, filters order');
+              console.log('PASS protected exact candidate archive ' + path + suffix);
+            }
+            const denied = await request(path, {headers: {'x-collegepapers-development-access': ''}});
+            assert.equal(denied.status, 401, 'Staging gate must remain active');
+            console.log('PASS unauthenticated staging request denied');
+          } finally {
+            if (secret) {
+              await api('/aliases/' + id + '/protection-bypass', 'PATCH', {revoke: {secret, regenerate: false}});
+              console.log('Scoped access revoked');
+            }
+          }
+          JS
