@@ -1,6 +1,11 @@
 # CollegePapers handover
 
-**Verified 2026-12-16.** Use [Progress](PROGRESS.md) for verification evidence and [Future work](FUTURE_WORK.md) for open tasks.
+**Latest release verified 2026-12-18.** [Progress](PROGRESS.md) and [Future work](FUTURE_WORK.md) record the current evidence and remaining tasks.
+
+- Production apex and www serve Vercel `dpl_Hg7KSUhGh6Fwz5QoLSkvf3wW6HWn` from main `d1128e1c8c7b7d73e85adbb8de0c4748179bb185` after the founder-approved SEO-only [PR #26](https://github.com/omsahuhai/collegepapers/pull/26) and [protected release](https://github.com/omsahuhai/collegepapers/actions/runs/50249266937). Recovery target `dpl_4fNtY1XNtEenp6qBQZaKkUN5LPJF` remains available.
+- Read-only production reconciliation confirmed all 21 published paper records and linked private objects were preserved, and the reviewed production/development schema fingerprints matched with zero pending migrations.
+- Development remained protected on the ongoing bulk-upload tree `ae4cc9d` during the release. PR #25 brings the released SEO ancestry into develop while retaining the existing bulk-upload changes. [Search Console inspection URLs](runbooks/search-console.md).
+- The December 16 state below is historical.
 
 ## Live and development
 

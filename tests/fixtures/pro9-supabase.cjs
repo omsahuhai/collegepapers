@@ -553,6 +553,17 @@ globalThis.fetch = async function (input, options = {}) {
     );
   } else if (resource === 'offering_scheme_adoptions') {
     rows = adoptions;
+    if (query.get('select')?.includes('offering:')) {
+      const schemeId = parseEq(query.get('academic_scheme_id'));
+      const institutionId = parseEq(query.get('offering.institution_id'));
+      rows = adoptions
+        .filter((row) => !schemeId || row.academic_scheme_id === schemeId)
+        .map((row) => ({
+          ...row,
+          offering: offerings.find((off) => off.id === row.institution_course_offering_id),
+        }))
+        .filter((row) => row.offering && (!institutionId || row.offering.institution_id === institutionId));
+    }
   } else if (resource === 'semesters') {
     const schemeIn = parseIn(query.get('academic_scheme_id'));
     const semEq = parseEq(query.get('semester_number'));
@@ -580,12 +591,14 @@ globalThis.fetch = async function (input, options = {}) {
         (!semIn || semIn.has(s.semester_id))
     );
   } else if (resource === 'papers') {
+    const idEq = parseEq(query.get('id'));
     const progEq = parseEq(query.get('academic_program_id'));
     const progIn = parseIn(query.get('academic_program_id'));
     const schemeIn = parseIn(query.get('academic_scheme_id'));
     const semIn = parseIn(query.get('semester_id'));
     const orExpr = query.get('or') || '';
     rows = papers.filter((p) => {
+      if (idEq && p.id !== idEq) return false;
       if (progEq && p.academic_program_id !== progEq) return false;
       if (progIn && !progIn.has(p.academic_program_id)) return false;
       if (schemeIn && !schemeIn.has(p.academic_scheme_id)) return false;
@@ -597,6 +610,29 @@ globalThis.fetch = async function (input, options = {}) {
         );
       }
       return true;
+    }).map((p) => ({
+      ...p,
+      conducting_institution: instById.get(p.conducting_institution_id),
+      semester: allSemesters.find((sem) => sem.id === p.semester_id),
+      academic_program: offerings.find((off) => off.academic_program_id === p.academic_program_id)?.academic_programs,
+      mime_type: 'application/pdf',
+      storage_bucket: 'papers',
+      storage_path: p.id + '.pdf',
+    }));
+  } else if (resource === 'is_paper_visible_to_institution') {
+    const body = JSON.parse(options.body || '{}');
+    const paper = papers.find((p) => p.id === body.p_paper_id && p.is_published);
+    const allowed = Boolean(paper && paper.conducting_institution_id === body.p_institution_id &&
+      (body.p_student_category === 'regular' ? regularVisibleIds.has(paper.id) :
+        paper.paper_student_categories.some((entry) => entry.student_category === 'private')));
+    return new Response(JSON.stringify(allowed), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  } else if (url.pathname.startsWith('/storage/v1/object/sign/papers/')) {
+    return new Response(JSON.stringify({ signedURL: '/object/sign/papers/test.pdf?token=fixture' }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
     });
   } else if (resource === 'filter_visible_papers_for_institution') {
     const body = JSON.parse(options.body || '{}');

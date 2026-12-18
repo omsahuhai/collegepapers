@@ -66,7 +66,7 @@ test('resolvePaperArchiveViewState prioritizes empty_category notice when Privat
   assert.match(state.description, /Try selecting Regular/);
 });
 
-test('resolvePaperArchiveViewState keeps regular empty-subject copy and handles populated prompt/results', () => {
+test('resolvePaperArchiveViewState keeps regular empty-subject copy and handles populated unfiltered/filtered results', () => {
   const regularEmpty = resolvePaperArchiveViewState({
     allPapers: [],
     category: 'regular',
@@ -75,13 +75,13 @@ test('resolvePaperArchiveViewState keeps regular empty-subject copy and handles 
   assert.equal(regularEmpty.title, 'No question papers uploaded for this subject yet.');
   assert.match(regularEmpty.description, /Try selecting Private/);
 
-  const promptState = resolvePaperArchiveViewState({
+  const unfilteredState = resolvePaperArchiveViewState({
     allPapers: [{ id: 'p1' }],
     category: 'regular',
     filterType: '',
     filterYear: '',
   });
-  assert.equal(promptState.mode, 'prompt');
+  assert.equal(unfilteredState.mode, 'results');
 
   const resultsState = resolvePaperArchiveViewState({
     allPapers: [{ id: 'p1' }],

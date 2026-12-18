@@ -75,7 +75,7 @@ globalThis.fetch=async(input,options={})=>{
   if(denied)return new Response(null,{status:config.publicCustom&&custom?200:401,headers:responseHeaders});
   assert.equal(headers.get('x-collegepapers-development-access'),process.env.DEV_ACCESS_PASSWORD);
   if(url.pathname==='/robots.txt')return new Response('User-agent: *\\nDisallow: /',{headers:responseHeaders});
-  const status=url.pathname==='/'?200:url.pathname==='/api/admin/dashboard'?401:url.pathname==='/api/internal/ai/process-jobs'?503:0;
+  const status=url.pathname==='/'?200:url.pathname==='/api/admin/dashboard'?401:url.pathname==='/api/internal/ai/process-jobs'?503:url.pathname==='/sitemap.xml'?404:0;
   assert.ok(status,'Unexpected app fixture request');return new Response(null,{status,headers:responseHeaders});
  }
  events.push('unexpected-origin');throw new Error('Cross-origin request reached fixture');
@@ -87,6 +87,7 @@ globalThis.fetch=async(input,options={})=>{
         PATH: process.env.PATH, HOME: root, DEPLOY_ENVIRONMENT: 'development', RELEASE_SHA: sha,
         VERCEL_PROJECT_ID: 'prj_fixture', VERCEL_ORG_ID: 'team_fixture',
         VERCEL_TOKEN: secrets[0], DEV_ACCESS_PASSWORD: gate,
+        DEVELOPMENT_CANDIDATE_ONLY: config.candidateOnly ? 'true' : 'false',
         FIXTURE_CONFIG: configPath, FIXTURE_EVENTS: eventsPath,
       },
     });
@@ -140,4 +141,13 @@ test('development alias with alias-protection-override verifies /dev-access gate
   assert.match(result.output, /Protected development build verified/);
   assert.equal(result.events.includes('custom-bootstrap'), false);
   assert.equal(result.events.filter(e => e === 'custom:/').length, 3, 'Probe + authorized + denied custom-host checks run');
+});
+
+test('candidate-only development verifies indexing isolation without changing the ongoing development alias', () => {
+  const result = runDevelopment({ candidateOnly: true });
+  assert.equal(result.status, 0, result.output);
+  assert.match(result.output, /Protected development release candidate verified/);
+  assert.ok(result.events.includes('candidate:/sitemap.xml'));
+  assert.equal(result.events.includes('alias-assign'), false);
+  assert.equal(result.events.some(event => event.startsWith('custom:') || event.startsWith('alias:')), false);
 });
