@@ -53,12 +53,6 @@ function localizeViewState(viewState, t, language) {
       }),
     };
   }
-  if (viewState.mode === 'prompt') {
-    return {
-      title: t('archive.promptTitle'),
-      description: t('archive.promptDesc'),
-    };
-  }
   return {
     title: viewState.title,
     description: viewState.description,
@@ -120,8 +114,6 @@ export default function PaperArchive({
   const viewState = resolvePaperArchiveViewState({
     allPapers,
     category: currentCategory,
-    filterType,
-    filterYear,
   });
   const showPapers = viewState.mode === 'results';
 
@@ -159,7 +151,7 @@ export default function PaperArchive({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: summaryText ? '0.65rem' : '1.25rem' }}>
           <div>
             <span style={{ fontSize: '0.78rem', color: 'var(--accent-cyan)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              {kickerOverride || `${localizedSemester} \u2022 ${selectedSubject}`}
+              {kickerOverride || [courseRecord?.shortName || courseRecord?.name, localizedSemester, collegeRecord?.short_name || uniRecord?.short_name].filter(Boolean).join(' • ')}
             </span>
             <HeadingTag style={{ fontSize: '1.45rem', marginTop: '0.2rem', fontWeight: 700 }}>
               {titleOverride || t('archive.titleSuffix', { subject: selectedSubject })}

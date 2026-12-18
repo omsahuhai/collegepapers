@@ -5,8 +5,12 @@ import { SITE_ORIGIN } from '../lib/seo/shared.mjs';
 
 export const metadata = {
   metadataBase: new URL(SITE_ORIGIN),
-  title: 'CollegePapers | Previous Year Question Papers',
-  description: 'Find previous year question papers by institution, programme, semester and subject on CollegePapers.',
+  title: 'Previous Year Question Papers – Free PDFs | CollegePapers',
+  description: 'Browse previous year question papers by college, course, semester and subject. Free PDF downloads.',
+  icons: {
+    icon: [{ url: '/brand/icon-192.png', type: 'image/png', sizes: '192x192' }],
+    apple: '/brand/apple-touch-icon.png',
+  },
 };
 
 export const viewport = {
