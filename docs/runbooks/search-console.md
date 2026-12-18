@@ -14,7 +14,7 @@ The launch audit found generic inventory-style metadata, no download anchors on 
 
 Search intent review used public results from [PRSUPapers](https://prsupapers.in/prsu/BCA-question-papers), [PRSU Notes](https://www.prsunotes.com/bca.html), [CG Universities](https://cguniversities.com/university/raipur/) and [PRSU Online](https://www.prsuonline.com/). The first three show course, semester, subject and/or session-based discovery for Raipur. PRSU Online identifies its university as Prof. Rajendra Singh University, Prayagraj, Uttar Pradesh. Use the verified location and degree abbreviation in Raipur pages, and the actual available examination sessions and types in subject metadata.
 
-After the approved hotfix release and live verification, inspect the six URLs recorded in the December 18 Search Console coverage drilldown export as crawled and currently not indexed:
+The hotfix is live on main `d1128e1` ([successful production workflow](https://github.com/omsahuhai/collegepapers/actions/runs/50249266937)). The six URLs below passed live HTTP 200, clean canonical and indexability checks. Inspect the six URLs recorded in the December 18 Search Console coverage drilldown export as crawled and currently not indexed:
 
 - [PRSU Raipur colleges](https://www.collegepapers.site/institutions/prsu/colleges)
 - [Model College, Hirapur](https://www.collegepapers.site/institutions/sagemmc)
