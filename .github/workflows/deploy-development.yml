@@ -1,7 +1,7 @@
 name: Deploy development
 on:
   push:
-    branches: [develop]
+    branches: [develop, codex/seo-hotfix-production]
 permissions:
   contents: read
 concurrency:
@@ -26,15 +26,29 @@ jobs:
         with:
           version: 2.75.0
       - name: Apply pending development migrations
+        if: github.ref == 'refs/heads/develop'
         run: python3 .github/scripts/migrate-environment.py
         env:
           DEPLOY_ENVIRONMENT: development
           SUPABASE_PROJECT_REF: ${{ vars.DEV_SUPABASE_PROJECT_REF }}
           DATABASE_URL: ${{ secrets.DEV_DATABASE_URL }}
+      - name: Reconcile development schema for the SEO-only release candidate
+        if: github.ref == 'refs/heads/codex/seo-hotfix-production'
+        run: |
+          migration_check=$(python3 .github/scripts/migrate-environment.py)
+          printf '%s\n' "$migration_check"
+          grep -Fx 'Pending migrations: none' <<< "$migration_check"
+        env:
+          DEPLOY_ENVIRONMENT: development
+          SUPABASE_PROJECT_REF: ${{ vars.DEV_SUPABASE_PROJECT_REF }}
+          DATABASE_URL: ${{ secrets.DEV_DATABASE_URL }}
+          MIGRATION_CHECK_ONLY: 'true'
+          PGOPTIONS: '-c default_transaction_read_only=on'
       - name: Stage and verify development
         run: node .github/scripts/deploy-environment.mjs
         env:
           DEPLOY_ENVIRONMENT: development
+          DEVELOPMENT_CANDIDATE_ONLY: ${{ github.ref == 'refs/heads/codex/seo-hotfix-production' && 'true' || 'false' }}
           RELEASE_SHA: ${{ github.sha }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
