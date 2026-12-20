@@ -13,9 +13,11 @@ export async function GET(request, { params }) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
     return NextResponse.json({ error: 'Paper not found.' }, { status: 404 });
   }
-  const { data: paper, error } = await supabase.from('papers')
-    .select('id, conducting_institution_id, is_published, storage_path, checksum_sha256')
-    .eq('id', id).maybeSingle();
+  const lookup = supabase.from('papers')
+    .select('id, conducting_institution_id, is_published, storage_path, checksum_sha256');
+  const { data: paper, error } = await (new URL(request.url).searchParams.get('by') === 'upload'
+    ? lookup.eq('metadata->>client_upload_id', id).eq('metadata->>intent_created_by', auth.userId).maybeSingle()
+    : lookup.eq('id', id).maybeSingle());
   if (error) return NextResponse.json({ error: 'Unable to check paper status.' }, { status: 503 });
   if (!paper) return NextResponse.json({ error: 'Paper not found.' }, { status: 404 });
   const scope = await verifyAdminRole({ userId: auth.userId, institutionId: paper.conducting_institution_id });

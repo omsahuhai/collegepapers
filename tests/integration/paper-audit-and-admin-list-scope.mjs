@@ -275,6 +275,7 @@ async function run() {
       .insert({
         conducting_institution_id: instA.id,
         examination_category_id: semExamCat.id,
+        paper_variant: 'main',
         academic_program_id: prog.id,
         academic_scheme_id: scheme.id,
         semester_id: sem.id,
@@ -490,6 +491,7 @@ async function run() {
       .insert({
         conducting_institution_id: instA.id,
         examination_category_id: intExamCat.id,
+        paper_variant: 'main',
         assessment_type_id: assessA.id,
         academic_program_id: prog.id,
         academic_scheme_id: scheme.id,
@@ -520,6 +522,7 @@ async function run() {
       .insert({
         conducting_institution_id: instB.id,
         examination_category_id: semExamCat.id,
+        paper_variant: 'main',
         academic_program_id: prog.id,
         academic_scheme_id: scheme.id,
         semester_id: sem.id,
@@ -550,6 +553,7 @@ async function run() {
       .insert({
         conducting_institution_id: instB.id,
         examination_category_id: semExamCat.id,
+        paper_variant: 'main',
         academic_program_id: prog.id,
         academic_scheme_id: scheme.id,
         semester_id: sem.id,

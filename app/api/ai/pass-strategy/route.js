@@ -144,7 +144,6 @@ export async function POST(request) {
     const body = await request.json();
     const paperId = body.paper_id;
     const institutionId = body.institution;
-    const category = String(body.category || '').toLowerCase();
     const exam = String(body.exam || 'upcoming exam').trim().slice(0, 120);
     const studyHours = body.studyHours !== undefined ? Number(body.studyHours) : 4;
     const completed = body.completed !== undefined ? Number(body.completed) : 0;
@@ -153,7 +152,6 @@ export async function POST(request) {
     if (
       !UUID.test(paperId || '') ||
       !UUID.test(institutionId || '') ||
-      !['regular', 'private'].includes(category) ||
       !Number.isFinite(studyHours) ||
       studyHours < 0.5 ||
       studyHours > 48 ||
@@ -167,7 +165,6 @@ export async function POST(request) {
     const { data: allowed, error: eligibilityError } = await supabase.rpc('is_paper_visible_to_institution', {
       p_paper_id: paperId,
       p_institution_id: institutionId,
-      p_student_category: category,
     });
     if (eligibilityError) {
       return NextResponse.json({ error: 'Unable to verify paper eligibility.' }, { status: 503 });

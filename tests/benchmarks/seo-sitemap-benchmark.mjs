@@ -357,8 +357,7 @@ async function runPro10BatchedBenchmark(dataset) {
     const visible = dataset.papers
       .filter(
         (p) =>
-          wanted.has(p.id) &&
-          p.paper_student_categories.some((c) => c.student_category === payload.p_student_category)
+          wanted.has(p.id)
       )
       .map((p) => ({ paper_id: p.id }));
     return { data: visible, error: null };

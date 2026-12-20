@@ -223,6 +223,7 @@ async function run() {
     const { data: p1, error: p1Err } = await serviceClient.from('papers').insert({
       conducting_institution_id: col.id,
       examination_category_id: semExamCat.id,
+      paper_variant: 'main',
       assessment_type_id: null,
       scheme_subject_id: subj.id,
       offering_local_subject_id: null,
@@ -292,7 +293,7 @@ async function run() {
     console.log('    ✓ Paper re-published for browser & Playwright tests.');
 
     // 6d. Verify download endpoint works
-    const expectedDownload = `/api/download?id=${p1.id}&institution=${col.id}&category=regular`;
+    const expectedDownload = `/api/download?id=${p1.id}&institution=${col.id}`;
     console.log('\n  [6d] Verifying /api/download 302 redirect & PDF payload...');
     const dlRes = await fetch(`${BASE_URL}${expectedDownload}`, { redirect: 'manual' });
     if (dlRes.status !== 302) throw new Error(`Expected 302 redirect, got ${dlRes.status}`);
@@ -358,13 +359,13 @@ def main():
         stored = json.loads(stored_raw)
         assert len(stored) == 1, f"Expected 1 bookmark, got {len(stored)}"
         entry = stored[0]
-        assert entry.get("_v") == 2, f"Expected _v=2, got {entry.get('_v')}"
+        assert entry.get("_v") == 3, f"Expected _v=3, got {entry.get('_v')}"
         assert entry.get("institution_code") == COL_CODE, f"Bad institution_code: {entry.get('institution_code')}"
         assert entry.get("offering_code") == OFFERING_CODE, f"Bad offering_code: {entry.get('offering_code')}"
         assert entry.get("semester_number") == 1, f"Bad semester_number: {entry.get('semester_number')}"
         assert entry.get("subject_code") == "CS101", f"Bad subject_code: {entry.get('subject_code')}"
-        assert "file_path" not in entry, "Legacy file_path leaked into v2 bookmark"
-        print("E2E_STEP_1_OK: UI bookmark stored complete v2 shape:", json.dumps({k: entry[k] for k in ["_v", "id", "institution_code", "offering_code", "semester_number", "subject_code"]}))
+        assert "file_path" not in entry, "Legacy file_path leaked into v3 bookmark"
+        print("E2E_STEP_1_OK: UI bookmark stored complete v3 shape:", json.dumps({k: entry[k] for k in ["_v", "id", "institution_code", "offering_code", "semester_number", "subject_code"]}))
 
         # 2. Reload subject page -> persists
         page.reload(wait_until="networkidle")
@@ -423,10 +424,10 @@ def main():
         migrated_raw = page.evaluate("localStorage.getItem('saved_pyqs')")
         migrated = json.loads(migrated_raw)
         assert len(migrated) == 2, f"Expected 2 migrated entries, got {len(migrated)}"
-        assert migrated[0].get("_v") == 2 and migrated[0].get("_unavailable") is False, f"Entry 0 failed to migrate: {migrated[0]}"
+        assert migrated[0].get("_v") == 3 and migrated[0].get("_unavailable") is False, f"Entry 0 failed to migrate: {migrated[0]}"
         assert migrated[0].get("institution_code") == COL_CODE, f"Entry 0 bad institution_code: {migrated[0]}"
         assert migrated[0].get("offering_code") == OFFERING_CODE, f"Entry 0 bad offering_code: {migrated[0]}"
-        assert migrated[1].get("_v") == 2 and migrated[1].get("_unavailable") is True, f"Entry 1 should be _unavailable:true: {migrated[1]}"
+        assert migrated[1].get("_v") == 3 and migrated[1].get("_unavailable") is True, f"Entry 1 should be _unavailable:true: {migrated[1]}"
         print("E2E_STEP_4_OK: In-browser migration upgraded valid legacy entry & marked ghost entry _unavailable:true")
 
         # Open drawer and verify both states render cleanly

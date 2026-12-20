@@ -22,15 +22,15 @@ import {
   encodePaperShareToken,
 } from '../../lib/share.js';
 
-test('compact paper share token losslessly encodes UUID and private category', () => {
+test('compact paper share token encodes UUID and accepts historical private prefix', () => {
   const id = '1ff43cbc-059f-4665-8bf6-f9b8e264f18b';
   const regularToken = encodePaperShareToken(id, 'regular');
-  const privateToken = encodePaperShareToken(id, 'private');
+  const privateToken = `p_${regularToken}`;
 
   assert.match(regularToken, /^[A-Za-z0-9_-]{22}$/);
   assert.match(privateToken, /^p_[A-Za-z0-9_-]{22}$/);
-  assert.deepEqual(decodePaperShareToken(regularToken), { paperId: id, category: 'regular' });
-  assert.deepEqual(decodePaperShareToken(privateToken), { paperId: id, category: 'private' });
+  assert.deepEqual(decodePaperShareToken(regularToken), { paperId: id });
+  assert.deepEqual(decodePaperShareToken(privateToken), { paperId: id });
   assert.equal(decodePaperShareToken('invalid-token'), null);
   assert.equal(encodePaperShareToken('not-a-uuid'), null);
 });
@@ -146,8 +146,10 @@ test('centralized paper share helpers build compact URLs and non-repetitive shar
   assert.equal(payload.title, 'Data Structure (Apr-May 2025) · CollegePapers');
   assert.equal(payload.text, 'Data Structure (Semester Exam · Apr-May 2025)');
 
-  const privateUrl = buildPaperShareUrl({ ...paper, _category: 'private' }, { origin: SITE_ORIGIN });
-  assert.match(privateUrl, /^https:\/\/www\.collegepapers\.site\/p\/p_[A-Za-z0-9_-]{22}\?i=sagemmc&o=bca$/);
+  const legacyUrl = buildPaperShareUrl({ ...paper, _category: 'private' }, { origin: SITE_ORIGIN });
+  assert.equal(legacyUrl, payload.url);
+  const atktPayload = buildPaperSharePayload({ ...paper, paper_variant: 'atkt' }, { origin: SITE_ORIGIN });
+  assert.match(atktPayload.text, /ATKT Semester Exam/);
 
   const archiveHref = buildPaperArchiveHref(paper, { includePaperRef: true });
   assert.equal(

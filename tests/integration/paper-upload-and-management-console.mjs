@@ -257,9 +257,9 @@ async function run() {
           is_active: true,
         },
         {
-          code: `test-84-bsc-${nonce}`,
-          name: `TEST_ 84 BSc ${nonce}`,
-          award_name: 'BSc',
+          code: `test-84-bcom-${nonce}`,
+          name: `TEST_ 84 BCom ${nonce}`,
+          award_name: 'BCom',
           degree_level: 'undergraduate',
           is_active: true,
         },
@@ -267,7 +267,7 @@ async function run() {
       .select('*');
     if (pErr) throw pErr;
     const prog1 = progRows.find((r) => r.code.includes('bca'));
-    const prog2 = progRows.find((r) => r.code.includes('bsc'));
+    const prog2 = progRows.find((r) => r.code.includes('bcom'));
     createdProgramIds.push(prog1.id, prog2.id);
 
     const { data: schRows, error: sErr } = await serviceClient
@@ -358,7 +358,7 @@ async function run() {
           awarding_institution_id: instB.id,
           examination_authority_id: instB.id,
           code: `test-84-off-b-${nonce}`,
-          display_name: 'TEST_ BSc Inst B',
+          display_name: 'TEST_ BCom Inst B',
           is_active: true,
         },
       ])
@@ -479,7 +479,7 @@ async function run() {
         examination_year: 2025,
         examination_session: 'May-June',
         original_filename: 'TEST_missing_year.pdf',
-        student_categories: ['regular'],
+        paper_variant: 'main',
       }),
     });
     const missingYearJson = await missingYearRes.json();
@@ -537,9 +537,9 @@ async function run() {
           scheme_subject_id: subjDS.id,
         },
       },
-      // Internal exam with private eligibility
+      // Reject obsolete candidate category as a paper variant
       {
-        label: 'internal_exams with private eligibility',
+        label: 'invalid private paper variant',
         body: {
           conducting_institution_id: instA.id,
           examination_category_id: intCat.id,
@@ -548,7 +548,7 @@ async function run() {
           academic_scheme_id: sch1.id,
           semester_id: sem1Sch1.id,
           scheme_subject_id: subjDS.id,
-          student_categories: ['private'],
+          paper_variant: 'private',
         },
       },
       // Semester exam with assessment_type_id
@@ -574,7 +574,7 @@ async function run() {
           examination_year: 2025,
           examination_session: 'Winter 2025',
           original_filename: 'TEST_bad_combo.pdf',
-          student_categories: ['regular'],
+          paper_variant: 'main',
           ...c.body,
         }),
       });
@@ -594,7 +594,7 @@ async function run() {
         examination_year: 2025,
         examination_session: 'May-June 2025',
         original_filename: `TEST_84_single_scheme_${nonce}.pdf`,
-        student_categories: ['regular'],
+        paper_variant: 'main',
       },
       pdfBuffer: await makeValidPdf(`single-scheme-${nonce}`),
       publishNow: true,
@@ -604,6 +604,32 @@ async function run() {
     assert.equal(singleSchemeRes.ok, true, `Single scheme upload failed: ${singleSchemeRes.error}`);
     assert.equal(singleSchemeRes.paper.is_published, true);
     assert.equal(singleSchemeRes.aiJob?.enqueued, true, 'Published paper should enqueue AI job');
+    const pairedIntent = {
+      conducting_institution_id: instA.id, examination_category_id: semCat.id,
+      academic_program_id: prog1.id, academic_scheme_id: sch1.id, semester_id: sem1Sch1.id,
+      scheme_subject_id: subjDS.id, examination_year: 2025, examination_session: 'May-June 2025',
+      original_filename: `TEST_84_paired_atkt_${nonce}.pdf`, paper_variant: 'atkt',
+    };
+    const paired = await uploadAndFinalizePaper({ cookie: editorA.cookie, intentBody: pairedIntent,
+      pdfBuffer: await makeValidPdf(`paired-atkt-${nonce}`), publishNow: false, createdPaperIds, createdStoragePaths });
+    assert.equal(paired.ok, true, `ATKT pair upload failed: ${paired.error}`);
+    assert.notEqual(paired.paper.id, singleSchemeRes.paper.id);
+    assert.notEqual(paired.paper.storage_path, singleSchemeRes.paper.storage_path);
+    assert.equal(paired.paper.paper_variant, 'atkt');
+    const duplicate = await fetch(`${BASE_URL}/api/upload/intent`, {method: 'POST',headers:{Cookie:editorA.cookie,Origin:BASE_URL,'Content-Type':'application/json'},body:JSON.stringify({...pairedIntent,check_only:true})});
+    assert.equal(duplicate.status,409,'Matching ATKT variant is a duplicate');
+    const samePdf = await makeValidPdf(`same-byte-race-${nonce}`);
+    const race = await Promise.all(['main', 'atkt'].map(paper_variant => uploadAndFinalizePaper({
+      cookie: editorA.cookie, intentBody: {...pairedIntent, paper_variant, examination_year: 2020,
+        examination_session: 'Winter 2020', original_filename: `TEST_84_race_${paper_variant}_${nonce}.pdf`},
+      pdfBuffer: samePdf, publishNow: false, createdPaperIds, createdStoragePaths,
+    })));
+    assert.equal(race.filter(item => item.ok).length, 1, 'Identical bytes may finalize only once across variants');
+    const loser = race.find(item => !item.ok);
+    assert.equal(loser.stage, 'finalize');
+    assert.equal(loser.status, 409);
+
+
 
     // 3d. Single upload happy path by institution_admin (local elective, internal_exams, draft)
     const singleLocalRes = await uploadAndFinalizePaper({
@@ -619,7 +645,7 @@ async function run() {
         examination_year: 2025,
         examination_session: 'Winter 2025',
         original_filename: `TEST_84_single_local_${nonce}.pdf`,
-        student_categories: ['regular'],
+        paper_variant: 'main',
       },
       pdfBuffer: await makeValidPdf(`single-local-${nonce}`),
       publishNow: false,
@@ -655,6 +681,7 @@ async function run() {
         scheme_subject_id: isB ? subjPHY.id : i <= 5 ? subjDS.id : subjDBMS.id,
         examination_session: `Session-${i}-${year}`,
         examination_year: year,
+        paper_variant: i % 4 === 1 ? 'atkt' : 'main',
         title: `TEST_84_Vol_${i}_${isB ? 'Physics' : i <= 5 ? 'DS' : 'DBMS'}`,
         storage_bucket: 'papers',
         storage_path: sPath,
@@ -713,16 +740,16 @@ async function run() {
       )
     );
 
-    // Filter by student_category=private
+    // Filter by paper_variant=atkt
     const privFilterRes = await fetch(
-      `${BASE_URL}/api/papers/admin/list?student_category=private`,
+      `${BASE_URL}/api/papers/admin/list?paper_variant=atkt`,
       { headers: { Cookie: superUser.cookie, Origin: BASE_URL } }
     );
     const privFilterJson = await privFilterRes.json();
     assert.ok(privFilterJson.total >= 4);
     assert.ok(
       privFilterJson.papers.every((p) =>
-        p.student_categories.some((c) => c.student_category === 'private')
+        p.paper_variant === 'atkt'
       )
     );
 
@@ -886,7 +913,7 @@ async function run() {
           examination_year: 2025,
           examination_session: 'Winter 2025',
           original_filename: 'TEST_cross.pdf',
-          student_categories: ['regular'],
+          paper_variant: 'main',
         }),
       });
       assert.equal(rIntent.status, 403, `${label} must get 403 on cross-inst upload intent`);
@@ -937,7 +964,7 @@ async function run() {
       assert.equal(pageRes.status, 200, `${label} must receive 200 on /admin/papers`);
       const html = await pageRes.text();
       assert.ok(html.includes('Papers'), `${label} /admin/papers missing workspace heading`);
-      assert.equal(html.includes('Bulk Upload'), false, `${label} /admin/papers must not render removed Bulk Upload UI`);
+      assert.ok(html.includes('Bulk Upload'), `${label} /admin/papers must render the Bulk Upload tab`);
       if (label !== 'super_admin') {
         assert.equal(html.includes(instB.name), false, `${label} /admin/papers must not leak Inst B`);
       }
@@ -983,6 +1010,14 @@ async function run() {
       assert.ok(auditActions.has(expectedAction), `Missing expected audit action ${expectedAction}`);
     }
     console.log('  ✓ All 8 paper lifecycle audit actions verified in public.audit_logs.');
+
+    if (process.env.COLLEGEPAPERS_ADMIN_BROWSER_SCENARIOS === '1') {
+      const { runBulkPaperBrowserScenario } = await import('./bulk-paper-browser-scenario.mjs');
+      await runBulkPaperBrowserScenario({
+        BASE_URL, serviceClient, nonce, superUser, editorA, instA, instB, prog1, prog2, sch1, sem1Sch1,
+        subjDS, subjPHY, semCat, atB, createdPaperIds, createdStoragePaths,
+      });
+    }
 
     console.log('\n====================================================');
     console.log('ALL TASK 8.4 VERIFICATION TESTS PASSED!');

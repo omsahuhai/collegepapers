@@ -14,7 +14,6 @@ import {
   academicPath,
   buildSubjectMetadata,
   findSubject,
-  formatYearRange,
   noIndexMetadata,
   safeSubjectSlug,
   searchProgramLabel,
@@ -22,40 +21,23 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-const VALID_CATEGORIES = new Set(['regular', 'private']);
 
 function extractPaperYear(paper) {
   return String(paper.examination_year || paper.examination_session?.match(/\d{4}/)?.[0] || '');
 }
 
-function summarizeCombinedPapers(regularPapers = [], privatePapers = []) {
-  const uniqueMap = new Map();
-  for (const p of [...regularPapers, ...privatePapers]) {
-    if (p?.id && !uniqueMap.has(p.id)) {
-      uniqueMap.set(p.id, p);
-    }
-  }
-  const combined = [...uniqueMap.values()];
-  const examTypes = [...new Set(combined.map((p) => p.exam_type).filter(Boolean))].sort();
-  const years = [...new Set(combined.map(extractPaperYear).filter(Boolean))].sort((a, b) =>
-    b.localeCompare(a)
-  );
+function summarizePapers(papers = []) {
   return {
-    regularCount: regularPapers.length,
-    privateCount: privatePapers.length,
-    totalCount: combined.length,
-    hasInternalExams: combined.some((paper) => paper.examination_category_code === 'internal_exams'),
-    examTypes,
-    years,
+    totalCount: papers.length,
+    hasInternalExams: papers.some(paper => paper.examination_category_code === 'internal_exams'),
+    examTypes: [...new Set(papers.map(paper => paper.exam_type).filter(Boolean))].sort(),
+    years: [...new Set(papers.map(extractPaperYear).filter(Boolean))].sort((a, b) => b.localeCompare(a)),
   };
 }
 
 export async function generateMetadata({ params, searchParams }) {
   const { institution: code, offering: offeringCode, semester, subject: slug } = await params;
   const query = await searchParams;
-  const category = VALID_CATEGORIES.has(String(query?.category || '').toLowerCase())
-    ? String(query.category).toLowerCase()
-    : 'regular';
   const filterType = String(query?.type || '').trim();
   const filterYear = String(query?.year || '').trim();
   const paperRef = String(query?.p || query?.paper || '').trim().toLowerCase();
@@ -72,9 +54,8 @@ export async function generateMetadata({ params, searchParams }) {
     const safeSlug = safeSubjectSlug(offering, semester, subject);
     if (!safeSlug) return noIndexMetadata();
 
-    const [regularResult, privateResult, parentUniversity] = await Promise.all([
-      subjectPapers(result.institution.id, offering.id, subject.id, 'regular'),
-      subjectPapers(result.institution.id, offering.id, subject.id, 'private'),
+    const [paperResult, parentUniversity] = await Promise.all([
+      subjectPapers(result.institution.id, offering.id, subject.id),
       result.institution.institution_type === 'affiliated_college'
         ? resolveParentUniversityForInstitution(result.institution.id)
         : Promise.resolve(null),
@@ -82,11 +63,9 @@ export async function generateMetadata({ params, searchParams }) {
 
     const isEligible =
       Boolean(safeSlug) &&
-      regularResult.status === 200 &&
-      privateResult.status === 200 &&
-      (regularResult.papers.length > 0 || privateResult.papers.length > 0);
+      paperResult.status === 200 && paperResult.papers.length > 0;
 
-    const activeList = category === 'private' ? privateResult.papers : regularResult.papers;
+    const activeList = paperResult.papers;
     let selectedPaper = null;
     if (paperRef) {
       selectedPaper =
@@ -113,7 +92,7 @@ export async function generateMetadata({ params, searchParams }) {
     const shareQs = shareParams.toString();
     const shareQueryUrl = shareQs ? `${baseSubjectPath}?${shareQs}` : baseSubjectPath;
 
-    const summary = summarizeCombinedPapers(regularResult.papers, privateResult.papers);
+    const summary = summarizePapers(paperResult.papers);
     return buildSubjectMetadata({
       institution: result.institution,
       parentUniversity,
@@ -121,7 +100,6 @@ export async function generateMetadata({ params, searchParams }) {
       semesterNumber: semester,
       subject,
       safeSlug,
-      category,
       isEligible,
       summary,
       selectedPaper,
@@ -156,17 +134,16 @@ function SubjectArchiveSkeleton() {
   );
 }
 
-async function SubjectArchiveContent({ institution, offering, subject, semesterNumber, category, aiEnabled }) {
-  const [regularResult, privateResult, parentUniversity] = await Promise.all([
-    subjectPapers(institution.id, offering.id, subject.id, 'regular'),
-    subjectPapers(institution.id, offering.id, subject.id, 'private'),
+async function SubjectArchiveContent({ institution, offering, subject, semesterNumber, aiEnabled }) {
+  const [paperResult, parentUniversity] = await Promise.all([
+    subjectPapers(institution.id, offering.id, subject.id),
     institution.institution_type === 'affiliated_college'
       ? resolveParentUniversityForInstitution(institution.id)
       : Promise.resolve(null),
   ]);
 
-  const activeResult = category === 'private' ? privateResult : regularResult;
-  const papers = activeResult.papers || [];
+  if (paperResult.status !== 200) throw new Error('Unable to load question papers.');
+  const papers = paperResult.papers || [];
 
   const examTypes = [...new Set(papers.map((p) => p.exam_type).filter(Boolean))].sort();
   const years = [...new Set(papers.map(extractPaperYear).filter(Boolean))].sort((a, b) =>
@@ -180,7 +157,6 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
     offering_id: offering.id,
     offering_code: offering.code,
     semester_number: Number(semesterNumber),
-    _category: category,
   }));
 
   const uniRecord = parentUniversity || institution;
@@ -198,64 +174,14 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
   const featuredVideo = getFeaturedVideo(institution.code, offering.code, Number(semesterNumber), safeSlug);
   const isEligible =
     Boolean(safeSlug) &&
-    regularResult.status === 200 &&
-    privateResult.status === 200 &&
-    (regularResult.papers.length > 0 || privateResult.papers.length > 0);
-  const summary = summarizeCombinedPapers(regularResult.papers, privateResult.papers);
+    paperResult.status === 200 && paperResult.papers.length > 0;
+  const summary = summarizePapers(paperResult.papers);
   const subjectLabel =
     subject.subject_code && subject.subject_code !== subject.subject_name
       ? `${subject.subject_name} (${subject.subject_code})`
       : subject.subject_name;
 
-  let alternateAvailabilityNotice = null;
-  if (safeSlug && category === 'regular' && regularResult.papers.length === 0 && privateResult.papers.length > 0) {
-    const privYears = formatYearRange(privateResult.papers.map(extractPaperYear));
-    const privTypes = [...new Set(privateResult.papers.map((p) => p.exam_type).filter(Boolean))].sort();
-    alternateAvailabilityNotice = {
-      targetCategory: 'private',
-      count: privateResult.papers.length,
-      subjectName: subject.subject_name,
-      yearsText: privYears || '',
-      typesText: privTypes.join(', '),
-      href: `${academicPath(institution.code, offering.code, semesterNumber, {
-        subject_code: safeSlug,
-      })}?category=private`,
-      nofollow: true,
-      title: `${privateResult.papers.length} Private-category ${
-        privateResult.papers.length === 1 ? 'paper' : 'papers'
-      } available`,
-      description: `No Regular papers are listed for ${subject.subject_name}, while ${
-        privateResult.papers.length
-      } Private ${privateResult.papers.length === 1 ? 'paper is' : 'papers are'} available${
-        privYears ? ` (${privYears})` : ''
-      }${privTypes.length > 0 ? ` [${privTypes.join(', ')}]` : ''}.`,
-      linkLabel: 'View Private papers',
-    };
-  } else if (safeSlug && category === 'private' && privateResult.papers.length === 0 && regularResult.papers.length > 0) {
-    const regYears = formatYearRange(regularResult.papers.map(extractPaperYear));
-    alternateAvailabilityNotice = {
-      targetCategory: 'regular',
-      count: regularResult.papers.length,
-      subjectName: subject.subject_name,
-      yearsText: regYears || '',
-      typesText: '',
-      href: academicPath(institution.code, offering.code, semesterNumber, {
-        subject_code: safeSlug,
-      }),
-      nofollow: false,
-      title: `${regularResult.papers.length} Regular-category ${
-        regularResult.papers.length === 1 ? 'paper' : 'papers'
-      } available`,
-      description: `No Private papers are listed for ${subject.subject_name}, while ${
-        regularResult.papers.length
-      } Regular ${regularResult.papers.length === 1 ? 'paper is' : 'papers are'} available${
-        regYears ? ` (${regYears})` : ''
-      }.`,
-      linkLabel: 'View Regular papers',
-    };
-  }
-
-  const collectionMeta = isEligible && category !== 'private'
+  const collectionMeta = isEligible
     ? buildSubjectMetadata({
         institution,
         parentUniversity,
@@ -263,15 +189,14 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
         semesterNumber,
         subject,
         safeSlug,
-        category,
-        isEligible,
+          isEligible,
         summary,
       })
     : null;
 
   return (
     <>
-      {isEligible && category !== 'private' && (
+      {isEligible && (
         <>
           <BreadcrumbData
             institution={institution}
@@ -300,16 +225,14 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
         allPapers={papersWithNav}
         examTypes={examTypes}
         years={years}
-        activeCategory={category}
         aiEnabled={aiEnabled}
-        alternateAvailabilityNotice={alternateAvailabilityNotice}
         topSlot={featuredVideo ? <FeaturedVideo {...featuredVideo} /> : null}
       />
     </>
   );
 }
 
-export default async function SubjectPapersPage({ params, searchParams }) {
+export default async function SubjectPapersPage({ params }) {
   const flags = await subjectFeatureFlags();
   if (!flags.previous_year_papers) notFound();
   const {
@@ -318,11 +241,6 @@ export default async function SubjectPapersPage({ params, searchParams }) {
     semester: semesterNumber,
     subject: subjectCode,
   } = await params;
-  const query = await searchParams;
-  const category = VALID_CATEGORIES.has(String(query?.category || '').toLowerCase())
-    ? String(query.category).toLowerCase()
-    : 'regular';
-
   // 1. Validate institution, offering, and subject BEFORE Suspense so invalid URLs return real HTTP 404.
   const { institution, offerings, error: instError } = await getInstitutionOfferingSemesterSubjects(
     institutionCode,
@@ -351,7 +269,6 @@ export default async function SubjectPapersPage({ params, searchParams }) {
         offering={offering}
         subject={subject}
         semesterNumber={semesterNumber}
-        category={category}
         aiEnabled={flags.ai_paper_intelligence}
       />
     </React.Suspense>

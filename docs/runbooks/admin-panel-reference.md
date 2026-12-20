@@ -1,5 +1,10 @@
 # Admin Panel, RBAC & Audit Reference
 
+## Main/ATKT feature candidate
+
+Single and bulk uploads require one explicit Main or ATKT paper selection; Main is the standard paper even when a failed student sits it, and ATKT marks a separate exam paper. Each bulk file must be confirmed independently. Manage Papers shows and filters by variant. It no longer offers the legacy student-eligibility editor; finalized-paper variant correction is not a supported operation. Institution visibility overrides, scoped roles, publish and safe deletion remain. The old endpoint/table temporarily support recovery during the additive migration; they are retired after the reviewed release and rollback gate.
+
+
 > **Developer Testing Mode:** A super-admin can enable a two-hour browser cookie under My Account. It survives admin logout and suppresses custom analytics ingestion without granting access. Production and development require separate `TESTING_MODE_SIGNING_SECRET` values.
 
 ## Current authentication and feature controls
@@ -52,6 +57,9 @@ The workspace links Overview, Papers, Institutions, Curriculum, Academic workspa
 The paper upload retains a selected file during inline setup. Global administrators can add institutions, courses, semesters and shared subjects. Institution administrators can add offerings, adopt existing schemes and add local electives and assessment types within their scope. Paper editors can upload but cannot change the catalogue. Shared subjects affect a scheme and its adopters; local electives affect an individual offering.
 
 Subject-specific links carry the chosen subject ID. Older ambiguous links ask the administrator to choose. Upload status recovery checks the existing scoped paper before attempting finalization or publication. An unconfirmed intent response requires checking the library before starting again. Internal exams remain regular-only. The student-view action appears after the public resolver confirms visibility for the selected category.
+
+The Papers console includes **Bulk Upload** for per-file review and selective draft upload and publication. Its catalogue dialogs apply the same role restrictions as single upload. Bulk upload status can also be retrieved using the original upload request ID and authenticated uploader, then checked under the paper's institution scope.
+
 
 The admin pages share heading, action, form and feedback styles. Wide management tables scroll within their own region on narrow screens, while the paper library uses stacked rows. Overview links each recent paper directly to its filtered record.
 

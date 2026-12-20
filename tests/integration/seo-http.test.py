@@ -197,6 +197,16 @@ def run_partitioned_checks():
             set_fixture_mode('')
 
 
+def visible_text(markup):
+    no_head = re.sub(r'<head\b[^>]*>.*?</head>', ' ', markup, flags=re.S)
+    no_code = re.sub(r'<(script|style)\b[^>]*>.*?</\1>', ' ', no_head, flags=re.S)
+    no_meta = re.sub(r'<meta\b[^>]*>', ' ', no_code, flags=re.S)
+    return re.sub(r'<[^>]+>', ' ', no_meta)
+
+def extract_hrefs(markup):
+    return [html.unescape(m) for m in re.findall(r'<a[^>]+href="([^"]+)"', markup)]
+
+
 def run_full_checks():
     status, headers, data = request('/robots.txt')
     check(
@@ -320,23 +330,19 @@ def run_full_checks():
         check(bool(re.search(r'<meta name="robots" content="[^"]*noindex', markup)), 'B1 non-university /colleges has noindex: ' + non_uni_colleges)
         check('<link rel="canonical"' not in markup and '<meta property="og:' not in markup and 'CollectionPage' not in markup, 'B1 non-university /colleges omits canonical/OG/JSON-LD: ' + non_uni_colleges)
 
-    # Private-only clean URL vs ?category=private
+    # ATKT-only archive exposes its paper on the clean and historical category URL.
     status, headers, body = request(BASE + 'TEST_private')
     priv_clean = body.decode('utf-8')
-    check(status == 200 and 'Private-category' in priv_clean and 'rel="nofollow"' in priv_clean, 'private-only clean page shows accurate private summary and rel=nofollow link')
-    check('/api/download' not in priv_clean and 'token=' not in priv_clean, 'private-only clean page leaks zero download/signed URLs')
+    check(status == 200 and 'ATKT' in visible_text(priv_clean), 'ATKT-only clean archive displays the distinct ATKT label')
+    check(len([h for h in extract_hrefs(priv_clean) if h.startswith('/api/download?')]) == 1 and 'token=' not in priv_clean, 'ATKT-only archive exposes one public download anchor without signing secrets')
     status, headers, body = request(BASE + 'TEST_private?category=private')
     priv_query = body.decode('utf-8')
-    check(status == 200 and re.search(r'<meta name="robots" content="[^"]*noindex', priv_query), '?category=private is noindex')
-    check(f'<link rel="canonical" href="https://www.collegepapers.site{BASE}TEST_private"' in priv_query, '?category=private canonical points to clean URL')
-    check('<meta property="og:' not in priv_query and 'BreadcrumbList' not in priv_query and 'CollectionPage' not in priv_query, '?category=private omits OG and JSON-LD')
+    check(status == 200 and not re.search(r'<meta name="robots" content="[^"]*noindex', priv_query), 'old category query is not a candidate gate')
+    check(f'<link rel="canonical" href="https://www.collegepapers.site{BASE}TEST_private"' in priv_query, 'legacy category URL canonical points to clean URL')
+    check('BreadcrumbList' in priv_query and 'CollectionPage' in priv_query, 'legacy category URL preserves canonical collection metadata')
 
     # Pre-PRO-10 UI parity: zero CrossLinks, zero visible SEO summaries, and semantic crawlable navigation
-    def visible_text(markup):
-        no_head = re.sub(r'<head\b[^>]*>.*?</head>', ' ', markup, flags=re.S)
-        no_code = re.sub(r'<(script|style)\b[^>]*>.*?</\1>', ' ', no_head, flags=re.S)
-        no_meta = re.sub(r'<meta\b[^>]*>', ' ', no_code, flags=re.S)
-        return re.sub(r'<[^>]+>', ' ', no_meta)
+
 
     for ui_route in (
         '/',
@@ -370,8 +376,7 @@ def run_full_checks():
     check('href="/institutions/TEST_univ/colleges"' in aff_markup, 'affiliated college renders crawlable breadcrumb/back Link to parent directory')
 
     # Real HTML link crawl from '/' discovers eligible university -> colleges -> institution -> offering -> semester -> subject links
-    def extract_hrefs(markup):
-        return [html.unescape(m) for m in re.findall(r'<a[^>]+href="([^"]+)"', markup)]
+
 
     _, _, home_body = request('/')
     home_markup = home_body.decode('utf-8')
@@ -403,21 +408,21 @@ def run_full_checks():
     check('<script type="application/ld+json">' in markup and 'TEST_College <example>' not in re.search(r'<script type="application/ld\+json">(.*?)</script>', markup).group(1), 'JSON-LD escapes markup delimiters')
     check('2023\u20132025' in markup, 'B3 mixed leaf metadata captures verified examination years')
     regular_downloads = [href for href in extract_hrefs(markup) if href.startswith('/api/download?')]
-    check(len(regular_downloads) == 2 and all('category=regular' in href for href in regular_downloads), 'unfiltered subject serves two eligible regular paper download anchors')
+    check(len(regular_downloads) == 3 and all('category=' not in href for href in regular_downloads), 'unfiltered subject serves three Main and ATKT paper anchors')
     check('Nov-Dec 2024' in visible_text(markup), 'unfiltered subject includes visible examination session')
     status, _, filtered_data = request(BASE + 'TEST_normal?year=2024')
     filtered_downloads = [href for href in extract_hrefs(filtered_data.decode()) if href.startswith('/api/download?')]
     check(status == 200 and len(filtered_downloads) == 1 and filtered_downloads[0] in regular_downloads, 'year filter narrows the default list')
     status, _, private_data = request(BASE + 'TEST_normal?category=private')
     private_downloads = [href for href in extract_hrefs(private_data.decode()) if href.startswith('/api/download?')]
-    check(status == 200 and len(private_downloads) == 2 and all('category=private' in href for href in private_downloads), 'private category exposes its own eligible download anchors')
+    check(status == 200 and private_downloads == regular_downloads, 'legacy category shows the same paper anchors')
 
     def share_path(download, private=False):
         paper_id = urllib.parse.parse_qs(urllib.parse.urlsplit(download).query)['id'][0]
         token = base64.urlsafe_b64encode(uuid.UUID(paper_id).bytes).decode().rstrip('=')
         return '/p/' + ('p_' if private else '') + token
 
-    for download, private in ((regular_downloads[0], False), (private_downloads[0], True)):
+    for download, private in ((regular_downloads[0], False), (private_downloads[-1], True)):
         share = share_path(download, private)
         share_status, _, share_body = request(share)
         share_markup = share_body.decode()

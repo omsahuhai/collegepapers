@@ -182,3 +182,17 @@
     flex: 1 1 140px;
   }
 }
+
+.atktBadge {
+  display: inline-block;
+  margin-inline-end: 0.45rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 5px;
+  border: 1px solid var(--accent-amber);
+  background: var(--surface-elevated);
+  color: var(--accent-amber);
+  font-size: 0.68rem;
+  font-weight: 750;
+  vertical-align: middle;
+  white-space: nowrap;
+}

@@ -239,6 +239,7 @@ async function run() {
       id,
       conducting_institution_id: inst.id,
       examination_category_id: semCat.id,
+      paper_variant: 'main',
       academic_program_id: prog.id,
       academic_scheme_id: scheme.id,
       semester_id: sem.id,

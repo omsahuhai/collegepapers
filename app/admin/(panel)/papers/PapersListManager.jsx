@@ -49,15 +49,13 @@ export default function PapersListManager({
   const [examCategory, setExamCategory] = useState('');
   const [examYear, setExamYear] = useState('');
   const [publishStatus, setPublishStatus] = useState(searchParams.get('published') === 'unpublished' ? 'false' : ''); // '' | 'true' | 'false'
-  const [studentCategory, setStudentCategory] = useState(''); // '' | 'regular' | 'private'
+  const [paperVariant, setPaperVariant] = useState('');
 
   const [banner, setBanner] = useState(null); // { type: 'success'|'error', text: string }
   const [busyPaperId, setBusyPaperId] = useState(null);
 
   // Active drawer/modal states
   const [metadataPaper, setMetadataPaper] = useState(null);
-  const [eligibilityPaper, setEligibilityPaper] = useState(null);
-  const [eligibilitySelection, setEligibilitySelection] = useState(['regular']);
   const [visibilityPaper, setVisibilityPaper] = useState(null);
   const [visTargetInstId, setVisTargetInstId] = useState('');
   const [visDecision, setVisDecision] = useState('include');
@@ -118,7 +116,7 @@ export default function PapersListManager({
       if (examCategory) params.set('examination_category', examCategory);
       if (examYear) params.set('examination_year', examYear);
       if (publishStatus) params.set('is_published', publishStatus);
-      if (studentCategory) params.set('student_category', studentCategory);
+      if (paperVariant) params.set('paper_variant', paperVariant);
 
       const res = await fetch(`/api/papers/admin/list?${params.toString()}`, {
         cache: 'no-store',
@@ -152,7 +150,7 @@ export default function PapersListManager({
     examCategory,
     examYear,
     publishStatus,
-    studentCategory,
+    paperVariant,
   ]);
 
   function handleResetFilters() {
@@ -166,7 +164,7 @@ export default function PapersListManager({
     setExamCategory('');
     setExamYear('');
     setPublishStatus('');
-    setStudentCategory('');
+    setPaperVariant('');
     setOffset(0);
   }
 
@@ -212,45 +210,6 @@ export default function PapersListManager({
       await fetchPapers(offset);
     } catch {
       setBanner({ type: 'error', text: 'Network error toggling publish state.' });
-    } finally {
-      setBusyPaperId(null);
-    }
-  }
-
-  function openEligibilityModal(paper) {
-    const existing = (paper.student_categories || []).map((c) => c.student_category);
-    setEligibilitySelection(existing.length > 0 ? existing : ['regular']);
-    setEligibilityPaper(paper);
-    setBanner(null);
-  }
-
-  async function handleSaveEligibility(e) {
-    e.preventDefault();
-    if (!eligibilityPaper) return;
-    setBusyPaperId(eligibilityPaper.id);
-    setBanner(null);
-    try {
-      const res = await fetch('/api/papers/eligibility', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          paper_id: eligibilityPaper.id,
-          student_categories: eligibilitySelection,
-        }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json?.success) {
-        setBanner({ type: 'error', text: json?.error || 'Failed updating eligibility.' });
-        return;
-      }
-      setBanner({
-        type: 'success',
-        text: `Updated eligibility for '${eligibilityPaper.original_filename}' to: ${json.student_categories.join(', ')}.`,
-      });
-      setEligibilityPaper(null);
-      await fetchPapers(offset);
-    } catch {
-      setBanner({ type: 'error', text: 'Network error updating eligibility.' });
     } finally {
       setBusyPaperId(null);
     }
@@ -623,18 +582,18 @@ export default function PapersListManager({
           </div>
 
           <div className={styles.fieldGroup}>
-            <label className={styles.label} htmlFor="filter-eligibility">
-              Eligibility
+            <label className={styles.label} htmlFor="filter-paper-variant">
+              Paper variant
             </label>
             <select
-              id="filter-eligibility"
+              id="filter-paper-variant"
               className={styles.compactSelect}
-              value={studentCategory}
-              onChange={(e) => setStudentCategory(e.target.value)}
+              value={paperVariant}
+              onChange={(e) => setPaperVariant(e.target.value)}
             >
-              <option value="">All Eligibility</option>
-              <option value="regular">Regular</option>
-              <option value="private">Private</option>
+              <option value="">All variants</option>
+              <option value="main">Main</option>
+              <option value="atkt">ATKT</option>
             </select>
           </div>
         </div>
@@ -710,85 +669,6 @@ export default function PapersListManager({
               </span>
             </div>
           </div>
-        </section>
-      ) : null}
-
-      {eligibilityPaper ? (
-        <section className={styles.wizardCard} aria-label="Edit student eligibility">
-          <div className={styles.panelCardHeader}>
-            <div>
-              <h3 className={styles.panelCardTitle}>
-                Edit Student Eligibility · {eligibilityPaper.original_filename}
-              </h3>
-              <p className={styles.panelCardSubtitle}>
-                {eligibilityPaper.examination_category?.display_name} ·{' '}
-                {eligibilityPaper.examination_session}
-              </p>
-            </div>
-            <button
-              type="button"
-              className={styles.smallBtn}
-              onClick={() => setEligibilityPaper(null)}
-            >
-              Cancel
-            </button>
-          </div>
-          <form onSubmit={handleSaveEligibility} style={{ display: 'grid', gap: '0.85rem' }}>
-            <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap' }}>
-              <label className={styles.checkboxRow}>
-                <input
-                  type="checkbox"
-                  checked={eligibilitySelection.includes('regular')}
-                  onChange={() =>
-                    setEligibilitySelection((prev) =>
-                      prev.includes('regular')
-                        ? prev.length > 1
-                          ? prev.filter((x) => x !== 'regular')
-                          : prev
-                        : [...prev, 'regular']
-                    )
-                  }
-                />
-                <span>Regular</span>
-              </label>
-              <label className={styles.checkboxRow}>
-                <input
-                  type="checkbox"
-                  disabled={
-                    eligibilityPaper.examination_category?.category_code === 'internal_exams'
-                  }
-                  checked={
-                    eligibilityPaper.examination_category?.category_code !== 'internal_exams' &&
-                    eligibilitySelection.includes('private')
-                  }
-                  onChange={() =>
-                    setEligibilitySelection((prev) =>
-                      prev.includes('private')
-                        ? prev.length > 1
-                          ? prev.filter((x) => x !== 'private')
-                          : prev
-                        : [...prev, 'private']
-                    )
-                  }
-                />
-                <span>
-                  Private{' '}
-                  {eligibilityPaper.examination_category?.category_code === 'internal_exams'
-                    ? '(Locked Regular-only by Decision D5)'
-                    : ''}
-                </span>
-              </label>
-            </div>
-            <div className={styles.actionRow}>
-              <button
-                type="submit"
-                className={styles.smallBtnPrimary}
-                disabled={busyPaperId === eligibilityPaper.id}
-              >
-                Save Eligibility
-              </button>
-            </div>
-          </form>
         </section>
       ) : null}
 
@@ -1002,7 +882,7 @@ export default function PapersListManager({
                 <tr>
                   <th>Paper &amp; Subject</th>
                   <th>Institution &amp; Structure</th>
-                  <th>Exam &amp; Eligibility</th>
+                  <th>Exam &amp; Variant</th>
                   <th>Status</th>
                   <th>Actions</th>
                 </tr>
@@ -1011,7 +891,6 @@ export default function PapersListManager({
                 {papers.map((paper) => {
                   const subj = paper.scheme_subject || paper.offering_local_subject;
                   const isLocalSubj = Boolean(paper.offering_local_subject_id);
-                  const eligList = (paper.student_categories || []).map((c) => c.student_category);
                   const isBusy = busyPaperId === paper.id;
 
                   return (
@@ -1039,11 +918,9 @@ export default function PapersListManager({
                           {paper.examination_session} ({paper.examination_year})
                         </div>
                         <div className={styles.depList} style={{ marginTop: '0.25rem' }}>
-                          {eligList.map((cat) => (
-                            <span key={cat} className={styles.depChip}>
-                              {cat}
-                            </span>
-                          ))}
+                          <span className={styles.depChip}>
+                            {paper.paper_variant === 'atkt' ? 'ATKT' : paper.paper_variant === 'main' ? 'Main' : 'Unclassified'}
+                          </span>
                           {(paper.visibility_overrides || []).length > 0 ? (
                             <span className={styles.depChip}>
                               {paper.visibility_overrides.length} override(s)
@@ -1083,15 +960,6 @@ export default function PapersListManager({
                             onClick={() => openVisibilityModal(paper)}
                           >
                             Visibility
-                          </button>
-
-                          <button
-                            type="button"
-                            className={styles.smallBtn}
-                            disabled={isBusy}
-                            onClick={() => openEligibilityModal(paper)}
-                          >
-                            Eligibility
                           </button>
 
                           <button

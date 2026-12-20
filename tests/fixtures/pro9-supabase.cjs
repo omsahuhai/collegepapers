@@ -312,7 +312,8 @@ const extraSubjects = [
 
 const subjects = [...pro9Subjects, ...extraSubjects];
 
-const regularVisibleIds = new Set([
+const visibleIds = new Set([
+  uuid(102), uuid(190),
   uuid(100),
   uuid(101),
   uuid(104),
@@ -352,6 +353,7 @@ const papers = [
             examination_category: { category_code: 'semester_exam', display_name: 'TEST_Exam' },
             assessment_type: { name: 'End Sem' },
             academic_scheme: { name: 'TEST_Scheme', code: 'TS' },
+            paper_variant: s.subject_code === 'TEST_private' ? 'atkt' : 'main',
             paper_student_categories:
               s.subject_code === 'TEST_private'
                 ? [{ student_category: 'private' }]
@@ -379,6 +381,7 @@ const papers = [
     examination_category: { category_code: 'semester_exam', display_name: 'Annual Exam' },
     assessment_type: { name: 'Annual' },
     academic_scheme: { name: 'TEST_HistScheme', code: 'THS' },
+    paper_variant: 'main',
     paper_student_categories: [{ student_category: 'regular' }],
   },
   {
@@ -399,6 +402,7 @@ const papers = [
     examination_category: { category_code: 'internal_exams', display_name: 'Internal Exam' },
     assessment_type: { name: 'CIA' },
     academic_scheme: { name: 'TEST_AffScheme', code: 'TAS' },
+    paper_variant: 'main',
     paper_student_categories: [{ student_category: 'regular' }],
   },
   {
@@ -419,6 +423,7 @@ const papers = [
     examination_category: { category_code: 'semester_exam', display_name: 'TEST_Exam' },
     assessment_type: { name: 'Annual' },
     academic_scheme: { name: 'TEST_Scheme', code: 'TS' },
+    paper_variant: 'atkt',
     paper_student_categories: [{ student_category: 'private' }],
   },
   {
@@ -439,6 +444,7 @@ const papers = [
     examination_category: { category_code: 'semester_exam', display_name: 'TEST_Exam' },
     assessment_type: { name: 'End Sem' },
     academic_scheme: { name: 'TEST_Scheme', code: 'TS' },
+    paper_variant: 'main',
     paper_student_categories: [{ student_category: 'regular' }, { student_category: 'private' }],
   },
   {
@@ -459,6 +465,7 @@ const papers = [
     examination_category: { category_code: 'semester_exam', display_name: 'Semester Exam' },
     assessment_type: { name: 'End Sem' },
     academic_scheme: { name: 'TEST_OrphanScheme', code: 'TOS' },
+    paper_variant: 'main',
     paper_student_categories: [{ student_category: 'regular' }],
   },
 ];
@@ -623,8 +630,7 @@ globalThis.fetch = async function (input, options = {}) {
     const body = JSON.parse(options.body || '{}');
     const paper = papers.find((p) => p.id === body.p_paper_id && p.is_published);
     const allowed = Boolean(paper && paper.conducting_institution_id === body.p_institution_id &&
-      (body.p_student_category === 'regular' ? regularVisibleIds.has(paper.id) :
-        paper.paper_student_categories.some((entry) => entry.student_category === 'private')));
+      (visibleIds.has(paper.id) || paper.id === uuid(250) || paper.id === uuid(236)));
     return new Response(JSON.stringify(allowed), {
       status: 200,
       headers: { 'content-type': 'application/json' },
@@ -637,20 +643,16 @@ globalThis.fetch = async function (input, options = {}) {
   } else if (resource === 'filter_visible_papers_for_institution') {
     const body = JSON.parse(options.body || '{}');
     const instId = body.p_institution_id;
-    const category = body.p_student_category;
     const visible = [];
     for (const id of body.p_paper_ids || []) {
       if (instId === uuid(1)) {
-        if (regularVisibleIds.has(id) && category === 'regular') visible.push({ paper_id: id });
-        if ((id === uuid(102) || id === uuid(115) || id === uuid(190) || id === uuid(191)) && category === 'private') {
-          visible.push({ paper_id: id });
-        }
+        if (visibleIds.has(id)) visible.push({ paper_id: id });
       } else if (instId === uuid(201)) {
         // D1 internal exam visible ONLY to conducting TEST_aff_college (uuid(201)) and regular
-        if (id === uuid(250) && category === 'regular') visible.push({ paper_id: id });
+        if (id === uuid(250)) visible.push({ paper_id: id });
       } else if (instId === uuid(230)) {
         // Orphaned active affiliated_college with regular published paper
-        if (id === uuid(236) && category === 'regular') visible.push({ paper_id: id });
+        if (id === uuid(236)) visible.push({ paper_id: id });
       }
     }
     rows = visible;

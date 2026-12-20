@@ -13,7 +13,7 @@ async function AdminPapersContent({ session }) {
     throw new Error(initialData.error || 'Failed loading papers workspace.');
   }
 
-  return <PapersWorkspace initialData={initialData} />;
+  return <PapersWorkspace initialData={initialData} recoveryScope={session.userId} />;
 }
 
 export default async function AdminPapersPage() {

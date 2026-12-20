@@ -1,4 +1,9 @@
 > [!NOTE]
+
+## Main/ATKT feature branch (2026-12-20)
+
+Migration `20261220072908` adds nullable `papers.paper_variant` constrained to `main` or `atkt` during the expansion window, plus service-role-only two-argument single/batch academic visibility RPC overloads. The latter ignore self-declared candidate categories and preserve publication, institution/academic matching, manual exclusions and internal exam scope. The old three-argument RPCs, enum and table remain for backwards recovery. Production and final `NOT NULL`/old schema retirement await the approved release and recovery gates.
+
 > **RECONCILED AGAINST CURRENT ARCHITECTURE (2026-12-07):** The schema invariants and access-model items below were written for the initial Nov 5 prototype (prior to Task `1.3` clean replacement). All database-level invariants and read-access gates are now **implemented and active** on dev (`inwwoxirmmmhtjpdeflm`); the **Deployment gate** section below remains the active pre-production cutover checklist referenced by `docs/FUTURE_WORK.md`.
 
 # Schema v2 review — invariants and access model

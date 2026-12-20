@@ -343,6 +343,7 @@ async function run() {
       .insert({
         conducting_institution_id: instA.id,
         examination_category_id: semExamCat.id,
+        paper_variant: 'main',
         academic_program_id: prog.id,
         academic_scheme_id: scheme.id,
         semester_id: sem1.id,
@@ -378,6 +379,7 @@ async function run() {
       .insert({
         conducting_institution_id: instA.id,
         examination_category_id: intExamCat.id,
+        paper_variant: 'main',
         assessment_type_id: assessA.id,
         academic_program_id: prog.id,
         academic_scheme_id: scheme.id,
@@ -426,6 +428,7 @@ async function run() {
       .insert({
         conducting_institution_id: instA.id,
         examination_category_id: semExamCat.id,
+        paper_variant: 'main',
         academic_program_id: prog.id,
         academic_scheme_id: scheme.id,
         semester_id: sem1.id,
@@ -459,6 +462,7 @@ async function run() {
       .insert({
         conducting_institution_id: instB.id,
         examination_category_id: semExamCat.id,
+        paper_variant: 'main',
         academic_program_id: prog.id,
         academic_scheme_id: schemeB.id,
         semester_id: semB1.id,
@@ -613,9 +617,7 @@ async function run() {
 
     const privAIds = new Set(bodyPrivA.papers.map((p) => p.id));
     if (!privAIds.has(paper1.id)) throw new Error('Paper 1 (semester exam) missing for Inst A private student!');
-    if (privAIds.has(paper2.id)) {
-      throw new Error('SECURITY VIOLATION: Internal exam Paper 2 was LEAKED to private student!');
-    }
+    if (!privAIds.has(paper2.id) || privAIds.size !== regAIds.size) throw new Error('Legacy category must not change archive visibility.');
     console.log('  ✓ Verified: Private student receives semester exam but internal exam is strictly excluded per database rule.');
 
     // 6c. Cross-Institution Isolation: Regular student at Inst B
@@ -682,8 +684,8 @@ async function run() {
     const resInvalidCat = await fetch(
       `${BASE_URL}/api/papers/list?institution_id=${instA.id}&student_category=guest`
     );
-    if (resInvalidCat.status !== 400) {
-      throw new Error(`Expected 400 for invalid student_category, got ${resInvalidCat.status}`);
+    if (resInvalidCat.status !== 200) {
+      throw new Error(`Expected 200 when obsolete student_category is ignored, got ${resInvalidCat.status}`);
     }
 
     // Malformed UUID -> 400

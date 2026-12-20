@@ -1,6 +1,23 @@
 # CollegePapers handover
 
-**Verified 2026-12-16.** Use [Progress](PROGRESS.md) for verification evidence and [Future work](FUTURE_WORK.md) for open tasks.
+## Main/ATKT feature branch — Development only (2026-12-20)
+
+The founder-approved [implementation plan](architecture/05-main-atkt-implementation-plan.md) supersedes the former D5 candidate eligibility decision for this feature. Branch `codex/main-atkt-paper-archive` reconciles `d7aadc9` (bulk upload and SEO integration) with Main `d1df84d` (Environmental Studies video). The latter remains the production deployment `dpl_HWsgUbtnc8U7ZwCcoeCPpDkwCSbe`; it has not been modified by this work.
+
+Development `ezbssbftfoxedcgshpjn` has additive migrations `20261220072908_main_atkt_paper_variants` and `20261220075330_atomic_variant_finalization` (878 covered schema objects, reviewed fingerprint in `.github/schema-baseline.json`). The private reviewed manifest classifies its eight existing papers Main, from verified PDF headers; exact UUIDs, checksums, publication state, paths, legacy eligibility rows and eight Storage objects were preserved. Four pending extraction jobs were present before and after; mutation tests must remain on disposable fixtures. New code uses unified, institution-scoped visibility and scalar Main/ATKT. The old reader/RPC/table remain available for rollback; the nullable expand-stage field supports the old deployed Development writer until the new candidate is promoted. Production migration/backfill, writer cutover, non-null enforcement and final legacy schema retirement are explicitly deferred. Do not use the Development manifest for production; classify its own current inventory first.
+
+
+### Production release preparation (2026-12-20)
+
+The founder approved preparing and deploying this feature to Production. The read-only production ledger and 873-object schema match the recorded baseline. The actual Development schema differs only by the five additive Main/ATKT schema objects, so the prepared Production fingerprint is the verified 878-object Development fingerprint. The 22 published production PDFs were downloaded through their existing public authorizations, individually matched to their SHA-256 and file sizes, and classified Main from their printed headers. The two institution logos were also backed up. A fresh PostgreSQL custom archive, role definitions and 24 Storage objects are retained in the ignored private release backup. The exact-inventory backfill rehearsal rejects changed fingerprints and unexpected variants and supports replay. The protected Production release now has an explicitly approved `prepare_main_atkt` path to apply additive migrations and classify the reviewed inventory before candidate smoke verification, then recheck its inventory before promotion. Production release and final legacy schema removal have separate gates.
+
+
+**Latest release verified 2026-12-18.** [Progress](PROGRESS.md) and [Future work](FUTURE_WORK.md) record the current evidence and remaining tasks.
+
+- Production apex and www serve Vercel `dpl_Hg7KSUhGh6Fwz5QoLSkvf3wW6HWn` from main `d1128e1c8c7b7d73e85adbb8de0c4748179bb185` after the founder-approved SEO-only [PR #26](https://github.com/omsahuhai/collegepapers/pull/26) and [protected release](https://github.com/omsahuhai/collegepapers/actions/runs/50249266937). Recovery target `dpl_4fNtY1XNtEenp6qBQZaKkUN5LPJF` remains available.
+- Read-only production reconciliation confirmed all 21 published paper records and linked private objects were preserved, and the reviewed production/development schema fingerprints matched with zero pending migrations.
+- Development remained protected on the ongoing bulk-upload tree `ae4cc9d` during the release. PR #25 brings the released SEO ancestry into develop while retaining the existing bulk-upload changes. [Search Console inspection URLs](runbooks/search-console.md).
+- The December 16 state below is historical.
 
 ## Live and development
 
@@ -26,6 +43,10 @@ PRO-1 repo maintenance and PRO-2 advisor hardening were independently tested, me
 ## ADMIN-UX-01 local verification
 
 The feature worktree contains the admin UX overhaul. The independent local fixture and browser retest passed, and review confirmed the usage analytics, empty-state action and guided scheme scope findings are resolved. The screenshot-enabled browser harness passed its viewport-width and rapid-submit assertions on disposable loopback fixtures. The changes remain in the local feature worktree for founder review.
+
+## Bulk paper intake
+
+**Papers → Bulk Upload** uses filename evidence and scoped catalogue entries to suggest per-file metadata. Admins review and select files, upload verified drafts sequentially and publish selected drafts as a separate action. The [pilot guide](PILOT_ONBOARDING.md#3-upload-pilot-papers) covers duplicate review and interrupted uploads. Branded replacement remains a separate workflow to design. The feature requires founder approval before production release.
 
 ## Resume safely
 
