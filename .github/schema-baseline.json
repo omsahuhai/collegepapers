@@ -13,7 +13,12 @@
       "project_ref": "inwwoxirmmmhtjpdeflm",
       "migration_head": "20261213144713",
       "sha256": "f298ba692d2f1677946154ad6dfdfb85820ea2735350791731d39d1ca8c78bd3",
-      "object_count": 873
+      "object_count": 873,
+      "prepared_main_atkt": {
+        "migration_head": "20261220075330",
+        "sha256": "79ecd795977e19abc3991bea31a37bbf42e2cd229da9505a36d0f916fe52bc23",
+        "object_count": 878
+      }
     }
   }
 }
