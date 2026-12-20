@@ -274,7 +274,7 @@ async function run() {
       examination_session: 'Winter-2026',
       examination_year: 2026,
       original_filename: 'TEST_cs201_winter2026.pdf',
-      student_categories: ['regular'],
+      paper_variant: 'main',
     };
 
     // 3. PART A — AUTHENTICATION & FORGERY TESTS

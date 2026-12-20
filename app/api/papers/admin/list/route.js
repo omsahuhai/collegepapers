@@ -29,7 +29,7 @@ export async function GET(request) {
       examinationCategory: searchParams.get('examination_category') || null,
       examinationYear: searchParams.get('examination_year') || null,
       isPublished: searchParams.get('is_published'),
-      studentCategory: searchParams.get('student_category') || null,
+      paperVariant: searchParams.get('paper_variant') || null,
       q: searchParams.get('q') || '',
       limit: searchParams.get('limit') || '50',
       offset: searchParams.get('offset') || '0',

@@ -8,7 +8,7 @@ const source = fs.readFileSync(new URL('../../hooks/useBookmarks.js', import.met
   .replace('export function useBookmarks()', 'function useBookmarks()');
 const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const legacy = { id, subject_name: 'TEST subject', file_path: 'TEST_legacy.pdf' };
-const resolved = { id, institution_id: 'TEST_inst', institution_code: 'TEST_I', offering_id: 'TEST_offer', offering_code: 'TEST_O', semester_number: 1, subject_code: 'TEST_S', subject_name: 'TEST resolved', download_url: '/api/download?TEST=1' };
+const resolved = { id, paper_variant: 'main', institution_id: 'TEST_inst', institution_code: 'TEST_I', offering_id: 'TEST_offer', offering_code: 'TEST_O', semester_number: 1, subject_code: 'TEST_S', subject_name: 'TEST resolved', download_url: '/api/download?TEST=1' };
 
 function harness(initial, fetch) {
   let raw = JSON.stringify(initial);
@@ -16,6 +16,7 @@ function harness(initial, fetch) {
   const listeners = new Map();
   const context = vm.createContext({
     fetch,
+    URLSearchParams,
     console,
     Event: class { constructor(type) { this.type = type; } },
     localStorage: {
@@ -60,7 +61,7 @@ for (const [label, first] of [
     assert.deepEqual(app.entries, [legacy]);
     assert.equal(app.displayed[0]._unavailable, true);
     await app.reload();
-    assert.equal(app.entries[0]._v, 2);
+    assert.equal(app.entries[0]._v, 3);
     assert.equal(app.entries[0]._unavailable, false);
     assert.equal(app.entries[0].download_url, resolved.download_url);
   });
@@ -69,7 +70,7 @@ for (const [label, first] of [
 test('only typed definitive missing response marks a valid legacy bookmark unavailable', async () => {
   const app = harness([legacy], async () => response(404, { found: false, code: 'PAPER_UNAVAILABLE' }));
   await settle();
-  assert.equal(app.entries[0]._v, 2);
+  assert.equal(app.entries[0]._v, 3);
   assert.equal(app.entries[0]._unavailable, true);
 });
 
@@ -78,7 +79,7 @@ test('uppercase legacy UUID migrates when the resolver returns the requested spe
   const app = harness([{ ...legacy, id: uppercase }], async () => response(200, { found: true, paper: { ...resolved, id: uppercase } }));
   await settle();
   assert.equal(app.entries[0].id, uppercase);
-  assert.equal(app.entries[0]._v, 2);
+  assert.equal(app.entries[0]._v, 3);
   assert.equal(app.entries[0]._unavailable, false);
 });
 
@@ -91,7 +92,7 @@ test('in-flight migration retains concurrent localStorage edits', async () => {
     if (calls === 1) return wait;
     return response(200, { found: true, paper: resolved });
   });
-  const added = { _v: 2, id: 'TEST_new', subject_name: 'TEST concurrent' };
+  const added = { _v: 3, id: 'TEST_new', subject_name: 'TEST concurrent' };
   app.entries = [legacy, added];
   resolveFirst(response(200, { found: true, paper: resolved }));
   await settle();
@@ -99,17 +100,32 @@ test('in-flight migration retains concurrent localStorage edits', async () => {
   assert.equal(calls, 2);
   assert.equal(app.entries.length, 2);
   assert.deepEqual(app.entries[1], added);
-  assert.equal(app.entries[0]._v, 2);
+  assert.equal(app.entries[0]._v, 3);
 });
 
 test('removing a bookmark reads current storage while migration is pending', async () => {
   let resolveFetch;
   const wait = new Promise((resolve) => { resolveFetch = resolve; });
   const app = harness([legacy], () => wait);
-  app.entries = [legacy, { _v: 2, id: 'TEST_new' }];
+  app.entries = [legacy, { _v: 3, id: 'TEST_new' }];
   app.remove(id);
   resolveFetch(response(200, { found: true, paper: resolved }));
   await settle();
   await settle();
-  assert.deepEqual(app.entries, [{ _v: 2, id: 'TEST_new' }]);
+  assert.deepEqual(app.entries, [{ _v: 3, id: 'TEST_new' }]);
+});
+
+
+test('v2 Private bookmark hydrates the real variant, ignoring the obsolete category', async () => {
+  const entry = { ...legacy, _v: 2, _category: 'private', institution_code: 'TEST_I', offering_code: 'TEST_O' };
+  const app = harness([entry], async url => {
+    assert.match(url, /i=TEST_I&o=TEST_O/);
+    assert.doesNotMatch(url, /category/);
+    return response(200, { found: true, paper: { ...resolved, paper_variant: 'atkt' } });
+  });
+  await settle();
+  assert.equal(app.entries[0]._v, 3);
+  assert.equal(app.entries[0].paper_variant, 'atkt');
+  assert.equal(app.entries[0].id, id);
+  assert.equal(app.entries[0]._category, undefined);
 });

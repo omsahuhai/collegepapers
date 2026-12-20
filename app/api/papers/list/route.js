@@ -17,7 +17,6 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const result = await listVisiblePapersForStudent({
       institutionId: searchParams.get('institution_id'),
-      studentCategory: searchParams.get('student_category'),
       offeringId: searchParams.get('offering_id'),
       programId: searchParams.get('program_id'),
       schemeId: searchParams.get('scheme_id'),

@@ -42,7 +42,6 @@ export async function POST(request) {
     const result = await answerAssistantQuestion({
       paperId: body.paper_id,
       institutionId: body.institution,
-      category: body.category,
       question: body.question,
       visitorCookieId,
       clientIp,

@@ -32,7 +32,6 @@ async function resolveShareTarget(token, searchParams) {
 
   const resolved = await resolvePublicPaperById(
     decoded.paperId,
-    decoded.category,
     preferredOffering,
     preferredInstitution
   );
@@ -40,7 +39,7 @@ async function resolveShareTarget(token, searchParams) {
 
   const { paper, context } = resolved;
   const archiveHref = buildPaperArchiveHref(
-    { ...paper, _category: context.studentCategory },
+    paper,
     { includePaperRef: true }
   );
   if (archiveHref === '#') return null;
@@ -81,7 +80,7 @@ export async function generateMetadata({ params, searchParams }) {
     offering: context.offering,
     semesterNumber: paper.semester_number,
     subjectName: paper.subject_name,
-    examType: paper.exam_type || 'Question Paper',
+    examType: [paper.paper_variant === 'atkt' ? 'ATKT' : '', paper.exam_type || 'Question Paper'].filter(Boolean).join(' '),
     sessionLabel,
     urlPath: sharePath,
   });
@@ -130,7 +129,7 @@ export default async function SharedPaperPage({ params, searchParams }) {
         courseShort={courseShort}
         semesterNumber={paper.semester_number}
         subjectName={paper.subject_name}
-        examType={paper.exam_type}
+        examType={[paper.paper_variant === 'atkt' ? 'ATKT' : '', paper.exam_type].filter(Boolean).join(' ')}
         sessionLabel={sessionLabel}
         instShort={instShort}
         archiveHref={archiveHref}

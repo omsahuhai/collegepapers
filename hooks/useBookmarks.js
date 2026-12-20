@@ -4,9 +4,9 @@ const STORAGE_KEY = 'saved_pyqs';
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /**
- * Bookmark shape v2 (Task 6.3+):
+ * Bookmark shape v3 (Task 6.3+):
  * {
- *   _v: 2,                      // version marker — absent or 1 means legacy
+ *   _v: 3,                      // version marker — older entries are migrated
  *   id: string,                 // paper UUID
  *   institution_id: string,     // conducting institution UUID
  *   institution_code: string,   // e.g. 'SAGEMMC' — for URL reconstruction
@@ -20,7 +20,7 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-
  *   exam_type: string,          // display
  *   curriculum_scheme: string,  // display
  *   file_size_bytes: number,    // display
- *   download_url: string,       // /api/download?id=...&institution=...&category=...
+ *   download_url: string,       // /api/download?id=...&institution=...
  *   _unavailable: boolean,      // set by migration adapter when paper can't be resolved
  * }
  *
@@ -31,7 +31,7 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-
 function isLegacyEntry(p) {
   if (!p || typeof p !== 'object') return false;
   // Any entry missing the new required URL fields is considered legacy
-  return !p._v || p._v < 2;
+  return !p._v || p._v < 3;
 }
 
 /**
@@ -44,24 +44,27 @@ function isLegacyEntry(p) {
 async function migrateLegacyEntries(entries) {
   const results = await Promise.all(
     entries.map(async (entry) => {
-      if (!isLegacyEntry(entry)) return entry; // already v2
+      if (!isLegacyEntry(entry)) return entry; // already v3
       // If no id or old id format is not a UUID, mark unavailable without hitting the API
       if (!entry.id || !UUID_REGEX.test(String(entry.id))) {
-        return { ...entry, _v: 2, _unavailable: true };
+        return { ...entry, _v: 3, _unavailable: true };
       }
 
       try {
-        const res = await fetch(`/api/papers/by-id?id=${encodeURIComponent(entry.id)}&student_category=regular`, {
+        const query = new URLSearchParams({ id: entry.id });
+        if (entry.institution_code) query.set('i', entry.institution_code);
+        if (entry.offering_code) query.set('o', entry.offering_code);
+        const res = await fetch(`/api/papers/by-id?${query}`, {
           cache: 'no-store',
         });
         const json = await res.json().catch(() => null);
         if (res.status === 404 && json?.found === false && json?.code === 'PAPER_UNAVAILABLE') {
-          return { ...entry, _v: 2, _unavailable: true };
+          return { ...entry, _v: 3, _unavailable: true };
         }
-        if (!res.ok || json?.found !== true || !json.paper || json.paper.id !== entry.id) return entry;
-        // Successfully resolved — build full v2 shape
+        if (!res.ok || json?.found !== true || !json.paper || json.paper.id !== entry.id || !['main', 'atkt'].includes(json.paper.paper_variant)) return entry;
+        // Successfully resolved — build full v3 shape
         return {
-          _v: 2,
+          _v: 3,
           id: json.paper.id,
           institution_id: json.paper.institution_id,
           institution_code: json.paper.institution_code,
@@ -77,6 +80,7 @@ async function migrateLegacyEntries(entries) {
           curriculum_scheme: entry.curriculum_scheme || json.paper.curriculum_scheme,
           file_size_bytes: entry.file_size_bytes || json.paper.file_size_bytes,
           download_url: json.paper.download_url,
+          paper_variant: json.paper.paper_variant,
           _unavailable: false,
         };
       } catch {
@@ -101,7 +105,7 @@ export function useBookmarks() {
       const parsed = JSON.parse(stored);
       const list = Array.isArray(parsed) ? parsed : [];
       const displayList = (items) => items.map((entry) =>
-        isLegacyEntry(entry) ? { ...entry, _unavailable: true } : entry
+        isLegacyEntry(entry) && (!entry._v || entry._v < 2) ? { ...entry, _unavailable: true } : entry
       );
       setSavedPapers(displayList(list));
 
@@ -145,7 +149,7 @@ export function useBookmarks() {
   /**
    * toggleSave now accepts the full paper object as returned by /api/papers/list,
    * which already carries download_url and all display fields.
-   * We persist a stable v2 shape (no legacy file_path dependency).
+   * We persist a stable v3 shape (no legacy file_path dependency).
    */
   const toggleSave = useCallback((paper) => {
     try {
@@ -159,10 +163,10 @@ export function useBookmarks() {
       if (list.some((p) => p?.id === paper.id)) {
         list = list.filter((p) => p?.id !== paper.id);
       } else {
-        // Build the stable v2 shape from the paper object returned by /api/papers/list
+        // Build the stable v3 shape from the paper object returned by /api/papers/list
         // The page URL context fields come from paper._nav (injected by page.js) or paper itself
-        const v2Entry = {
-          _v: 2,
+        const v3Entry = {
+          _v: 3,
           id: paper.id,
           institution_id: paper.institution_id || null,
           institution_code: paper.institution_code || null,
@@ -177,10 +181,10 @@ export function useBookmarks() {
           curriculum_scheme: paper.curriculum_scheme || null,
           file_size_bytes: paper.file_size_bytes || null,
           download_url: paper.download_url || null,
-          _category: paper._category || 'regular',
+          paper_variant: paper.paper_variant,
           _unavailable: false,
         };
-        list.push(v2Entry);
+        list.push(v3Entry);
       }
 
       localStorage.setItem(STORAGE_KEY, JSON.stringify(list));

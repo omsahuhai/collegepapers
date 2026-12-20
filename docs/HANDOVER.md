@@ -1,5 +1,12 @@
 # CollegePapers handover
 
+## Main/ATKT feature branch — Development only (2026-12-20)
+
+The founder-approved [implementation plan](architecture/05-main-atkt-implementation-plan.md) supersedes the former D5 candidate eligibility decision for this feature. Branch `codex/main-atkt-paper-archive` reconciles `d7aadc9` (bulk upload and SEO integration) with Main `d1df84d` (Environmental Studies video). The latter remains the production deployment `dpl_HWsgUbtnc8U7ZwCcoeCPpDkwCSbe`; it has not been modified by this work.
+
+Development `ezbssbftfoxedcgshpjn` has additive migrations `20261220072908_main_atkt_paper_variants` and `20261220075330_atomic_variant_finalization` (878 covered schema objects, reviewed fingerprint in `.github/schema-baseline.json`). The private reviewed manifest classifies its eight existing papers Main, from verified PDF headers; exact UUIDs, checksums, publication state, paths, legacy eligibility rows and eight Storage objects were preserved. Four pending extraction jobs were present before and after; mutation tests must remain on disposable fixtures. New code uses unified, institution-scoped visibility and scalar Main/ATKT. The old reader/RPC/table remain available for rollback; the nullable expand-stage field supports the old deployed Development writer until the new candidate is promoted. Production migration/backfill, writer cutover, non-null enforcement and final legacy schema retirement are explicitly deferred. Do not use the Development manifest for production; classify its own current inventory first.
+
+
 **Latest release verified 2026-12-18.** [Progress](PROGRESS.md) and [Future work](FUTURE_WORK.md) record the current evidence and remaining tasks.
 
 - Production apex and www serve Vercel `dpl_Hg7KSUhGh6Fwz5QoLSkvf3wW6HWn` from main `d1128e1c8c7b7d73e85adbb8de0c4748179bb185` after the founder-approved SEO-only [PR #26](https://github.com/omsahuhai/collegepapers/pull/26) and [protected release](https://github.com/omsahuhai/collegepapers/actions/runs/50249266937). Recovery target `dpl_4fNtY1XNtEenp6qBQZaKkUN5LPJF` remains available.

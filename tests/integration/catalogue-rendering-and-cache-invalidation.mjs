@@ -329,6 +329,7 @@ async function run() {
         key: 'uniSharedBoth',
         conducting_institution_id: uni.id,
         examination_category_id: semCatId,
+        paper_variant: 'main',
         assessment_type_id: null,
         examination_session: 'May-Jun 2024',
         examination_year: 2024,
@@ -340,6 +341,7 @@ async function run() {
         key: 'uniExcludedForColA',
         conducting_institution_id: uni.id,
         examination_category_id: semCatId,
+        paper_variant: 'main',
         assessment_type_id: null,
         examination_session: 'May-Jun 2023',
         examination_year: 2023,
@@ -351,6 +353,7 @@ async function run() {
         key: 'uniPrivateOnly',
         conducting_institution_id: uni.id,
         examination_category_id: semCatId,
+        paper_variant: 'main',
         assessment_type_id: null,
         examination_session: 'May-Jun 2022',
         examination_year: 2022,
@@ -362,6 +365,7 @@ async function run() {
         key: 'colAInternal',
         conducting_institution_id: colA.id,
         examination_category_id: intCatId,
+        paper_variant: 'main',
         assessment_type_id: assessType.id,
         examination_session: 'Midterm 2024',
         examination_year: 2024,
@@ -373,6 +377,7 @@ async function run() {
         key: 'uniDraft',
         conducting_institution_id: uni.id,
         examination_category_id: semCatId,
+        paper_variant: 'main',
         assessment_type_id: null,
         examination_session: 'May-Jun 2021',
         examination_year: 2021,
@@ -389,6 +394,7 @@ async function run() {
         .insert({
           conducting_institution_id: spec.conducting_institution_id,
           examination_category_id: spec.examination_category_id,
+          paper_variant: spec.key === 'uniPrivateOnly' ? 'atkt' : 'main',
           assessment_type_id: spec.assessment_type_id,
           academic_program_id: prog.id,
           academic_scheme_id: scheme.id,
@@ -478,13 +484,13 @@ async function run() {
     assert.ok(colAReg.includes(papersByKey.uniSharedBoth.id), 'Col A regular sees shared uni paper');
     assert.ok(colAReg.includes(papersByKey.colAInternal.id), 'Col A regular sees own internal paper');
     assert.equal(colAReg.includes(papersByKey.uniExcludedForColA.id), false, 'Col A D1a exclude respected');
-    assert.equal(colAReg.includes(papersByKey.uniPrivateOnly.id), false, 'Col A regular excludes private-only paper');
+    assert.ok(colAReg.includes(papersByKey.uniPrivateOnly.id), 'Unified archive includes distinct ATKT paper');
     assert.equal(colAReg.includes(papersByKey.uniDraft.id), false, 'Draft paper excluded');
 
     const colAPriv = await fetchVisibleIds(colA.id, 'private');
     assert.ok(colAPriv.includes(papersByKey.uniSharedBoth.id), 'Col A private sees shared reg+priv uni paper');
     assert.ok(colAPriv.includes(papersByKey.uniPrivateOnly.id), 'Col A private sees private-only uni paper');
-    assert.equal(colAPriv.includes(papersByKey.colAInternal.id), false, 'D5: internal exam never visible to private');
+    assert.ok(colAPriv.includes(papersByKey.colAInternal.id), 'Legacy category query does not restrict internal paper');
 
     const colBReg = await fetchVisibleIds(colB.id, 'regular');
     assert.ok(colBReg.includes(papersByKey.uniExcludedForColA.id), 'Col B regular still sees paper excluded for Col A');
@@ -503,12 +509,12 @@ async function run() {
       assert.equal(res.status, 200, `Expected 200 for narrowed SSR route ${url}`);
       const html = await res.text();
       if (url.includes('category=regular')) {
-        assert.ok(html.includes(papersByKey.colAInternal.title), 'Col A regular SSR must include internal paper');
-        assert.equal(html.includes(papersByKey.uniExcludedForColA.title), false, 'Col A regular SSR must honor D1a exclude');
+        assert.ok(html.includes(papersByKey.colAInternal.id), 'Col A regular SSR must include internal paper');
+        assert.equal(html.includes(papersByKey.uniExcludedForColA.id), false, 'Col A regular SSR must honor D1a exclude');
       }
       if (url.includes('category=private')) {
-        assert.ok(html.includes(papersByKey.uniPrivateOnly.title), 'Col A private SSR must include private-only paper');
-        assert.equal(html.includes(papersByKey.colAInternal.title), false, 'Col A private SSR must exclude internal paper');
+        assert.ok(html.includes(papersByKey.uniPrivateOnly.id), 'Col A private SSR must include private-only paper');
+        assert.ok(html.includes(papersByKey.colAInternal.id), 'Legacy category SSR includes own internal paper');
       }
     }
     console.log('  ✓ Batch visibility RPC parity, D1a/D5/internal isolation & all 4 narrowed SSR routes passed.');
@@ -600,9 +606,9 @@ async function run() {
       (m) => m.year
     );
     assert.equal(colAPeerYears.includes(2023), false, 'Col A AI evidence must not leak D1a-excluded 2023 peer');
-    assert.equal(colAPeerYears.includes(2022), false, 'Col A regular AI evidence must not leak private-only 2022 peer');
+    assert.ok(colAPeerYears.includes(2022), 'Col A AI evidence includes academically relevant ATKT peer');
     assert.ok(colBPeerYears.includes(2023), 'Col B AI evidence must still include non-excluded 2023 peer');
-    assert.equal(colBPeerYears.includes(2022), false, 'Col B regular AI evidence must not leak private-only 2022 peer');
+    assert.ok(colBPeerYears.includes(2022), 'Col B AI evidence includes academically relevant ATKT peer');
     console.log('  ✓ Assistant batched peer visibility respected D1a & student_category isolation.');
 
     console.log('\n[5/6] Verifying Admin Curriculum RPC counts & SSR + >1,000-row admin/list filter...');
@@ -661,6 +667,7 @@ async function run() {
         id: pid,
         conducting_institution_id: uni.id,
         examination_category_id: semCatId,
+        paper_variant: 'main',
         academic_program_id: prog.id,
         academic_scheme_id: scheme.id,
         semester_id: sem1.id,
@@ -691,7 +698,7 @@ async function run() {
     }
 
     const listRes = await fetch(
-      `${BASE_URL}/api/papers/admin/list?institution_id=${uni.id}&student_category=regular&limit=25`,
+      `${BASE_URL}/api/papers/admin/list?institution_id=${uni.id}&paper_variant=main&limit=25`,
       { headers: { Cookie: cookie } }
     );
     assert.equal(listRes.status, 200);
@@ -699,7 +706,7 @@ async function run() {
     assert.ok(listJson.total >= 1020, `Expected >1000 rows (no 1000-row cap), got total=${listJson.total}`);
 
     const dualRes = await fetch(
-      `${BASE_URL}/api/papers/admin/list?institution_id=${uni.id}&student_category=regular&q=${encodeURIComponent(`TEST_ 10.2 CapCheck ${nonce} #0`)}&limit=10`,
+      `${BASE_URL}/api/papers/admin/list?institution_id=${uni.id}&paper_variant=main&q=${encodeURIComponent(`TEST_ 10.2 CapCheck ${nonce} #0`)}&limit=10`,
       { headers: { Cookie: cookie } }
     );
     assert.equal(dualRes.status, 200);
@@ -707,8 +714,7 @@ async function run() {
     const dualPaper = (dualJson.papers || []).find((p) => p.id === bulkPaperIds[0]);
     assert.ok(dualPaper, 'Expected dual-category paper in admin/list');
     assert.equal(dualPaper.student_category_filter, undefined, 'Join filter alias must be stripped');
-    const catsReturned = (dualPaper.student_categories || []).map((c) => c.student_category).sort();
-    assert.deepEqual(catsReturned, ['private', 'regular'], 'Dual-category list must remain intact under regular filter');
+    assert.equal(dualPaper.paper_variant, 'main');
 
     // Verify anon cannot call service_role-only RPCs
     const { error: anonVisErr } = await anonClient.rpc('filter_visible_papers_for_institution', {
@@ -753,6 +759,7 @@ async function run() {
       .insert({
         conducting_institution_id: colB.id,
         examination_category_id: semCatId,
+        paper_variant: 'main',
         assessment_type_id: null,
         academic_program_id: prog.id,
         academic_scheme_id: scheme.id,
@@ -802,31 +809,11 @@ async function run() {
     const afterPubHtml = await (await fetch(colBSemUrl)).text();
     assert.ok(afterPubHtml.includes('across 2 subjects'), 'Semester ISR route must immediately reflect 2 eligible subjects after publish');
 
-    // 2. POST /api/papers/eligibility -> immediate freshness on [subject] & ancestor
-    const eligBothRes = await fetch(`${BASE_URL}/api/papers/eligibility`, {
-      method: 'POST',
-      headers: adminHeaders,
-      body: JSON.stringify({ paper_id: cachePaper.id, student_categories: ['regular', 'private'] }),
-    });
-    assert.equal(eligBothRes.status, 200, 'POST /api/papers/eligibility (regular+private) must succeed');
-    const afterEligBothHtml = await (await fetch(colBCacheSubjUrl)).text();
-    const afterEligBothPrivHtml = await (await fetch(`${colBCacheSubjUrl}?category=private`)).text();
-    assert.ok(
-      !afterEligBothHtml.includes('(Private student category)') && !afterEligBothPrivHtml.includes('No Private papers are listed'),
-      'Subject page must immediately reflect updated regular+private eligibility'
-    );
-
-    const eligPrivRes = await fetch(`${BASE_URL}/api/papers/eligibility`, {
-      method: 'POST',
-      headers: adminHeaders,
-      body: JSON.stringify({ paper_id: cachePaper.id, student_categories: ['private'] }),
-    });
-    assert.equal(eligPrivRes.status, 200, 'POST /api/papers/eligibility (private-only) must succeed');
-    const afterEligPrivHtml = await (await fetch(colBCacheSubjUrl)).text();
-    assert.ok(
-      afterEligPrivHtml.includes('(Private student category)') && afterEligPrivHtml.includes('Private-category'),
-      'Subject page must immediately reflect private-only eligibility'
-    );
+    // Both historical category URLs resolve the same published archive.
+    const cleanArchive = await (await fetch(colBCacheSubjUrl)).text();
+    const legacyArchive = await (await fetch(`${colBCacheSubjUrl}?category=private`)).text();
+    assert.ok(cleanArchive.includes(`/api/download?id=${cachePaper.id}`));
+    assert.ok(legacyArchive.includes(`/api/download?id=${cachePaper.id}`));
 
     // 3. POST & DELETE /api/papers/visibility -> immediate freshness
     await fetch(colBSemUrl); // warm before exclude

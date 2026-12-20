@@ -15,11 +15,10 @@ export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const paperId = searchParams.get('paper_id');
   const institutionId = searchParams.get('institution');
-  const category = (searchParams.get('category') || '').toLowerCase();
 
-  if (!UUID.test(paperId || '') || !UUID.test(institutionId || '') || !['regular', 'private'].includes(category)) {
+  if (!UUID.test(paperId || '') || !UUID.test(institutionId || '')) {
     return NextResponse.json(
-      { error: 'A valid paper, institution and student category are required.' },
+      { error: 'A valid paper and institution are required.' },
       { status: 400 }
     );
   }
@@ -28,7 +27,6 @@ export async function GET(request) {
     const { data: allowed, error: eligibilityError } = await supabase.rpc('is_paper_visible_to_institution', {
       p_paper_id: paperId,
       p_institution_id: institutionId,
-      p_student_category: category,
     });
     if (eligibilityError) {
       return NextResponse.json({ error: 'Unable to verify paper eligibility.' }, { status: 503 });

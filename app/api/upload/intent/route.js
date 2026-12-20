@@ -4,11 +4,11 @@ import { supabase } from '../../../../lib/supabase.js';
 import { verifyAdminRole, writeAuditLog, buildCanonicalStoragePath, PAPERS_STORAGE_BUCKET, MAX_FILE_SIZE_BYTES } from '../../../../lib/papers-storage.js';
 import { requireApiAdminSession } from '../../../../lib/admin/session.js';
 import { mapDatabaseError } from '../../../../lib/admin-auth.js';
+import { isPaperVariant } from '../../../../lib/paper-variant.js';
+import { buildPaperReservationId, findExistingPaperForVariant } from '../../../../lib/paper-storage-identity.js';
 import {
-  normalizePathSlug,
   validatePaperHierarchySelection,
   validateSessionIncludesYear,
-  validateStudentCategoriesForExam,
 } from '../../../../lib/admin/paper-guards.js';
 
 export const dynamic = 'force-dynamic';
@@ -216,15 +216,12 @@ export async function POST(request) {
       );
     }
 
-    // Student categories check (Decision D5)
-    const studentCatCheck = validateStudentCategoriesForExam(
-      body.student_categories,
-      category.category_code
-    );
-    if (!studentCatCheck.valid) {
-      return NextResponse.json({ error: studentCatCheck.error }, { status: 400 });
+    if (!isPaperVariant(body.paper_variant)) {
+      return NextResponse.json({ error: 'Select exactly one paper variant: Main or ATKT.' }, { status: 400 });
     }
-    const studentCategories = studentCatCheck.categories;
+    const paperVariant = body.paper_variant;
+    // The legacy rows remain available only for rollback to the previous writer.
+    const legacyCategories = category.category_code === 'internal_exams' ? ['regular'] : ['regular', 'private'];
 
     // Check the same canonical destination used by finalization before creating a draft.
     // Finalization repeats this check because another upload may win the race.
@@ -251,19 +248,12 @@ export async function POST(request) {
       semesterNumber: semester.semester_number || 1,
       subjectCode: (schemeSubject || localSubject)?.subject_code || 'paper',
       categoryCode: category.category_code || 'semester_exam',
+      paperVariant,
       session: normalizedSession || String(examYear),
       assessmentCode: assessmentType?.code || null,
     };
     const canonicalPath = buildCanonicalStoragePath(pathDetails);
-    const sessionKey = (value) => normalizePathSlug(value).replace(/[-_]/g, '');
-    // Reserve the destination through the existing primary-key constraint, even
-    // while the draft's actual object lives at an independent random incoming key.
-    const reservationPath = buildCanonicalStoragePath({ ...pathDetails, session: sessionKey(normalizedSession) });
-    const destinationHash = crypto.createHash('sha256').update(PAPERS_STORAGE_BUCKET + '/' + reservationPath).digest('hex');
-    const paperId = [
-      destinationHash.slice(0, 8), destinationHash.slice(8, 12), '8' + destinationHash.slice(13, 16),
-      '8' + destinationHash.slice(17, 20), destinationHash.slice(20, 32),
-    ].join('-');
+    const paperId = buildPaperReservationId(PAPERS_STORAGE_BUCKET, pathDetails);
 
     async function duplicate(existing) {
       const scope = existing && await verifyAdminRole({ userId, institutionId: existing.conducting_institution_id });
@@ -274,7 +264,7 @@ export async function POST(request) {
       }, { status: 409 });
     }
 
-    const columns = 'id, conducting_institution_id, examination_session';
+    const columns = 'id, conducting_institution_id, examination_session, paper_variant';
     let academicLookup = supabase.from('papers').select(columns)
       .eq('academic_scheme_id', scheme.id)
       .eq('semester_id', semester.id)
@@ -283,7 +273,9 @@ export async function POST(request) {
     academicLookup = schemeSubject
       ? academicLookup.eq('scheme_subject_id', schemeSubject.id)
       : academicLookup.eq('offering_local_subject_id', localSubject.id);
-    if (assessmentType) academicLookup = academicLookup.eq('assessment_type_id', assessmentType.id);
+    academicLookup = assessmentType
+      ? academicLookup.eq('assessment_type_id', assessmentType.id)
+      : academicLookup.is('assessment_type_id', null);
     if (category.category_code === 'internal_exams') {
       academicLookup = academicLookup.eq('conducting_institution_id', conductingInstitution.id);
     }
@@ -295,8 +287,7 @@ export async function POST(request) {
     if (destination.error || academic.error) {
       return NextResponse.json({ error: 'Unable to check for an existing paper.' }, { status: 503 });
     }
-    const existing = destination.data || academic.data?.find((item) =>
-      sessionKey(item.examination_session) === sessionKey(normalizedSession));
+    const existing = destination.data || findExistingPaperForVariant(academic.data, pathDetails);
     if (existing) return duplicate(existing);
     if (body.check_only === true) return NextResponse.json({ success: true });
 
@@ -310,6 +301,7 @@ export async function POST(request) {
       .insert([
         {
           id: paperId,
+          paper_variant: paperVariant,
           conducting_institution_id: body.conducting_institution_id,
           examination_category_id: body.examination_category_id,
           assessment_type_id: body.assessment_type_id || null,
@@ -351,8 +343,8 @@ export async function POST(request) {
       );
     }
 
-    // 6. Insert student categories into paper_student_categories
-    const pscRows = studentCategories.map((sc) => ({
+    // 6. Maintain rollback-only legacy eligibility rows.
+    const pscRows = legacyCategories.map((sc) => ({
       paper_id: paper.id,
       student_category: sc,
     }));
@@ -392,7 +384,7 @@ export async function POST(request) {
         original_filename: paper.original_filename,
         examination_session: normalizedSession,
         examination_year: examYear,
-        student_categories: studentCategories,
+        paper_variant: paperVariant,
       },
     });
 

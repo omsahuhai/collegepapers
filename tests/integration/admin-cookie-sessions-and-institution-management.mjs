@@ -740,7 +740,7 @@ async function run() {
         examination_session: 'Winter-2026',
         examination_year: 2026,
         original_filename: `TEST_83_paper_${nonce}.pdf`,
-        student_categories: ['regular'],
+        paper_variant: 'main',
       }),
     });
     const intentBody = await intentRes.json();

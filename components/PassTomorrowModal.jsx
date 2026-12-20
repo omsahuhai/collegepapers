@@ -58,7 +58,6 @@ export default function PassTomorrowModal({ paper, onClose }) {
   const [loadingText, setLoadingText] = useState('');
 
   const institutionId = paper?.institution_id || '';
-  const category = String(paper?.student_category || paper?._category || 'regular').toLowerCase();
   
   // User Inputs
   const [examDate, setExamDate] = useState('');
@@ -98,7 +97,6 @@ export default function PassTomorrowModal({ paper, onClose }) {
         body: JSON.stringify({
           paper_id: paper.id,
           institution: institutionId,
-          category,
           exam: examDate,
           studyHours: parseFloat(studyHours),
           completed: parseFloat(completedSyllabus),

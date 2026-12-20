@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import styles from '../styles/components/paper.module.css';
+import { paperArchiveTitle } from '../lib/paper-archive-state';
 import { useBookmarks } from '../hooks/useBookmarks';
 import { sharePaperLink } from '../lib/share.js';
 import ExamIntelligenceModal from './ExamIntelligenceModal';
@@ -106,7 +107,7 @@ export default function PaperRow({ paper, aiEnabled = false, highlighted = false
   const [showShareToast, setShowShareToast] = useState(false);
   const [showIntelligence, setShowIntelligence] = useState(false);
 
-  const downloadUrl = paper.download_url || `/api/download?id=${paper.id}&institution=${paper.institution_id}&category=${paper.student_category || 'regular'}`;
+  const downloadUrl = paper.download_url || `/api/download?id=${paper.id}&institution=${paper.institution_id}`;
   const saved = isSaved(paper.id);
 
   const handleToggleSave = (e) => {
@@ -148,11 +149,10 @@ export default function PaperRow({ paper, aiEnabled = false, highlighted = false
         }
       >
         <div className={styles.details}>
-          <h4 className={styles.subjectName}>{paper.subject_name}</h4>
+          <h3 className={styles.subjectName}>{paper.paper_variant === 'atkt' && <span className={styles.atktBadge}>ATKT</span>}{paperArchiveTitle(paper)}</h3>
           <div className={styles.metaContainer}>
             {paper.subject_code && <span className={styles.codeBadge}>{paper.subject_code}</span>}
             {paper.examination_session && <span className={styles.metaTag}>{paper.examination_session}</span>}
-            {paper.exam_type && <span className={styles.metaTag}>{paper.exam_type}</span>}
             {paper.curriculum_scheme && <span className={styles.metaTag}>{paper.curriculum_scheme}</span>}
             {paper.file_size_bytes > 0 && (
               <span className={styles.metaTag}>{formatBytesLocalized(paper.file_size_bytes, language)}</span>

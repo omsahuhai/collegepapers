@@ -1,5 +1,10 @@
 # Storage Architecture & Conventions
 
+## Main/ATKT branch contract (Development expand phase)
+
+New uploads use `question-papers/{authority}/{program}/{scheme}/semester-{n}/{subject}/{exam-category}/{main|atkt}/{session}.pdf` or `{session}/{assessment}.pdf` for internal exams. The variant is required in the upload intent and retained by finalization; it participates in both destination and deterministic reservation ID. Same-variant academic duplicates (including existing older paths) and identical PDF bytes remain blocked. Atomic service-only finalization serializes commits for the same cleaned checksum. Existing objects retain their exact paths and UUIDs. Student downloads check publication and academic relevance without candidate categories, sign for 60 seconds, retain Main attachment filenames and suffix `_ATKT` for distinct ATKT papers. Legacy eligibility rows are written temporarily for rollback only. These rules apply to the feature candidate; earlier examples below describe historical storage keys and former eligibility.
+
+
 > Production V2 Storage is in `inwwoxirmmmhtjpdeflm`. Development must use a separate project and bucket.
 
 The `papers` bucket is private, PDF-only (`mime_type = 'application/pdf'`, `%PDF-` magic-byte verified), and capped at **50 MiB** (`52,428,800` bytes, `MAX_FILE_SIZE_BYTES` in `lib/papers-storage.js#L7`) per object.

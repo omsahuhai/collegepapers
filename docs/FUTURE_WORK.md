@@ -1,5 +1,10 @@
 # CollegePapers future work
 
+## Main/ATKT archive release boundary
+
+See the [implementation plan](architecture/05-main-atkt-implementation-plan.md). The feature branch implements explicit Main/ATKT paper variants, grouped archive, independent exam/year filters and category-independent academic visibility. Development expand migration and its verified eight-paper backfill have been applied. Production code/SQL, final non-null enforcement when writers are migrated, and removal of legacy schema/compatibility writer must follow the approved production and recovery gates. Finalized-paper variant correction is a separate scoped decision; historical analytics data is preserved. Broad analytics instrumentation and AI comparison changes remain deferred.
+
+
 Use this register for open and deferred work. Record resolutions and evidence in [Progress](PROGRESS.md). [Handover](HANDOVER.md) records the current release and environment. The [superseded register](https://github.com/omsahuhai/collegepapers/blob/997b0559e56c9c807573c75168f57b1c641dfebe/docs/FUTURE_WORK.md) preserves completed items and earlier checkpoints.
 
 ## PRO-10 and remaining search work
