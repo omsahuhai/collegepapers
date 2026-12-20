@@ -1,6 +1,6 @@
 # CollegePapers Database v2: Architecture Decision Records & Target ERD
 
-> **Current schema checkpoint.** The ADRs and ERD explain the design. Use the checked-in migrations for exact schema, and the [handover](../HANDOVER.md) for project identities. PRO-2 is applied in both active environments through `20261213144713` with a matching 873-object application fingerprint. Historical plans below do not authorize schema changes.
+> **Current schema checkpoint.** The ADRs and ERD explain the design. Use the checked-in migrations for exact schema, and the [handover](../HANDOVER.md) for project identities. Both active environments have applied Main/ATKT migrations through `20261220075330`, with a matching 878-object application fingerprint. Historical plans below do not authorize schema changes.
 
 **Document:** `docs/architecture/02-adr-and-erd.md`  
 **Approval Level:** L2 (Documentation only)  
@@ -19,7 +19,7 @@ This document formalizes the architectural blueprint for the clean rebuild of th
 1. **D1 & D1a (Internal Exam Isolation):** Internal papers are strictly owned by their conducting institution, and cross-institution visibility is barred at the **database engine level** via triggers and composite invariants.
 2. **D3 (Authority-Owned Schemes & Shared Subjects):** Curricula and subjects are owned once by the awarding authority (`scheme_subjects`), eliminating per-college subject copying.
 3. **D4 & Ambiguity 1 (Batch-Range Scheme Adoptions):** Course offerings adopt schemes across non-overlapping batch ranges (`offering_scheme_adoptions`), governed by PostgreSQL `btree_gist` exclusion constraints.
-4. **D5 (Self-Declared Eligibility):** Regular/Private student eligibility is declared at request time, while the database prevents invalid pairings (e.g. Private internal exams).
+4. **D5 (superseded 2026-12-20):** Each paper has a Main/ATKT variant. The public archive uses academic visibility without a visitor category gate.
 5. **Ambiguity 2 (Local Elective Extensions):** Standard subjects remain shared, while colleges can register localized elective extensions (`offering_local_subjects`).
 6. **Ambiguity 3 (Autonomy Transition):** Sequential affiliation history and autonomy succession are supported in `institution_relationships` using date-range exclusion constraints.
 
@@ -107,9 +107,9 @@ This document formalizes the architectural blueprint for the clean rebuild of th
 
 ---
 
-### ADR-05: D5 — Self-Declared Student Eligibility & Server-Side Enforcement
+### ADR-05: D5 — Self-Declared Student Eligibility & Server-Side Enforcement (superseded)
 
-- **Status:** **Accepted (Binding Founder Decision)**
+- **Status:** Superseded on 2026-12-20 by ADR-05A. The original decision is preserved below as historical rationale.
 - **Context:**
   Regular and Private are student eligibility categories, not examination categories. A Semester Exam may be open to Regular and Private students, whereas Internal Exams are strictly Regular-only. Students browse without mandatory login and self-declare their category.
 - **Options Considered:**
@@ -121,6 +121,14 @@ This document formalizes the architectural blueprint for the clean rebuild of th
 - **Consequences:**
   - Preserves the fast, frictionless guest visitor experience.
   - Eliminates the risk of private students accessing internal assessments.
+
+---
+
+### ADR-05A — Main and ATKT paper variants (Accepted and released 2026-12-20)
+
+Regular and Non-College students receive the same papers. Either may sit a later attempt, often with the Main cohort. Classify only the issued PDF. Every new paper explicitly selects `main` (standard question paper) or `atkt` (separately issued ATKT paper). Its printed academic semester and catalogue scope determine placement. All published academically relevant papers are visible in the subject archive. Main has no badge, ATKT has a badge, and year/exam type filters are independent. The server uses service-only `is_paper_visible_to_institution(uuid, uuid)` and `filter_visible_papers_for_institution(uuid[], uuid)`. Academic and institutional restrictions (D1/D1a/D3/D4), private Storage and publication checks continue.
+
+`papers.paper_variant` is a scalar constrained to `main`/`atkt` and temporarily nullable for additive recovery compatibility. New uploads reserve variant-specific destinations; identical PDFs remain duplicates across variants. The existing legacy membership, old RPC signatures and compatibility writer are retained during the recovery window and retired only after the separately verified cleanup. Legacy category URLs, share tokens and bookmarks continue to resolve independent of visitor category. See the [implementation plan](05-main-atkt-implementation-plan.md).
 
 ---
 
@@ -330,12 +338,12 @@ erDiagram
 - **Constraints:** `UNIQUE (examination_category_id, institution_id, code)`.
 
 ### 12. `papers`
-- **Purpose:** Canonical academic question paper metadata and private Storage binding (25 columns).
-- **Columns:** `id uuid PK`, `conducting_institution_id uuid NOT NULL -> institutions(id)`, `examination_category_id uuid NOT NULL -> examination_categories(id)`, `assessment_type_id uuid -> assessment_types(id)`, `academic_program_id uuid NOT NULL -> academic_programs(id)`, `academic_scheme_id uuid NOT NULL -> academic_schemes(id)`, `semester_id uuid NOT NULL -> semesters(id)`, `scheme_subject_id uuid -> scheme_subjects(id)`, `offering_local_subject_id uuid -> offering_local_subjects(id)`, `examination_session text NOT NULL`, `examination_year int2 NOT NULL`, `title text`, `storage_bucket text NOT NULL`, `storage_path text NOT NULL`, `original_filename text`, `mime_type text NOT NULL`, `file_size_bytes int8`, `checksum_sha256 text`, `page_count int2`, `download_count int8 NOT NULL`, `is_published boolean NOT NULL`, `published_at timestamptz`, `metadata jsonb NOT NULL`, `created_at timestamptz NOT NULL`, `updated_at timestamptz NOT NULL`.
-- **Constraints & Triggers:** `UNIQUE (storage_bucket, storage_path)`, `papers_subject_xor`, `papers_publication_timestamp`, `papers_pdf_mime`, `papers_checksum_sha256_check`, triggers `trg_papers_internal_assessment_guard` and `validate_paper_academic_consistency`.
+- **Purpose:** Canonical academic question paper metadata and private Storage binding (26 columns).
+- **Columns:** `id uuid PK`, `conducting_institution_id uuid NOT NULL -> institutions(id)`, `examination_category_id uuid NOT NULL -> examination_categories(id)`, `assessment_type_id uuid -> assessment_types(id)`, `academic_program_id uuid NOT NULL -> academic_programs(id)`, `academic_scheme_id uuid NOT NULL -> academic_schemes(id)`, `semester_id uuid NOT NULL -> semesters(id)`, `scheme_subject_id uuid -> scheme_subjects(id)`, `offering_local_subject_id uuid -> offering_local_subjects(id)`, `examination_session text NOT NULL`, `examination_year int2 NOT NULL`, `title text`, `storage_bucket text NOT NULL`, `storage_path text NOT NULL`, `original_filename text`, `mime_type text NOT NULL`, `file_size_bytes int8`, `checksum_sha256 text`, `page_count int2`, `download_count int8 NOT NULL`, `is_published boolean NOT NULL`, `published_at timestamptz`, `metadata jsonb NOT NULL`, `created_at timestamptz NOT NULL`, `updated_at timestamptz NOT NULL`, `paper_variant text` (temporarily nullable).
+- **Constraints & Triggers:** `papers_paper_variant_valid` (`main`/`atkt`), `UNIQUE (storage_bucket, storage_path)`, `papers_subject_xor`, `papers_publication_timestamp`, `papers_pdf_mime`, `papers_checksum_sha256_check`, triggers `trg_papers_internal_assessment_guard` and `validate_paper_academic_consistency`.
 
 ### 13. `paper_student_categories`
-- **Purpose:** Student eligibility whitelist per paper (`regular`, `private`).
+- **Purpose:** Legacy student eligibility whitelist (`regular`, `private`), retained for recovery compatibility.
 - **Columns:** `paper_id uuid NOT NULL -> papers(id) ON DELETE CASCADE`, `student_category public.student_category_code NOT NULL`, `created_at timestamptz NOT NULL`.
 - **Constraints & Triggers:** `PRIMARY KEY (paper_id, student_category)`, `trg_paper_student_category_guard` (rejects `'private'` on `internal_exams`).
 
@@ -536,13 +544,13 @@ erDiagram
 |---|---|---|
 | **D1a Hard Guarantee** | **Database (Engine Level)** | `BEFORE INSERT OR UPDATE` trigger on `paper_institution_visibility` rejecting external visibility records for internal papers. |
 | **Internal Assessment Ownership** | **Database (Engine Level)** | `BEFORE INSERT OR UPDATE` trigger on `papers` verifying `assessment_types.institution_id == papers.conducting_institution_id`. |
-| **Internal Exams Regular-Only** | **Database (Engine Level)** | `BEFORE INSERT OR UPDATE` trigger on `paper_student_categories` rejecting `('private')` for internal exam papers. |
+| **Legacy internal eligibility** | **Database (Engine Level)** | `trg_paper_student_category_guard` remains for compatibility writes. Active paper visibility uses institution scope. |
 | **Batch Range Non-Overlap** | **Database (Engine Level)** | `EXCLUDE USING gist (institution_course_offering_id WITH =, batch_range WITH &&)` on `offering_scheme_adoptions`. |
 | **Affiliation Period Non-Overlap** | **Database (Engine Level)** | `EXCLUDE USING gist (parent_institution_id WITH =, child_institution_id WITH =, relationship_type WITH =, valid_period WITH &&)` on `institution_relationships`. |
 | **Shared Subject Integrity** | **Database (Engine Level)** | `UNIQUE (academic_scheme_id, semester_id, subject_code)` on `scheme_subjects`. |
 | **Subject Reference Mutual Exclusion** | **Database (Engine Level)** | `CHECK ((scheme_subject_id IS NOT NULL AND offering_local_subject_id IS NULL) OR (scheme_subject_id IS NULL AND offering_local_subject_id IS NOT NULL))` on `papers`. |
 | **Paper Storage Uniqueness** | **Database (Engine Level)** | `UNIQUE (storage_bucket, storage_path)` on `papers`. |
-| **D5 Student Declaration Handling** | **Server (Application Layer)** | Next.js route reads self-declared `student_category` query parameter and passes it to visibility resolver. |
+| **Paper variants and public visibility** | **Server + database** | Admin selection is explicit and scalar. Public visibility uses paper and institution IDs; old category query values are compatibility syntax. |
 | **D4 Scheme Sorting** | **Server (Application Layer)** | SQL query sorts current-scheme papers first, followed by historical adopted schemes ordered by `examination_year DESC`. |
 | **Signed Download URL Minting** | **Server (Application Layer)** | Next.js API checks `is_paper_visible_to_institution` using service-role before calling Supabase Storage `createSignedUrl` (`60s` TTL). |
 | **AI Job Orchestration & Historian** | **Database (`pg_cron`/`pg_net`/Vault) + Server** | `pg_cron` (`ai_paper_worker_tick`, `*/5 * * * *`) invokes `/api/internal/ai/process-jobs` via `pg_net` (`290000ms` timeout); `complete_paper_processing_job` auto-enqueues zero-AI `group_analysis`; `trg_paper_questions_parent_guard` and `trg_paper_comparison_groups_assessment_type_guard` enforce structural invariants. |

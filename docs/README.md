@@ -9,7 +9,7 @@
 - [Testing and real-data safety](runbooks/testing-and-real-data-safety.md), [test suite map](runbooks/test-suite-map.md), and [environment variables](runbooks/environment-variables.md).
 - [Search discovery, PRO-10 verification and Search Console](runbooks/search-console.md).
 - [Production and development cutover](runbooks/production-development-cutover.md) and [admin panel reference](runbooks/admin-panel-reference.md).
-- Architecture: [schema and decisions](architecture/02-adr-and-erd.md), [AI pipeline](architecture/03-ai-pipeline-design.md), and [caching and performance](architecture/04-caching-and-performance.md).
+- Architecture: [schema and decisions](architecture/02-adr-and-erd.md), [AI pipeline](architecture/03-ai-pipeline-design.md), [caching and performance](architecture/04-caching-and-performance.md), and [Main/ATKT implementation and release](architecture/05-main-atkt-implementation-plan.md).
 - [Pilot onboarding](PILOT_ONBOARDING.md), [export format](EXPORT_FORMAT.md), and [storage](database-v2/STORAGE.md).
 
 ## Historical material

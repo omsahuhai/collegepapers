@@ -1,14 +1,14 @@
 > [!NOTE]
 
-## Main/ATKT feature branch (2026-12-20)
+## Main/ATKT live schema (2026-12-20)
 
-Migration `20261220072908` adds nullable `papers.paper_variant` constrained to `main` or `atkt` during the expansion window, plus service-role-only two-argument single/batch academic visibility RPC overloads. The latter ignore self-declared candidate categories and preserve publication, institution/academic matching, manual exclusions and internal exam scope. The old three-argument RPCs, enum and table remain for backwards recovery. Production and final `NOT NULL`/old schema retirement await the approved release and recovery gates.
+Migration `20261220072908` adds nullable `papers.paper_variant` constrained to `main` or `atkt` during the expansion window, plus service-role-only two-argument single/batch academic visibility RPC overloads. The latter ignore self-declared candidate categories and preserve publication, institution/academic matching, manual exclusions and internal exam scope. The old three-argument RPCs, enum and table remain for backwards recovery. Migration `20261220075330` adds the service-only atomic variant finalization RPC. Both migrations are applied in Production and Development, with a verified 878-object fingerprint and all 22 Production / 8 Development papers classified Main. The final `NOT NULL` and old schema retirement await a separate verified recovery gate.
 
-> **RECONCILED AGAINST CURRENT ARCHITECTURE (2026-12-07):** The schema invariants and access-model items below were written for the initial Nov 5 prototype (prior to Task `1.3` clean replacement). All database-level invariants and read-access gates are now **implemented and active** on dev (`inwwoxirmmmhtjpdeflm`); the **Deployment gate** section below remains the active pre-production cutover checklist referenced by `docs/FUTURE_WORK.md`.
+> **RECONCILED AGAINST CURRENT ARCHITECTURE (2026-12-07):** The schema invariants and access-model items below were written for the initial Nov 5 prototype (prior to Task `1.3` clean replacement). All database-level invariants and read-access gates were implemented on the original V2 test project, now production (`inwwoxirmmmhtjpdeflm`). The historical cutover gate below records the earlier process. Use the current release runbook for active gates.
 
 # Schema v2 review — invariants and access model
 
-> The current ledger and application fingerprint are documented in [Handover](../HANDOVER.md) and the [release runbook](../runbooks/production-development-cutover.md). The reviewed PRO-2 migrations are applied through `20261213144713` on both active projects. The design checkpoints below preserve the historical invariant and access review.
+> The current ledger and application fingerprint are documented in [Handover](../HANDOVER.md) and the [release runbook](../runbooks/production-development-cutover.md). Both active projects now end at `20261220075330`. The design checkpoints below preserve the historical invariant and access review.
 
 ## Historical Prototype Invariants & Access Model (Resolved in Phases 1–5)
 
@@ -27,14 +27,14 @@ The initial schema was a structural baseline. The invariants below—originally 
 
 Public `anon`/`authenticated` Data API access is hardened via `20261127062753_harden_data_api_grants.sql` and `20261128145223_role_model_and_rls_policies.sql`:
 - `papers`, `paper_institution_visibility`, `paper_student_categories`, AI/quota/analytics tables, and `audit_logs` have **zero** `anon` grants.
-- Student paper listing (`GET /api/papers/list` and `lib/data/papers.js`) and downloads (`GET /api/download`, 60s signed Storage URL) verify `is_published`, visibility RPCs, and self-declared `student_category` server-side before returning metadata or signed URLs, never exposing `paper_intelligence.extracted_text` or private admin fields.
+- Student paper listing (`GET /api/papers/list` and `lib/data/papers.js`) and downloads (`GET /api/download`, 60s signed Storage URL) verify `is_published` and the two-argument academic visibility RPCs server-side before returning metadata or signed URLs, never exposing `paper_intelligence.extracted_text` or private admin fields.
 - Admin mutations use `requireApiAdminSession()` + `private.has_role()` + immutable `audit_logs`.
 
-## Deployment gate (Still Active for Production Cutover)
+## Historical V2 cutover gate (completed)
 
 See the [production and development cutover runbook](../runbooks/production-development-cutover.md) for the current release hold, V1 backup and restore requirements, V2 inventory and approval gates. The early prototype reset `20261127062558_drop_legacy_v2_baseline.sql` assumes an empty database and includes cascading drops. Do not apply it to populated V1 or V2 staging. Reconcile the five prototype migration IDs and the hosted aliases for the security remediation and feature flags migrations listed in the [V2 verification report](../runbooks/v2-security-verification-report.md) before choosing any new remote migration path.
 
-Never promote v2 migrations to the existing production project (`osdqszlyyhetdnlargrn`) until:
+The earlier V1 migration decision for the retained legacy project (`osdqszlyyhetdnlargrn`) required that:
 - the full v2 app has been switched and tested against this schema,
 - the database invariants and access tests pass (`npm run check:clean` + integration/unit suites),
 - backup/export of all legacy data and storage files is complete,

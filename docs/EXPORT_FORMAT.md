@@ -60,8 +60,8 @@ Tables are exported and must be restored in this exact order to satisfy foreign 
 9. `offering_local_subjects`
 10. `examination_categories` *(2 permanent seed rows: `semester_exam`, `internal_exams`)*
 11. `assessment_types`
-12. `papers`
-13. `paper_student_categories`
+12. `papers` (includes scalar `paper_variant` in the current schema)
+13. `paper_student_categories` (legacy compatibility rows retained until the separately approved retirement)
 14. `paper_institution_visibility`
 15. `paper_intelligence`
 16. `paper_questions`

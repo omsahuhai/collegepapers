@@ -1,8 +1,8 @@
 # Caching, Region Colocation & Performance Architecture
 
-## Main/ATKT feature candidate
+## Main/ATKT live archive
 
-The subject server component retrieves a single academically relevant published paper set per subject (request memoization), with Main and ATKT inclusive regardless of legacy category input. The archive groups rows by exam type, and type/year filters change client-side from the loaded set using URL history. Discovery uses one batched paper visibility RPC per chunk; it no longer scans both legacy categories. Legacy query links preserve clean subject canonicals. The ancestor cache key namespace is versioned for the new summary representation; existing catalogue/sitemap invalidation tags and expiry continue. Earlier historical statements about category whitelists are superseded by this feature contract when deployed.
+The subject server component retrieves a single academically relevant published paper set per subject (request memoization), with Main and ATKT inclusive regardless of legacy category input. The archive groups rows by exam type, and type/year filters change client-side from the loaded set using URL history. Discovery uses one batched paper visibility RPC per chunk; it no longer scans both legacy categories. Legacy query links preserve clean subject canonicals. The ancestor cache key namespace is versioned for the new summary representation; existing catalogue/sitemap invalidation tags and expiry continue. The former category whitelist statements in the original performance checkpoints are historical. The unified archive is live.
 
 
 > Developer Testing Mode is checked only by analytics ingestion. Public cached pages do not read the testing cookie.
@@ -56,8 +56,8 @@ The protected admin panel uses `force-dynamic` in `app/admin/(panel)/layout.js`.
 ### A. Batched Visibility SQL RPC (`filter_visible_papers_for_institution`)
 - **Problem (`Task 10.1` / `10.2`):** Previously, `listVisiblePapersForStudent()` (`lib/data/papers.js`) and `lib/ai/assistant.js` (`retrieveAssistantEvidence()`) called `is_paper_visible_to_institution` once per candidate paper in an N+1 RPC loop.
 - **Fix (`20261206122433_batch_visibility_and_curriculum_count_rpcs.sql`):**
-  - Added `public.filter_visible_papers_for_institution(p_paper_ids uuid[], p_institution_id uuid, p_student_category public.student_category_code)` (`SECURITY DEFINER`, `SET search_path = ''`, granted to `service_role` only).
-  - Evaluates `public.is_paper_visible_to_institution(candidate_id, p_institution_id, p_student_category)` inside PostgreSQL over `unnest(p_paper_ids)` in **1 RPC round-trip**.
+  - The original batch RPC accepted a third student category argument. The live variant-aware overload `public.filter_visible_papers_for_institution(p_paper_ids uuid[], p_institution_id uuid)` is service-role only.
+  - Evaluates `public.is_paper_visible_to_institution(candidate_id, p_institution_id)` inside PostgreSQL over `unnest(p_paper_ids)` in **1 RPC round-trip**.
   - Used by both `listVisiblePapersForStudent` (`lib/data/papers.js#L145-L152`) and `retrieveAssistantEvidence` (`lib/ai/assistant.js`, verified in `tests/integration/catalogue-rendering-and-cache-invalidation.mjs`).
 
 ### B. Per-Request `React.cache` & Narrowed Catalogue Loaders (`lib/data/catalogue.js`)
@@ -70,12 +70,12 @@ The protected admin panel uses `force-dynamic` in `app/admin/(panel)/layout.js`.
 ### C. SQL Curriculum Dependency Counts (`admin_curriculum_dependency_counts`) & `>1000`-Row Admin Filter Fix
 - **Curriculum Counts (`20261206122433_batch_visibility_and_curriculum_count_rpcs.sql`, `lib/admin/curriculum-service.js#L425-L456`):**
   - Replaced whole-table row transfers (`papers`, `institution_course_offerings`, `offering_scheme_adoptions`, `paper_comparison_groups`)—which also suffered from Supabase/PostgREST's 1,000-row default cap—with 1 SQL `GROUP BY` RPC `public.admin_curriculum_dependency_counts(p_institution_id uuid)` returning exact counts JSONB (`offeringsByProgram`, `publishedByProgram`, `adoptionsByScheme`, `publishedByScheme`, `groupsByScheme`, `publishedBySchemeSubject`, `groupsBySchemeSubject`, `publishedByLocalSubject`, `groupsByLocalSubject`, `publishedByAssessmentType`, `groupsByAssessmentType`).
-- **`>1000`-Row Student Category Filter Fix (`lib/admin/papers-service.js#L210,L261-L263`):**
-  - Previously, filtering `/api/papers/admin/list` by `student_category` fetched a batch of IDs and clipped at PostgREST's 1,000-row limit. Now uses an inner join `student_category_filter:paper_student_categories!inner(student_category)` directly in the paginated query (`range(offset, offset + limit - 1)`), preserving exact `count` and pagination across `>1,000` papers.
+- **Historical `>1000`-row student category filter fix (`lib/admin/papers-service.js#L210,L261-L263`):**
+  - Previously, filtering `/api/papers/admin/list` by `student_category` fetched a batch of IDs and clipped at PostgREST's 1,000-row limit. Now uses an inner join `student_category_filter:paper_student_categories!inner(student_category)` directly in the paginated query (`range(offset, offset + limit - 1)`), preserving exact `count` and pagination across `>1,000` papers. The current admin list filters directly by scalar `paper_variant` with paginated query/count.
 
 ### D. Lazy Heavy Imports & Client Filtering (`Task 10.3`)
 - **Lazy AI & PDF imports (`lib/ai/assistant.js`, `lib/ai/extractor.js`):** `@google/genai` and `unpdf` are imported dynamically only on execution paths rather than at module top-level, shrinking cold-start and route-compilation overhead for non-AI requests (and allowing Node unit/integration scripts to import metadata/helpers safely).
-- **Client-side filter fast path (`components/PapersFilterBar.jsx#L52-L57`):** Because `SubjectArchiveContent` passes all published visible papers for the active `category` (`regular` or `private`), changing `Exam Type` or `PYQ Year` updates query params via `window.history.pushState` without triggering an SSR re-fetch (`PaperArchive` reads `useSearchParams()`). Switching `Category` still triggers `router.push(...)` so server-side D5/D1a visibility rules re-run.
+- **Client-side filter fast path (`components/PapersFilterBar.jsx#L52-L57`):** The subject archive receives all academically relevant published papers on opening. Independent Exam Type and Year filters change the loaded set using URL history, without another server fetch or candidate selection.
 
 ---
 
@@ -106,7 +106,7 @@ Now:
 - Task 11.1 removed the Vercel Analytics and Speed Insights components pending consent review.
 - Note: Client-side event wiring to the first-party Phase 9 `POST /api/analytics/events` endpoint and DPDP consent gating (`visitor_consents`) are not yet wired (see `docs/FUTURE_WORK.md` §5).
 
-## PRO-9 search discovery
+## Historical PRO-9 search discovery
 
 The sitemap and robots endpoints are request-aware and return `no-store` so a response for one host cannot be reused on another. The sitemap traverses existing catalogue readers and performs visibility checks sequentially. It has no long-lived discovery cache and returns a temporary error when the explicit feature-flag, catalogue or visibility checks fail. Existing subject loaders suppress some subject-query errors and remain subject to their configured response limits. See the [Search Console runbook](../runbooks/search-console.md).
 

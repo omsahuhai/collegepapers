@@ -4,6 +4,8 @@
 
 The AI pipeline is implemented, and provider processing remains paused in production and protected Development. The student AI button displays a coming-soon message. The Assistant API is feature-gated and the student chat UI remains deferred. Read-only paper intelligence and pass strategy use stored outputs. Production release smoke verified the paused worker response.
 
+The Main/ATKT release updates stored-output and assistant visibility checks to the two-argument academic visibility RPCs. Institution-scoped internal exams remain isolated. Old visitor category arguments no longer determine paper visibility. AI comparison/regrouping semantics and provider activation remain deferred. The historical Phase 7 D5 discussion below records the former contract.
+
 AI processing is separate from search discovery. Keep the extractor/historian/queue, quotas, Vault and cron configuration idle for PRO-10. Any re-enable requires a founder decision and the checks in [Future work](../FUTURE_WORK.md). The audit below describes Phase 7 on its original branch and historical environment. Use [Handover](../HANDOVER.md) for current project refs and approval boundaries.
 
 ---
@@ -237,7 +239,7 @@ flowchart TD
 
 ---
 
-### I. Applying D1 / D1a / D5 to AI Outputs
+### I. Historical Phase 7 D1 / D1a / D5 policy (D5 superseded in 2026-12-20 release)
 
 1. **Strict Isolation Requirement:** Under **D1** and **D1a** (see [ADR-01 and ADR-02](02-adr-and-erd.md)), `internal_exams` papers belong exclusively to `conducting_institution_id` and must never be exposed to any other institution. Under **D5** (`#L33`), `internal_exams` are `'regular'`-only. AI-extracted questions, summaries, and revision strategies for an internal paper carry the same confidential exam content and **must obey identical isolation**.
 2. **Enforcement Architecture:**

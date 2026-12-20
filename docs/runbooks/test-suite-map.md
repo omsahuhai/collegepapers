@@ -1,8 +1,8 @@
 # Test suite map
 
-## Main/ATKT feature verification
+## Main/ATKT release verification
 
-`paper-variant-identity.test.mjs` tests explicit variants, same exam/different variant reservations and paths, same variant duplicate matching, and ATKT attachment filenames. Updated filter tests cover independent type/year selection, group sorting and stable assessment identity; updated bookmark/share tests verify old links and real variant hydration. The synthetic SEO fixture includes ATKT-only and mixed subject pages. Run all offline unit tests, loopback SEO HTTP/partition checks and disposable DB fixture CI. Hosted Development has copied data and pending AI jobs; do not run broad mutation tests there.
+`paper-variant-identity.test.mjs` tests explicit variants, same exam/different variant reservations and paths, same variant duplicate matching, and ATKT attachment filenames. Updated filter tests cover independent type/year selection, group sorting and stable assessment identity; updated bookmark/share tests verify old links and real variant hydration. The synthetic SEO fixture includes ATKT-only and mixed subject pages. Run all offline unit tests, loopback SEO HTTP/partition checks and disposable DB fixture CI. Hosted Development has copied data and pending AI jobs; use disposable fixtures for mutation tests. The exact release passed 279 unit tests, 373 synthetic SEO HTTP assertions, desktop/mobile checks, hosted fixture CI and Production smoke. Production backup rehearsal and post-release 22 PDF/27 sitemap read-only checks are recorded in [Progress](../PROGRESS.md).
 
 
 Paths at the starting commit map to the current test paths. Database-connected integration tests require the development safety process in [Testing and real-data safety](testing-and-real-data-safety.md).
