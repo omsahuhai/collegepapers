@@ -1,6 +1,13 @@
 # Main and ATKT paper archive — implementation plan
 
-**Status:** Agreed execution plan, 20 December 2026. The founder subsequently authorized implementation on the isolated feature branch and Development Supabase only. Production deployment, Production SQL and the final legacy retirement remain deferred. See [Progress](../PROGRESS.md) for completed gates and evidence.
+**Status (2026-12-20):** Steps 01–09 implemented, tested and released to Production and Development. Step 10 remains open. The original checklist below is retained as the approved scope and detailed acceptance criteria. The release evidence and precise verification limits are in [Progress](../PROGRESS.md) and [Handover](../HANDOVER.md).
+
+| Work package | Verified outcome |
+| --- | --- |
+| 01–02 | Base reconciled; separate Development (8 Main) and Production (22 Main) inventories checked against printed headers and PDF hashes. |
+| 03–08 | Additive schema, atomic finalization, admin, archive, compatibility and SEO implemented. Development migration and backfill verified. Local/unit, browser, SEO HTTP and disposable hosted fixture passed. |
+| 09 | Approved production preparation/release completed via PR #29 and run 50630411986. Fresh private backup and isolated restore, exact manifest backfill, 44 visibility comparisons, all 22 signed-download hashes and 27 sitemap URLs verified. |
+| 10 | Pending recovery-contract review and separate migration/release approval. Retain compatible schema, legacy links and historical analytics until the cleanup is verified. |
 
 ## 1. Product decisions (fixed scope)
 
@@ -176,4 +183,4 @@ Continue routine work within the steps above without repeatedly requesting confi
 4. A dependency requires an unrelated package/Next.js upgrade, new data collection, feature activation, unrelated UI work, infrastructure or permission changes, or bringing unintended commits into production.
 5. A production migration/release/cleanup is pending, rollback or security fails, real-data protection is uncertain, or the release workflow cannot support the reviewed migration order. Present exact evidence and required decision per the existing operational rules.
 
-Acceptance is based on the product decisions in Section 1, verified migration integrity and release gates above. Future implementation must follow the steps in order and report deviations. No implementation work was started in this planning session.
+Acceptance is based on the product decisions in Section 1, verified migration integrity and release gates above. Future implementation must follow the steps in order and report deviations. The approved plan was implemented through Step 09. The original planning-time findings describe the pre-change baseline.
