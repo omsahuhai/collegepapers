@@ -1,5 +1,10 @@
 # Caching, Region Colocation & Performance Architecture
 
+## Main/ATKT feature candidate
+
+The subject server component retrieves a single academically relevant published paper set per subject (request memoization), with Main and ATKT inclusive regardless of legacy category input. The archive groups rows by exam type, and type/year filters change client-side from the loaded set using URL history. Discovery uses one batched paper visibility RPC per chunk; it no longer scans both legacy categories. Legacy query links preserve clean subject canonicals. The ancestor cache key namespace is versioned for the new summary representation; existing catalogue/sitemap invalidation tags and expiry continue. Earlier historical statements about category whitelists are superseded by this feature contract when deployed.
+
+
 > Developer Testing Mode is checked only by analytics ingestion. Public cached pages do not read the testing cookie.
 
 The deployed Next.js 16 catalogue retains the 60-second public revalidation policy and `fetchCache = 'default-cache'` at the root `/` directory and across the four public academic ancestor routes (`/institutions/[institution]/colleges`, `[institution]`, `[offering]`, `[semester]`), backed by `runWithPublicDataCache()` (`unstable_cache` with `public-catalogue` and `feature-flags` tags, `60s` TTL, never caching errors) in `lib/cache/public-cache.js`. `[subject]` stays `export const dynamic = 'force-dynamic'` with per-request `React.cache` (`subjectPapers`, `subjectFeatureFlags`), while `/sitemap.xml` and `/sitemap/[segment]` stay `force-dynamic` + `Cache-Control: no-store` with a bounded host-keyed in-memory + single-flight cache (`lib/seo/sitemap.js`, verified via `isPublicSearchHost(host)` before cache access). Public-affecting mutations immediately call `revalidatePublicCatalogue()`. The route matrix and optimization details below describe the implementation.

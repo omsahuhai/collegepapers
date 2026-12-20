@@ -199,6 +199,7 @@ async function run() {
       .insert({
         conducting_institution_id: instId,
         examination_category_id: semCat.id,
+        paper_variant: 'main',
         academic_program_id: progId,
         academic_scheme_id: schemeId,
         semester_id: semId,
@@ -221,6 +222,7 @@ async function run() {
       .insert({
         conducting_institution_id: instId,
         examination_category_id: intCat.id,
+        paper_variant: 'main',
         assessment_type_id: assessId,
         academic_program_id: progId,
         academic_scheme_id: schemeId,

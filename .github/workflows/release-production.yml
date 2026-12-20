@@ -11,6 +11,11 @@ on:
         required: true
         default: false
         type: boolean
+      prepare_main_atkt:
+        description: Apply the reviewed Main/ATKT preparation before candidate verification
+        required: true
+        default: false
+        type: boolean
 permissions:
   contents: read
 concurrency:
@@ -53,7 +58,16 @@ jobs:
           assert.ok(main.ok);
           assert.equal((await main.json()).object.sha,process.env.EXPECTED_SHA,'Approval is stale');
           JS
-      - name: Build and verify production candidate before any SQL
+      - name: Prepare approved Main/ATKT schema and classify the exact reviewed inventory
+        if: inputs.prepare_main_atkt
+        run: python3 .github/scripts/migrate-environment.py
+        env:
+          DEPLOY_ENVIRONMENT: production
+          SUPABASE_PROJECT_REF: inwwoxirmmmhtjpdeflm
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+          APPROVE_MIGRATIONS: ${{ inputs.approve_migrations }}
+          PREPARE_MAIN_ATKT: 'true'
+      - name: Build and verify production candidate
         run: node .github/scripts/deploy-environment.mjs
         env:
           DEPLOY_ENVIRONMENT: production
@@ -64,6 +78,7 @@ jobs:
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           PRODUCTION_ROLLBACK_DEPLOYMENT_ID: ${{ vars.PRODUCTION_ROLLBACK_DEPLOYMENT_ID }}
           DEPLOY_PHASE: stage
+          PREPARE_MAIN_ATKT: ${{ inputs.prepare_main_atkt }}
       - name: Reject a moved main immediately before production SQL
         env:
           GH_TOKEN: ${{ github.token }}
@@ -78,12 +93,22 @@ jobs:
           assert.equal((await response.json()).object.sha, process.env.EXPECTED_SHA, 'Approved revision is stale; no production SQL is allowed');
           JS
       - name: Apply explicitly approved pending production migrations
+        if: ${{ !inputs.prepare_main_atkt }}
         run: python3 .github/scripts/migrate-environment.py
         env:
           DEPLOY_ENVIRONMENT: production
           SUPABASE_PROJECT_REF: inwwoxirmmmhtjpdeflm
           DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
           APPROVE_MIGRATIONS: ${{ inputs.approve_migrations }}
+      - name: Recheck the reviewed Main/ATKT inventory before promotion
+        if: inputs.prepare_main_atkt
+        run: python3 .github/scripts/migrate-environment.py
+        env:
+          DEPLOY_ENVIRONMENT: production
+          SUPABASE_PROJECT_REF: inwwoxirmmmhtjpdeflm
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+          APPROVE_MIGRATIONS: ${{ inputs.approve_migrations }}
+          PREPARE_MAIN_ATKT: 'true'
       - name: Reverify and promote the approved immutable candidate
         run: node .github/scripts/deploy-environment.mjs
         env:
@@ -95,3 +120,4 @@ jobs:
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           PRODUCTION_ROLLBACK_DEPLOYMENT_ID: ${{ vars.PRODUCTION_ROLLBACK_DEPLOYMENT_ID }}
           DEPLOY_PHASE: promote
+          PREPARE_MAIN_ATKT: ${{ inputs.prepare_main_atkt }}

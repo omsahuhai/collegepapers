@@ -34,7 +34,7 @@ export async function runBulkPaperBrowserScenario({
   const intentBody = {
     conducting_institution_id: instA.id, academic_program_id: prog1.id, academic_scheme_id: sch1.id,
     semester_id: sem1Sch1.id, scheme_subject_id: subjDS.id, examination_category_id: semCat.id,
-    examination_year: 2018, examination_session: 'Winter 2018', student_categories: ['regular'],
+    examination_year: 2018, examination_session: 'Winter 2018', paper_variant: 'main',
     original_filename: 'TEST_ Bulk concurrent.pdf',
   };
   const requestIntent = (user, body) => fetch(BASE_URL + '/api/upload/intent', {
@@ -115,7 +115,10 @@ export async function runBulkPaperBrowserScenario({
     await page.getByRole('button', { name: 'Apply', exact: true }).click();
     await row(2).getByText(/Winter 2017/).waitFor();
     await row(2).getByRole('button', { name: 'Skip' }).click();
-    await page.getByLabel('Regular students').check();
+    await page.getByLabel('Main', { exact: true }).check();
+    await page.getByRole('button', { name: 'Done editing' }).click();
+    await row(1).getByRole('button', { name: 'Edit details' }).click();
+    await page.getByLabel('ATKT', { exact: true }).check();
     await page.getByRole('button', { name: 'Done editing' }).click();
     await page.getByRole('tab', { name: 'Manage Papers' }).click();
     await page.getByRole('tab', { name: 'Bulk Upload' }).click();

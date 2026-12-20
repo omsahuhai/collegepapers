@@ -137,6 +137,18 @@ try {
   assert.equal(candidateHome.status, 200, 'Candidate homepage failed');
   assert.equal((await smoke('/api/admin/dashboard')).status, 401, 'Anonymous admin access was allowed');
   assert.equal((await smoke('/api/internal/ai/process-jobs', { method: 'POST' })).status, 503, 'Paused worker was enabled');
+  if (mode === 'production' && process.env.PREPARE_MAIN_ATKT === 'true') {
+    const subjectPath = '/institutions/sagemmc/bca/3/CASE-01';
+    const archive = await smoke(subjectPath);
+    assert.equal(archive.status, 200, 'Production candidate subject archive failed');
+    const html = await archive.text();
+    assert.match(html, /Cyber Security/i, 'Expected production subject missing');
+    assert.match(html, /CIA - 1 2026/, 'First CIA paper missing from the unfiltered archive');
+    assert.match(html, /CIA - 2 2026/, 'Second CIA paper missing from the unfiltered archive');
+    const legacy = await smoke(subjectPath + '?category=private');
+    assert.equal(legacy.status, 200, 'Legacy subject URL failed');
+    assert.match(await legacy.text(), /CIA - 1 2026/, 'Legacy subject URL omitted the papers');
+  }
   if (mode === 'development') {
     assert.match(candidateHome.headers.get('x-robots-tag') || '', /noindex/);
     const denied = await smoke('/', { headers: { 'x-collegepapers-development-access': '' } });

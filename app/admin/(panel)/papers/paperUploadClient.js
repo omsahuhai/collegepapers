@@ -218,7 +218,7 @@ export function uploadFileToSignedUrl(signedUrl, file, onProgress) {
 export async function requestPaperUploadIntent({
   file, conductingInstitutionId, examinationCategoryId, assessmentTypeId, academicProgramId,
   academicSchemeId, semesterId, schemeSubjectId, offeringLocalSubjectId,
-  examinationYear, examinationSession, title, studentCategories, clientUploadId, checkOnly = false,
+  examinationYear, examinationSession, title, paperVariant, clientUploadId, checkOnly = false,
 }) {
   const response = await fetch('/api/upload/intent', {
     method: 'POST',
@@ -237,7 +237,7 @@ export async function requestPaperUploadIntent({
       title: typeof title === 'string' && title.trim() ? title.trim() : null,
       original_filename: file.name,
       file_size_bytes: file.size,
-      student_categories: studentCategories,
+      paper_variant: paperVariant,
       client_upload_id: clientUploadId,
       check_only: checkOnly,
     }),
@@ -271,7 +271,7 @@ export async function uploadSinglePaperPipeline({
   offeringLocalSubjectId = null,
   examinationYear,
   examinationSession,
-  studentCategories = ['regular'],
+  paperVariant,
   title = '',
   publishNow = false,
   clientUploadId = null,
@@ -305,7 +305,7 @@ export async function uploadSinglePaperPipeline({
     file, conductingInstitutionId, examinationCategoryId, assessmentTypeId, academicProgramId,
     academicSchemeId, semesterId, schemeSubjectId, offeringLocalSubjectId,
     examinationYear: sessionCheck.year, examinationSession: sessionCheck.session,
-    title, studentCategories, clientUploadId,
+    title, paperVariant, clientUploadId,
   });
 
   const paperId = intentData.paper_id;

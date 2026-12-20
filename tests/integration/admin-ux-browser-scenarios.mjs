@@ -110,7 +110,7 @@ export async function runAdminBrowserScenarios({
             await page.locator('#single-category').selectOption(semCat.id);
             await page.locator('#single-year').fill('2024');
             await page.locator('#single-session').fill('May 2024');
-            await page.getByLabel('Regular',{exact:true}).check();
+            await page.getByLabel('Main',{exact:true}).check();
             await page.getByRole('button',{name:/Continue to PDF Selection/}).click();
             assert.equal(await page.locator('#admin-sidebar a').first().isVisible(),true);
             console.log('REVIEW',JSON.stringify((await page.locator('main').innerText()).slice(-1600)));
@@ -184,7 +184,9 @@ export async function runAdminBrowserScenarios({
             await page.locator('select').nth(4).selectOption({index:1});
             await page.getByRole('button',{name:/Continue to Exam Details/}).click();
             await page.locator('#single-category').selectOption(intCat.id);
-            console.log('INTERNAL_ELIGIBILITY',JSON.stringify({regular:await page.getByLabel('Regular',{exact:true}).isChecked(),privateDisabled:await page.getByLabel(/Private/).isDisabled()}));
+            assert.equal(await page.getByLabel('Main',{exact:true}).isChecked(),false);
+            assert.equal(await page.getByLabel('ATKT',{exact:true}).isDisabled(),false);
+            console.log('INTERNAL_VARIANT', 'Explicit Main or ATKT selection required');
             console.log('ASSESSMENT_OPTIONS',JSON.stringify(await page.locator('#single-assessment-type option').allTextContents()));
 
             await page.getByRole('button',{name:/Add assessment type/}).click();
@@ -340,7 +342,7 @@ export async function runAdminBrowserScenarios({
               await page.getByRole('button',{name:/Continue to Exam Details/}).click();
               await page.locator('#single-category').selectOption(semCat.id);
               await page.locator('#single-year').fill('2019'); await page.locator('#single-session').fill('May 2019');
-              await page.getByLabel('Regular',{exact:true}).check();
+              await page.getByLabel('Main',{exact:true}).check();
               await page.getByRole('button',{name:/Continue to PDF Selection/}).click();
               let attempts=0;
               await page.route('**/api/upload/intent',async route=>{attempts++;await route.fulfill({status:409,contentType:'application/json',body:JSON.stringify({error:'TEST unknown conflict'})});});

@@ -1,3 +1,4 @@
+import { isPaperVariant } from '../../../../lib/paper-variant.js';
 import {
   getAvailableAssessmentTypesForInstitution,
   getAvailableProgramsForInstitution,
@@ -7,7 +8,7 @@ import {
 } from './paperUploadClient.js';
 import {
   formatSessionWithYear, MAX_PDF_SIZE_BYTES, validatePaperHierarchySelection,
-  validateSessionIncludesYear, validateStudentCategoriesForExam,
+  validateSessionIncludesYear,
 } from '../../../../lib/admin/paper-guards.js';
 
 const romans = 'i ii iii iv v vi vii viii ix x xi xii'.split(' ');
@@ -105,9 +106,6 @@ export function suggestBulkMetadata(data, filename, defaults = {}) {
   const sessions = ['May-June', 'Nov-Dec', 'Winter', 'Summer', 'Spring', 'Autumn', 'Monsoon']
     .filter((session) => matches(words, session) || (session === 'Nov-Dec' && matches(words, 'November December')));
   if (!row.examSession && row.examYear && sessions.length === 1) row.examSession = formatSessionWithYear(sessions[0], row.examYear);
-  if (selectedOption(bulkOptions(data, row), row, 'categoryId')?.category_code === 'internal_exams') {
-    row.studentCategories = ['regular'];
-  }
   return row;
 }
 
@@ -116,9 +114,6 @@ export function editBulkMetadata(data, row, patch) {
   const fields = ['institutionId', 'programId', 'schemeId', 'semesterId', 'subjectValue', 'categoryId', 'assessmentTypeId'];
   for (const field of fields) {
     if (next[field] && !selectedOption(bulkOptions(data, next), next, field)) next[field] = '';
-  }
-  if (selectedOption(bulkOptions(data, next), next, 'categoryId')?.category_code === 'internal_exams') {
-    next.studentCategories = ['regular'];
   }
   return next;
 }
@@ -149,8 +144,7 @@ export function validateBulkRow(data, row) {
   if (!hierarchy.valid) return { error: hierarchy.error };
   const session = validateSessionIncludesYear(row.examSession, row.examYear);
   if (!session.valid) return { error: 'Enter a session that includes the four-digit examination year.' };
-  const eligibility = validateStudentCategoriesForExam(row.studentCategories, category.category_code);
-  if (!eligibility.valid) return { error: 'Choose student eligibility.' };
+  if (!isPaperVariant(row.paperVariant)) return { error: 'Choose Main or ATKT for this paper.' };
 
   return {
     file: row.file,
@@ -162,8 +156,8 @@ export function validateBulkRow(data, row) {
     semesterId: semester.id,
     schemeSubjectId: subject.kind === 'scheme' ? subject.id : null,
     offeringLocalSubjectId: subject.kind === 'local' ? subject.id : null,
+    paperVariant: row.paperVariant,
     examinationYear: session.year,
     examinationSession: session.session,
-    studentCategories: eligibility.categories,
   };
 }

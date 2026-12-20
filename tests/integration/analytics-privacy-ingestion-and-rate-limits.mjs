@@ -347,6 +347,7 @@ async function run() {
         title: `TEST_Paper91_${nonce}`,
         conducting_institution_id: testInst.id,
         examination_category_id: examCat.id,
+        paper_variant: 'main',
         academic_program_id: testProg.id,
         academic_scheme_id: testSch.id,
         semester_id: testSem.id,

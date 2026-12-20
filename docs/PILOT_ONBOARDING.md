@@ -1,4 +1,4 @@
-> ADMIN-UX-01 feature worktree note: The upload shortcut opens Papers directly. Select a PDF, academic context, exam details, and eligibility, then save a draft or publish. Inline catalogue creation uses the existing role restrictions. On an interrupted upload, use Check and continue before starting a new paper. The following older pilot instructions are historical and AI processing remains paused. This work requires independent verification before release.
+> ADMIN-UX-01 feature worktree note: The upload shortcut opens Papers directly. Select a PDF, academic context, exam details, and the explicit Main/ATKT variant, then save a draft or publish. Inline catalogue creation uses the existing role restrictions. On an interrupted upload, use Check and continue before starting a new paper. The following older pilot instructions are historical and AI processing remains paused. This work requires independent verification before release.
 
 # Pilot Onboarding Playbook (1 University + 1 Course, < 50 Papers)
 
@@ -86,11 +86,11 @@ Follow this exact order so every dropdown in the next step is populated. *(Becau
 
 ## 3. Upload Pilot Papers
 
-For a mixed set, open **Papers → Bulk Upload**. Drop or select the PDFs and review each file against its suggested academic and exam details. Open **Edit details** to correct a row, set eligibility or use catalogue actions available to your role. Select other rows and use **Copy to selected files** to apply a field where its catalogue references are valid. Use **Check selected** to identify conflicts, then upload the selected files as drafts. Select the verified drafts you want to publish.
+For a mixed set, open **Papers → Bulk Upload**. Drop or select the PDFs and review each file against its suggested academic and exam details. Open **Edit details** to correct a row, select Main or ATKT for each file or use catalogue actions available to your role. Select other rows and use **Copy to selected files** to apply a field where its catalogue references are valid. Use **Check selected** to identify conflicts, then upload the selected files as drafts. Select the verified drafts you want to publish.
 
 **Possible replacement** means the library already has a paper with matching examination details. Open the existing paper when your role allows it, and skip the new file for separate review. For an interrupted upload, use **Check and continue** on the same row. Keep the tab open to retain its PDFs and signed upload details. After a reload, the tab can check tracked drafts or finalize a PDF that already reached Storage. If the PDF never reached Storage and the signed upload is unavailable, review that draft in Manage Papers.
 
-Use **Upload Paper** to open the single-paper form. Choose the PDF and academic context, enter the examination type, year and session, and select the intended student eligibility. Internal exams permit regular students only. Save a draft or publish after reviewing the choices.
+Use **Upload Paper** to open the single-paper form. Choose the PDF and academic context, enter the examination type, year and session, and select Main (standard paper) or ATKT (separately issued ATKT paper). Save a draft or publish after reviewing the choices.
 
 If an authorized catalogue item is missing, use the adjacent action to add it without leaving the form. Existing admission batch ranges and shared scheme scope must be checked before saving. On an interrupted upload, use **Check and continue** or inspect Papers before starting another upload. Use **Upload Another Paper** to retain the examination context and choose another subject and PDF.
 

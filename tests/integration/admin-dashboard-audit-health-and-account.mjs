@@ -285,6 +285,7 @@ async function run() {
         {
           conducting_institution_id: instA.id,
           examination_category_id: semCat.id,
+          paper_variant: 'main',
           academic_program_id: progRow.id,
           academic_scheme_id: schemeRow.id,
           semester_id: semRow.id,
@@ -304,6 +305,7 @@ async function run() {
         {
           conducting_institution_id: instA.id,
           examination_category_id: semCat.id,
+          paper_variant: 'main',
           academic_program_id: progRow.id,
           academic_scheme_id: schemeRow.id,
           semester_id: semRow.id,
@@ -323,6 +325,7 @@ async function run() {
         {
           conducting_institution_id: instB.id,
           examination_category_id: semCat.id,
+          paper_variant: 'main',
           academic_program_id: progRow.id,
           academic_scheme_id: schemeRow.id,
           semester_id: semRow.id,

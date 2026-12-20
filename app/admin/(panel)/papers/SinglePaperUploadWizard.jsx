@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { isPaperVariant } from '../../../../lib/paper-variant.js';
 import { encodePaperShareToken } from '../../../../lib/share.js';
 import InlineCatalogueDialog from './InlineCatalogueDialog.jsx';
 import CourseSetupDialog from './CourseSetupDialog.jsx';
@@ -23,7 +24,7 @@ import {
 
 const STEPS = [
   { id: 1, title: 'Institution & Subject' },
-  { id: 2, title: 'Exam, Session & Eligibility' },
+  { id: 2, title: 'Exam, Session & Paper Variant' },
   { id: 3, title: 'PDF Upload & Review' },
 ];
 
@@ -86,7 +87,7 @@ export default function SinglePaperUploadWizard({
   const [assessmentTypeId, setAssessmentTypeId] = useState('');
   const [examYear, setExamYear] = useState('');
   const [examSession, setExamSession] = useState('');
-  const [studentCategories, setStudentCategories] = useState([]);
+  const [paperVariant, setPaperVariant] = useState('');
   const [title, setTitle] = useState('');
 
   const [selectedFile, setSelectedFile] = useState(null);
@@ -103,7 +104,7 @@ export default function SinglePaperUploadWizard({
   }, [error]);
 
   const isDirty = !result && Boolean(selectedFile || examYear || examSession || title || categoryId ||
-    studentCategories.length || (!initialContext && (programId || schemeId || semesterId || subjectValue)));
+    paperVariant || (!initialContext && (programId || schemeId || semesterId || subjectValue)));
 
   useEffect(() => {
     onDirtyChange?.(isDirty);
@@ -117,14 +118,13 @@ export default function SinglePaperUploadWizard({
   useEffect(() => {
     if (!result?.published || !result.paper?.id) return undefined;
     let active = true;
-    const category = studentCategories.includes('regular') ? 'regular' : 'private';
-    const token = encodePaperShareToken(result.paper.id, category);
-    fetch(`/api/papers/by-id?id=${encodeURIComponent(result.paper.id)}&student_category=${category}`, { cache: 'no-store' })
+    const token = encodePaperShareToken(result.paper.id);
+    fetch(`/api/papers/by-id?id=${encodeURIComponent(result.paper.id)}`, { cache: 'no-store' })
       .then((response) => response.ok ? response.json() : null)
       .then((data) => { if (active && data?.found && token) setStudentLink(`/p/${token}`); })
       .catch(() => {});
     return () => { active = false; };
-  }, [result, studentCategories]);
+  }, [result]);
 
   useEffect(() => {
     if (!isDirty) return undefined;
@@ -292,31 +292,12 @@ export default function SinglePaperUploadWizard({
   function handleCategoryChange(nextCatId) {
     setCategoryId(nextCatId);
     setError('');
-    const cat = examinationCategories.find((c) => c.id === nextCatId);
-    if (cat?.category_code === 'internal_exams') {
-      // D5: Internal exams are strictly regular-only
-      setStudentCategories(['regular']);
-      setAssessmentTypeId('');
-    } else {
-      setAssessmentTypeId('');
-      setStudentCategories([]);
-    }
+    setAssessmentTypeId('');
   }
 
   function handleYearChange(nextYear) {
     setExamYear(nextYear);
     setError('');
-  }
-
-  function toggleStudentCategory(catCode) {
-    if (isInternalExam && catCode === 'private') return;
-    setStudentCategories((prev) => {
-      if (prev.includes(catCode)) {
-        if (prev.length === 1) return prev; // at least one required
-        return prev.filter((c) => c !== catCode);
-      }
-      return [...prev, catCode];
-    });
   }
 
   function validateStep1() {
@@ -336,12 +317,7 @@ export default function SinglePaperUploadWizard({
     if (!sessionValidation.valid) {
       return sessionValidation.error;
     }
-    if (!studentCategories || studentCategories.length === 0) {
-      return 'Select at least one student eligibility category.';
-    }
-    if (isInternalExam && studentCategories.includes('private')) {
-      return 'Internal exams are strictly Regular-only under Decision D5.';
-    }
+    if (!isPaperVariant(paperVariant)) return 'Select Main or ATKT for this paper.';
     return '';
   }
 
@@ -495,7 +471,7 @@ export default function SinglePaperUploadWizard({
         offeringLocalSubjectId: selectedSubject.kind === 'local' ? selectedSubject.id : null,
         examinationYear: Number(examYear),
         examinationSession: examSession.trim(),
-        studentCategories,
+        paperVariant,
         title,
         publishNow,
         onStageChange: (nextStage) => { setStage(nextStage); setLastPhase(nextStage); },
@@ -573,6 +549,7 @@ export default function SinglePaperUploadWizard({
   }
 
   function handleResetForAnother() {
+    setPaperVariant('');
     setSelectedFile(null);
     setPdfPreview(null);
     setIsDragActive(false);
@@ -1000,33 +977,18 @@ export default function SinglePaperUploadWizard({
 
           <div className={styles.formGrid}>
             <div className={styles.fieldGroup}>
-              <span className={styles.label}>Student Eligibility Category (Decision D5)</span>
-              <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', paddingTop: '0.35rem' }}>
+              <span className={styles.label} id="single-paper-variant-label">Paper variant</span>
+              <div role="radiogroup" aria-labelledby="single-paper-variant-label" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', paddingTop: '0.35rem' }}>
                 <label className={styles.checkboxRow}>
-                  <input
-                    type="checkbox"
-                    checked={studentCategories.includes('regular')}
-                    onChange={() => toggleStudentCategory('regular')}
-                  />
-                  <span>Regular</span>
+                  <input type="radio" name="paper-variant" value="main" checked={paperVariant === 'main'} onChange={() => setPaperVariant('main')} />
+                  <span>Main</span>
                 </label>
                 <label className={styles.checkboxRow}>
-                  <input
-                    type="checkbox"
-                    checked={!isInternalExam && studentCategories.includes('private')}
-                    disabled={isInternalExam}
-                    onChange={() => toggleStudentCategory('private')}
-                  />
-                  <span>
-                    Private {isInternalExam ? '(Disabled for Internal Exams)' : ''}
-                  </span>
+                  <input type="radio" name="paper-variant" value="atkt" checked={paperVariant === 'atkt'} onChange={() => setPaperVariant('atkt')} />
+                  <span>ATKT</span>
                 </label>
               </div>
-              {isInternalExam ? (
-                <span className={styles.metaSubtext}>
-                  Decision D5 locks Internal Exams to Regular students only (enforced by database trigger).
-                </span>
-              ) : null}
+              <span className={styles.metaSubtext}>Main: the standard paper, including when ATKT students sit it. ATKT: a distinct ATKT paper.</span>
             </div>
 
             <div className={styles.fieldGroup}>
@@ -1088,8 +1050,8 @@ export default function SinglePaperUploadWizard({
               </span>
             </div>
             <div className={styles.profileItem}>
-              <span className={styles.profileLabel}>Student Eligibility</span>
-              <span className={styles.profileValue}>{studentCategories.join(', ')}</span>
+              <span className={styles.profileLabel}>Paper variant</span>
+              <span className={styles.profileValue}>{paperVariant === 'atkt' ? 'ATKT' : 'Main'}</span>
             </div>
           </div>
 

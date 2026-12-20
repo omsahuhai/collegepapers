@@ -103,11 +103,11 @@ export default function SavedPapersDrawer({ isOpen, onClose, items = [], onRemov
               const isUnavailable = paper._unavailable === true;
               const pageUrl = getPaperPageUrl(paper);
               const canNavigate = !isUnavailable && pageUrl !== '#';
-              // Use stored download_url (already includes institution + category) or construct it
+              // Use stored download_url (already includes institution) or construct it
               const downloadHref = isUnavailable
                 ? null
                 : (paper.download_url || (paper.institution_id
-                    ? `/api/download?id=${paper.id}&institution=${paper.institution_id}&category=regular`
+                    ? `/api/download?id=${paper.id}&institution=${paper.institution_id}`
                     : null));
 
               return (
@@ -119,7 +119,7 @@ export default function SavedPapersDrawer({ isOpen, onClose, items = [], onRemov
                 >
                   <div className={styles.itemHeader}>
                     <div>
-                      <h4 className={styles.subjectName}>{paper.subject_name}</h4>
+                      <h4 className={styles.subjectName}>{paper.paper_variant === 'atkt' ? 'ATKT · ' : ''}{paper.subject_name}</h4>
                       {isUnavailable && (
                         <span style={{
                           display: 'inline-block',
@@ -188,7 +188,7 @@ export default function SavedPapersDrawer({ isOpen, onClose, items = [], onRemov
                       </button>
                     )}
 
-                    {/* Download Button — full /api/download?id=...&institution=...&category=... */}
+                    {/* Download Button — full /api/download?id=...&institution=... */}
                     {downloadHref ? (
                       <a
                         href={downloadHref}

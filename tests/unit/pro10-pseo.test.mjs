@@ -481,7 +481,7 @@ test('noIndexMetadata and home/ancestor builders enforce noindex & verified DB l
   assert.equal(semMeta.alternates.canonical, `${SITE_ORIGIN}/institutions/TEST_u/TEST_bca/1`);
 });
 
-test('buildSubjectMetadata handles private-only clean URL, ?category=private, empty, and identical subject_name', () => {
+test('buildSubjectMetadata handles an ATKT-only archive, obsolete category link, empty, and identical subject names', () => {
   const institution = { code: 'TEST_c', name: 'TEST_College', short_name: 'TC', district: 'Bilaspur', state: 'TEST_State' };
   const offering = { code: 'TEST_p', display_name: 'TEST_Prog' };
   const subA = { id: 's1', subject_code: 'CS101', subject_name: 'TEST_Physics' };
@@ -501,7 +501,7 @@ test('buildSubjectMetadata handles private-only clean URL, ?category=private, em
   assert.equal(privateClean.alternates.canonical, `${SITE_ORIGIN}/institutions/TEST_c/TEST_p/1/CS101`);
   assert.ok(privateClean.openGraph);
   assert.ok(privateClean.twitter);
-  assert.match(privateClean.description, /Private student category/);
+  assert.doesNotMatch(privateClean.description, /Private student category/);
 
   const privateQuery = buildSubjectMetadata({
     institution,
@@ -513,10 +513,10 @@ test('buildSubjectMetadata handles private-only clean URL, ?category=private, em
     isEligible: true,
     summary: { regularCount: 0, privateCount: 2, totalCount: 2, years: [2024, 2025], examTypes: ['Annual Exam'] },
   });
-  assert.deepEqual(privateQuery.robots, { index: false, follow: false });
+  assert.equal(privateQuery.robots, undefined);
   assert.equal(privateQuery.alternates.canonical, `${SITE_ORIGIN}/institutions/TEST_c/TEST_p/1/CS101`);
-  assert.equal(privateQuery.openGraph, undefined);
-  assert.equal(privateQuery.twitter, undefined);
+  assert.ok(privateQuery.openGraph);
+  assert.ok(privateQuery.twitter);
 
   const emptySub = buildSubjectMetadata({
     institution,
@@ -678,15 +678,15 @@ test('evaluateInstitutionVisibility enforces D1/D1a, D4, D5 private-only, overri
     async rpc(name, payload) {
       assert.equal(name, 'filter_visible_papers_for_institution');
       rpcLog.push(payload);
-      const { p_paper_ids, p_institution_id, p_student_category } = payload;
+      const { p_paper_ids, p_institution_id } = payload;
       const visible = [];
       for (const id of p_paper_ids) {
         // D1/D1a: p-internal visible ONLY to inst-a + regular
-        if (id === 'p-internal' && p_institution_id === 'inst-a' && p_student_category === 'regular') {
+        if (id === 'p-internal' && p_institution_id === 'inst-a') {
           visible.push({ paper_id: id });
         }
         // D5: p-priv-only visible ONLY to inst-a + private (not inst-b)
-        if (id === 'p-priv-only' && p_institution_id === 'inst-a' && p_student_category === 'private') {
+        if (id === 'p-priv-only' && p_institution_id === 'inst-a') {
           visible.push({ paper_id: id });
         }
         // Manual exclude veto: p-excluded denied everywhere; p-dot-only ignored before RPC because safeSlug === null
@@ -718,10 +718,10 @@ test('evaluateInstitutionVisibility enforces D1/D1a, D4, D5 private-only, overri
   assert.equal(statsA.paperIds.size, 2);
   const leavesA = statsA.eligibleOfferings.get('off-a').eligibleSemesters.get(1).eligibleLeaves;
   assert.deepEqual(
-    leavesA.map((l) => ({ slug: l.safeSlug, reg: l.regularCount, priv: l.privateCount })),
+    leavesA.map((l) => ({ slug: l.safeSlug, total: l.paperCount })),
     [
-      { slug: 'TEST_int', reg: 1, priv: 0 },
-      { slug: 'TEST_priv', reg: 0, priv: 1 },
+      { slug: 'TEST_int', total: 1 },
+      { slug: 'TEST_priv', total: 1 },
     ]
   );
 
@@ -730,12 +730,10 @@ test('evaluateInstitutionVisibility enforces D1/D1a, D4, D5 private-only, overri
   assert.equal(statsB.isEligible, false);
   assert.equal(statsB.eligibleOfferings.size, 0);
 
-  // Verify private RPC fallback only received non-regular, private-capable candidate IDs (never p-internal or p-dot-only)
-  const instAPrivateCall = rpcLog.find((c) => c.p_institution_id === 'inst-a' && c.p_student_category === 'private');
-  assert.ok(instAPrivateCall);
-  assert.equal(instAPrivateCall.p_paper_ids.includes('p-internal'), false);
-  assert.equal(instAPrivateCall.p_paper_ids.includes('p-dot-only'), false);
-  assert.deepEqual(instAPrivateCall.p_paper_ids.sort(), ['p-excluded', 'p-priv-only']);
+  const instCall = rpcLog.find(c => c.p_institution_id === 'inst-a');
+  assert.ok(instCall);
+  assert.equal('p_student_category' in instCall, false);
+  assert.equal(instCall.p_paper_ids.includes('p-dot-only'), false);
 });
 
 test('discoverEligibleCatalogue paginates >1,000 papers, chunks RPCs by 500, and respects flag-off / errors', async () => {
@@ -1045,7 +1043,7 @@ test('B3: evaluateInstitutionVisibility deduplicates shared, regular-only, priva
         const visible = [];
         for (const id of payload.p_paper_ids) {
           const p = papers.find((row) => row.id === id);
-          if (p?.paper_student_categories.some((c) => c.student_category === payload.p_student_category)) {
+          if (p) {
             visible.push({ paper_id: id });
           }
         }
@@ -1061,31 +1059,29 @@ test('B3: evaluateInstitutionVisibility deduplicates shared, regular-only, priva
   const byCode = Object.fromEntries(leaves.map((l) => [l.safeSlug, l]));
 
   assert.deepEqual(
-    { reg: byCode.REG.regularCount, priv: byCode.REG.privateCount, total: byCode.REG.paperCount, years: byCode.REG.years },
-    { reg: 1, priv: 0, total: 1, years: ['2025'] }
+    { total: byCode.REG.paperCount, years: byCode.REG.years },
+    { total: 1, years: ['2025'] }
   );
   assert.deepEqual(
-    { reg: byCode.PRIV.regularCount, priv: byCode.PRIV.privateCount, total: byCode.PRIV.paperCount, years: byCode.PRIV.years },
-    { reg: 0, priv: 1, total: 1, years: ['2023'] }
+    { total: byCode.PRIV.paperCount, years: byCode.PRIV.years },
+    { total: 1, years: ['2023'] }
   );
   assert.deepEqual(
-    { reg: byCode.SHARED.regularCount, priv: byCode.SHARED.privateCount, total: byCode.SHARED.paperCount, years: byCode.SHARED.years },
-    { reg: 1, priv: 1, total: 1, years: ['2024'] }
+    { total: byCode.SHARED.paperCount, years: byCode.SHARED.years },
+    { total: 1, years: ['2024'] }
   );
   assert.deepEqual(
     {
-      reg: byCode.MIXED.regularCount,
-      priv: byCode.MIXED.privateCount,
       total: byCode.MIXED.paperCount,
       years: byCode.MIXED.years,
       types: byCode.MIXED.examTypes,
     },
-    { reg: 2, priv: 2, total: 3, years: ['2022', '2024', '2025'], types: ['Annual', 'End Sem'] }
+    { total: 3, years: ['2022', '2024', '2025'], types: ['Annual', 'End Sem'] }
   );
 
-  // Already regular-visible papers are not re-sent to the private RPC
-  const privateRpc = rpcCalls.find((c) => c.p_student_category === 'private');
-  assert.deepEqual(privateRpc.p_paper_ids.sort(), ['p-mix-p1', 'p-priv-1']);
+  assert.equal(rpcCalls.length, 1);
+  assert.equal('p_student_category' in rpcCalls[0], false);
+  assert.equal(rpcCalls[0].p_paper_ids.length, 6);
 });
 
 test('B4: ancestor discovery loaders narrow by academic_scheme_id and getSubjectSiblingEligibility eliminates full-semester scans', async () => {

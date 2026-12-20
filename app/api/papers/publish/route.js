@@ -1,3 +1,4 @@
+import { isPaperVariant } from '../../../../lib/paper-variant.js';
 import { NextResponse } from 'next/server';
 import { supabase } from '../../../../lib/supabase.js';
 import { writeAuditLog } from '../../../../lib/papers-storage.js';
@@ -85,17 +86,8 @@ export async function POST(request) {
       );
     }
 
-    // 4c. At least one paper_student_categories row must exist
-    const { count: catCount, error: catErr } = await supabase
-      .from('paper_student_categories')
-      .select('*', { count: 'exact', head: true })
-      .eq('paper_id', paperId);
-
-    if (catErr || catCount === null || catCount === 0) {
-      return NextResponse.json(
-        { error: 'Paper cannot be published: at least one eligible student category must be assigned.' },
-        { status: 400 }
-      );
+    if (!isPaperVariant(paper.paper_variant)) {
+      return NextResponse.json({ error: 'Select a valid Main or ATKT variant before publishing.' }, { status: 400 });
     }
 
     // 5. Flip is_published = true, published_at = now()
@@ -124,7 +116,7 @@ export async function POST(request) {
       action: 'PAPER_PUBLISHED',
       entityId: paperId,
       beforeData: { is_published: false, published_at: paper.published_at },
-      afterData: { is_published: true, published_at: now },
+      afterData: { is_published: true, published_at: now, paper_variant: paper.paper_variant },
     });
 
     // 7. Idempotently enqueue background AI extraction unless AI processing is paused

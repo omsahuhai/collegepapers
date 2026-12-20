@@ -1,5 +1,10 @@
 # Admin Panel, RBAC & Audit Reference
 
+## Main/ATKT feature candidate
+
+Single and bulk uploads require one explicit Main or ATKT paper selection; Main is the standard paper even when a failed student sits it, and ATKT marks a separate exam paper. Each bulk file must be confirmed independently. Manage Papers shows and filters by variant. It no longer offers the legacy student-eligibility editor; finalized-paper variant correction is not a supported operation. Institution visibility overrides, scoped roles, publish and safe deletion remain. The old endpoint/table temporarily support recovery during the additive migration; they are retired after the reviewed release and rollback gate.
+
+
 > **Developer Testing Mode:** A super-admin can enable a two-hour browser cookie under My Account. It survives admin logout and suppresses custom analytics ingestion without granting access. Production and development require separate `TESTING_MODE_SIGNING_SECRET` values.
 
 ## Current authentication and feature controls

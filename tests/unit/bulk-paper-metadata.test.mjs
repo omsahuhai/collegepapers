@@ -40,8 +40,13 @@ test('mixed BCA and B.Com filenames resolve independently to catalogue records',
   assert.equal(internal.subjectValue, 'scheme:ac');
   assert.equal(internal.categoryId, 'internal');
   assert.equal(internal.assessmentTypeId, 'cia2');
-  assert.deepEqual(internal.studentCategories, ['regular']);
-  assert.equal(validateBulkRow(catalogue, { ...internal, file: { size: 100, name: filename } }).assessmentTypeId, 'cia2');
+  assert.equal(internal.paperVariant, undefined);
+  assert.match(validateBulkRow(catalogue, { ...internal, file: { size: 100, name: filename } }).error, /Main or ATKT/);
+  for (const paperVariant of ['main', 'atkt']) {
+    const valid = validateBulkRow(catalogue, { ...internal, paperVariant, file: { size: 100, name: filename } });
+    assert.equal(valid.assessmentTypeId, 'cia2');
+    assert.equal(valid.paperVariant, paperVariant);
+  }
 });
 
 test('ambiguous subjects, missing records and academic year ranges require review', () => {
@@ -57,11 +62,11 @@ test('ambiguous subjects, missing records and academic year ranges require revie
   assert.equal(missing.subjectValue, '');
 });
 
-test('a shared metadata edit invalidates dependent choices and retains regular-only internal eligibility', () => {
+test('a shared metadata edit invalidates dependent choices and retains the explicitly selected variant', () => {
   const row = suggestBulkMetadata(catalogue, 'TESTU Bcom sem3 BC301 CIA II Winter 2026.pdf');
-  const edited = editBulkMetadata(catalogue, row, { programId: 'bca', studentCategories: ['private'] });
+  const edited = editBulkMetadata(catalogue, row, { programId: 'bca', paperVariant: 'atkt' });
   assert.equal(edited.schemeId, '');
   assert.equal(edited.semesterId, '');
   assert.equal(edited.subjectValue, '');
-  assert.deepEqual(edited.studentCategories, ['regular']);
+  assert.equal(edited.paperVariant, 'atkt');
 });

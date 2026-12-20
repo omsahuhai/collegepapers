@@ -7,7 +7,7 @@ export const fetchCache = 'force-no-store';
 export const runtime = 'nodejs';
 
 /**
- * GET /api/papers/by-id?id=<uuid>&student_category=regular|private
+ * GET /api/papers/by-id?id=<uuid>
  *
  * Lightweight bookmark-migration resolver. Strictly enforces
  * is_paper_visible_to_institution via resolvePublicPaperById.
@@ -18,9 +18,8 @@ export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
     const paperId = searchParams.get('id');
-    const studentCategory = (searchParams.get('student_category') || 'regular').toLowerCase();
 
-    const result = await resolvePublicPaperById(paperId, studentCategory);
+    const result = await resolvePublicPaperById(paperId, searchParams.get('o'), searchParams.get('i'));
     if (!result.found) {
       const body = result.code
         ? { found: false, code: result.code, reason: result.reason }

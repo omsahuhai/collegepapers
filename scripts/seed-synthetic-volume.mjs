@@ -505,6 +505,7 @@ async function seedVolume(client) {
       offering_local_subject_id: useLocal ? localSubj.id : null,
       examination_session: sess,
       examination_year: year,
+      paper_variant: idx % 7 === 0 ? 'atkt' : 'main',
       title: `TEST_VOL_Paper_${idx + 1}_${subj.subject_code}_${year}`,
       storage_bucket: 'papers',
       storage_path: `question-papers/test-vol-${nonce}/p-${idx + 1}-${paperId.slice(0, 8)}.pdf`,

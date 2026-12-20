@@ -10,6 +10,7 @@ import {
   PAPERS_STORAGE_BUCKET,
 } from '../../../../lib/papers-storage.js';
 import { requireApiAdminSession } from '../../../../lib/admin/session.js';
+import { isPaperVariant } from '../../../../lib/paper-variant.js';
 import { sanitizePdf } from '../../../../lib/sanitize-pdf.js';
 import { downloadBounded } from '../../../../lib/bounded-storage-download.js';
 
@@ -69,6 +70,10 @@ export async function POST(request) {
         { error: 'This paper is no longer awaiting finalization.' },
         { status: 400 }
       );
+    }
+
+    if (!isPaperVariant(paper.paper_variant)) {
+      return NextResponse.json({ error: 'Draft has no valid Main or ATKT variant. Review the upload before finalizing.' }, { status: 400 });
     }
 
     // 3. Download the uploaded object from storage
@@ -217,6 +222,7 @@ export async function POST(request) {
       subjectCode,
       categoryCode: cat?.category_code || 'semester_exam',
       session: paper.examination_session || String(paper.examination_year),
+      paperVariant: paper.paper_variant,
       assessmentCode,
     });
 
@@ -265,22 +271,33 @@ export async function POST(request) {
       }
     }
 
-    // The original draft path acts as a compare-and-set guard for concurrent requests.
-    const { data: finalizedPaper, error: updateErr } = await supabase
-      .from('papers')
-      .update({
-        storage_path: canonicalPath,
-        checksum_sha256: checksumSha256,
-        file_size_bytes: cleanedBuffer.length,
-        mime_type: 'application/pdf',
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', paper.id)
-      .eq('storage_path', paper.storage_path)
-      .eq('is_published', false)
-      .select()
-      .single();
-
+    // Serialize the final checksum check with the compare-and-set draft update so
+    // two variants cannot become separate rows for the same cleaned PDF bytes.
+    const { data: commitResult, error: updateErr } = await supabase.rpc('finalize_paper_variant', {
+      p_paper_id: paper.id,
+      p_incoming_path: paper.storage_path,
+      p_canonical_path: canonicalPath,
+      p_paper_variant: paper.paper_variant,
+      p_checksum_sha256: checksumSha256,
+      p_file_size_bytes: cleanedBuffer.length,
+    });
+    if (!updateErr && commitResult?.status === 'duplicate') {
+      // A confirmed loser may clean up only an object it created in this request,
+      // and only when no finalized row references that exact destination.
+      if (!uploadErr) {
+        const { data: references, error: referenceErr } = await supabase.from('papers')
+          .select('id').eq('storage_bucket', paper.storage_bucket).eq('storage_path', canonicalPath).limit(1);
+        if (!referenceErr && references?.length === 0) {
+          try {
+            await supabase.storage.from(paper.storage_bucket).remove([canonicalPath]);
+          } catch {
+            // Retain the unreferenced object for exact reconciliation if cleanup fails.
+          }
+        }
+      }
+      return NextResponse.json({ error: 'A paper with identical content already exists.' }, { status: 409 });
+    }
+    const finalizedPaper = commitResult?.status === 'ok' ? commitResult.paper : null;
     if (updateErr || !finalizedPaper) {
       // A failed response can be ambiguous. Keep the clean object for reconciliation
       // rather than risk deleting a file that a successful update already referenced.
@@ -311,6 +328,7 @@ export async function POST(request) {
         storage_path: canonicalPath,
         checksum_sha256: checksumSha256,
         file_size_bytes: cleanedBuffer.length,
+        paper_variant: paper.paper_variant,
         is_published: false,
       },
     });

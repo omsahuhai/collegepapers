@@ -19,7 +19,7 @@ const stubs = {
   'lib/supabase.js': `export const supabase = { from(name) { return globalThis.pdfTest.state.query(name); }, storage: { from() { return globalThis.pdfTest.state.storage; } }, rpc(...args) { return globalThis.pdfTest.state.rpc(...args); } };`,
   'lib/admin/session.js': `export async function requireApiAdminSession() { return { userId: 'TEST_admin' }; }`,
   'lib/feature-gate-response.js': `export async function requireFeatures() { return null; }`,
-  'lib/papers-storage.js': `export const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024; export const PAPERS_STORAGE_BUCKET = 'papers'; export const verifyPdfMagicBytes = (b) => b.subarray(0, 5).toString() === '%PDF-'; export const computeSha256 = globalThis.pdfTest.digest; export const verifyAdminRole = async () => ({ authorized: true }); export const buildCanonicalStoragePath = () => '${canonical}'; export async function writeAuditLog(entry) { globalThis.pdfTest.state.audit.push(entry); }`,
+  'lib/papers-storage.js': `export const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024; export const PAPERS_STORAGE_BUCKET = 'papers'; export const verifyPdfMagicBytes = (b) => b.subarray(0, 5).toString() === '%PDF-'; export const computeSha256 = globalThis.pdfTest.digest; export const verifyAdminRole = async () => ({ authorized: true }); export const buildCanonicalStoragePath = (details) => { globalThis.pdfTest.state.pathDetails = details; return details.paperVariant === 'atkt' ? '${canonical.replace('.pdf', '-atkt.pdf')}' : '${canonical}'; }; export async function writeAuditLog(entry) { globalThis.pdfTest.state.audit.push(entry); }`,
 };
 const loaderSource = `
   const stubs = ${JSON.stringify(stubs)};
@@ -40,11 +40,19 @@ async function makePdf() {
   return Buffer.from(await pdf.save());
 }
 function mock(input) {
-  const paper = { id, storage_bucket: 'papers', storage_path: incoming, is_published: false, examination_year: 2026, examination_session: '2026', conducting_institution_id: id, original_filename: 'TEST_PRIVATE_NAME.pdf', mime_type: 'application/pdf', scheme_subject: { subject_code: 'TEST_1', subject_name: 'TEST Subject' } };
+  const paper = { id, paper_variant: 'main', storage_bucket: 'papers', storage_path: incoming, is_published: false, examination_year: 2026, examination_session: '2026', conducting_institution_id: id, original_filename: 'TEST_PRIVATE_NAME.pdf', mime_type: 'application/pdf', scheme_subject: { subject_code: 'TEST_1', subject_name: 'TEST Subject' } };
   const files = new Map([[incoming, input]]);
   const events = [];
   const result = { paper, files, events, audit: [], duplicates: [], duplicateError: null, failUpdate: false, signed: null,
-    rpc: async () => ({ data: true, error: null }),
+    async rpc(name, payload) {
+      if (name !== 'finalize_paper_variant') return { data: true, error: null };
+      events.push('update');
+      result.finalizePayload = payload;
+      if (result.atomicDuplicate) return { data: { status: 'duplicate' }, error: null };
+      if (result.failUpdate) return { data: null, error: { message: 'test failed update' } };
+      Object.assign(paper, { storage_path: payload.p_canonical_path, checksum_sha256: payload.p_checksum_sha256, file_size_bytes: payload.p_file_size_bytes });
+      return { data: { status: 'ok', paper: { ...paper } }, error: null };
+    },
     query(name) {
       const q = { filters: [], selection: null, updateValues: null,
         select(value) { this.selection = value; return this; },
@@ -81,7 +89,10 @@ test('finalization stores sanitized bytes and their hash, then signs a clean fil
   assert.equal(state.paper.checksum_sha256, digest(clean)); assert.equal(state.paper.file_size_bytes, clean.length);
   assert.deepEqual(state.checkedHashes, [digest(input), digest(clean)]);
   assert.equal(state.uploadOptions.upsert, false);
-  assert.deepEqual(state.updateFilters, [['id', id], ['storage_path', incoming], ['is_published', false]]);
+  assert.equal(state.finalizePayload.p_paper_id, id);
+  assert.equal(state.finalizePayload.p_incoming_path, incoming);
+  assert.equal(state.finalizePayload.p_paper_variant, 'main');
+  assert.equal(state.pathDetails.paperVariant, 'main');
   assert.ok(state.events.indexOf('update') < state.events.indexOf('remove'));
   assert.equal(state.files.has(incoming), false);
   assert.equal(state.audit[0].afterData.checksum_sha256, digest(clean));
@@ -117,4 +128,26 @@ test('occupied canonical object with different bytes is never overwritten or pro
   state.files.set(canonical, occupied); state.failUpdate = false;
   assert.equal((await POST(request())).status, 409); assert.strictEqual(state.files.get(canonical), occupied);
   assert.equal(state.paper.storage_path, incoming); assert.equal(state.files.has(incoming), true);
+});
+
+
+test('ATKT finalization takes the stored variant and rejects unclassified legacy drafts', async () => {
+  const input = await makePdf(); state = mock(input); state.paper.paper_variant = 'atkt';
+  assert.equal((await POST(request())).status, 200);
+  assert.equal(state.pathDetails.paperVariant, 'atkt');
+  assert.equal(state.files.has(canonical.replace('.pdf', '-atkt.pdf')), true);
+  assert.equal(state.files.has(canonical), false);
+  assert.equal(state.audit[0].afterData.paper_variant, 'atkt');
+  state = mock(input); state.paper.paper_variant = null;
+  assert.equal((await POST(request())).status, 400);
+  assert.equal(state.events.length, 0);
+});
+
+
+test('atomic duplicate loser cleans up its unreferenced destination and retains the draft', async () => {
+  state = mock(await makePdf()); state.atomicDuplicate = true;
+  assert.equal((await POST(request())).status, 409);
+  assert.equal(state.files.has(canonical), false);
+  assert.equal(state.files.has(incoming), true);
+  assert.equal(state.paper.storage_path, incoming);
 });

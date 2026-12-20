@@ -1,5 +1,10 @@
 # Test suite map
 
+## Main/ATKT feature verification
+
+`paper-variant-identity.test.mjs` tests explicit variants, same exam/different variant reservations and paths, same variant duplicate matching, and ATKT attachment filenames. Updated filter tests cover independent type/year selection, group sorting and stable assessment identity; updated bookmark/share tests verify old links and real variant hydration. The synthetic SEO fixture includes ATKT-only and mixed subject pages. Run all offline unit tests, loopback SEO HTTP/partition checks and disposable DB fixture CI. Hosted Development has copied data and pending AI jobs; do not run broad mutation tests there.
+
+
 Paths at the starting commit map to the current test paths. Database-connected integration tests require the development safety process in [Testing and real-data safety](testing-and-real-data-safety.md).
 
 | Old path | New path |

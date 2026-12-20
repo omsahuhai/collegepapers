@@ -343,6 +343,7 @@ async function run() {
       .insert({
         conducting_institution_id: instA.id,
         examination_category_id: semExamCat.id,
+        paper_variant: 'main',
         academic_program_id: prog.id,
         academic_scheme_id: scheme.id,
         semester_id: sem.id,
@@ -382,6 +383,7 @@ async function run() {
       .insert({
         conducting_institution_id: instA.id,
         examination_category_id: semExamCat.id,
+        paper_variant: 'main',
         academic_program_id: prog.id,
         academic_scheme_id: scheme.id,
         semester_id: sem.id,
@@ -414,13 +416,14 @@ async function run() {
       throw new Error(`Expected 400 rejection for missing checksum, got ${resNoSha.status}: ${JSON.stringify(bodyNoSha)}`);
     }
 
-    // 6c. Missing paper_student_categories row
+    // 6c. Missing paper variant
     const pathNoCats = `question-papers/test-univa/test-cs/test-sch/semester-1/test-cs101/semester-exam/winter-2026-nocats-${nonce}.pdf`;
     const { data: paperNoCats, error: errNoCats } = await serviceClient
       .from('papers')
       .insert({
         conducting_institution_id: instA.id,
         examination_category_id: semExamCat.id,
+        paper_variant: null,
         academic_program_id: prog.id,
         academic_scheme_id: scheme.id,
         semester_id: sem.id,
@@ -448,8 +451,8 @@ async function run() {
       body: JSON.stringify({ paper_id: paperNoCats.id }),
     });
     const bodyNoCats = await resNoCats.json();
-    console.log('  - Missing categories rejection HTTP:', resNoCats.status, bodyNoCats.error);
-    if (resNoCats.status !== 400 || !bodyNoCats.error?.includes('at least one eligible student category must be assigned')) {
+    console.log('  - Missing variant rejection HTTP:', resNoCats.status, bodyNoCats.error);
+    if (resNoCats.status !== 400 || !bodyNoCats.error?.includes('valid Main or ATKT variant')) {
       throw new Error(`Expected 400 rejection for missing categories, got ${resNoCats.status}: ${JSON.stringify(bodyNoCats)}`);
     }
 
@@ -511,6 +514,7 @@ async function run() {
       .insert({
         conducting_institution_id: instA.id,
         examination_category_id: semExamCat.id,
+        paper_variant: 'main',
         academic_program_id: prog.id,
         academic_scheme_id: scheme.id,
         semester_id: sem.id,
@@ -680,6 +684,7 @@ async function run() {
       .insert({
         conducting_institution_id: instA.id,
         examination_category_id: intExamCat.id,
+        paper_variant: 'main',
         assessment_type_id: assessTypeA.id,
         academic_program_id: prog.id,
         academic_scheme_id: scheme.id,
@@ -814,6 +819,7 @@ async function run() {
       .insert({
         conducting_institution_id: instB.id,
         examination_category_id: semExamCat.id,
+        paper_variant: 'main',
         academic_program_id: prog.id,
         academic_scheme_id: scheme.id,
         semester_id: sem.id,

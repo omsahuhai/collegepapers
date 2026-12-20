@@ -23,6 +23,9 @@ def normalize(sql):
 def main():
     mode = os.environ['DEPLOY_ENVIRONMENT']
     ref = os.environ['SUPABASE_PROJECT_REF']
+    prepare_main_atkt = os.environ.get('PREPARE_MAIN_ATKT') == 'true'
+    if prepare_main_atkt and (mode != 'production' or os.environ.get('APPROVE_MIGRATIONS') != 'true' or os.environ.get('MIGRATION_CHECK_ONLY') == 'true'):
+        raise ValueError('Main/ATKT preparation requires explicit production migration approval')
     if mode not in ('development', 'production'):
         raise ValueError('Unknown deployment environment')
     if mode == 'production' and ref != LIVE:
@@ -72,6 +75,8 @@ def main():
                     raise ValueError('Applied migration content drift: ' + row['version'])
     if ledger:
         schema_baseline = json.loads(Path('.github/schema-baseline.json').read_text())['environments'][mode]
+        if mode == 'production' and max(known) == schema_baseline.get('prepared_main_atkt', {}).get('migration_head'):
+            schema_baseline = {**schema_baseline, **schema_baseline['prepared_main_atkt']}
         if schema_baseline['project_ref'] != ref or schema_baseline['migration_head'] != max(known):
             raise ValueError('Application schema baseline requires review for this project and migration head')
         schema_sql = Path('.github/scripts/schema-fingerprint.sql').read_text()
@@ -95,7 +100,24 @@ def main():
     print('Pending migrations: ' + (', '.join(f.name for f in pending) or 'none'))
     with open(os.environ.get('GITHUB_STEP_SUMMARY', os.devnull), 'a') as summary:
         summary.write('\nPending ' + mode + ' migrations\n\n' + ('\n'.join('- ' + f.name for f in pending) or 'None. Database apply skipped.') + '\n')
+    variant_versions = {'20261220072908', '20261220075330'}
+    pending_versions = {f.name.split('_')[0] for f in pending}
+    if mode == 'production' and pending_versions & variant_versions and not prepare_main_atkt and os.environ.get('MIGRATION_CHECK_ONLY') != 'true':
+        raise ValueError('Main/ATKT migrations require the explicit preparation release path')
+    if prepare_main_atkt and pending_versions - variant_versions:
+        raise ValueError('Unexpected SQL in Main/ATKT preparation')
+
+    def verify_and_backfill():
+        expected = json.loads(Path('.github/schema-baseline.json').read_text())['environments']['production']['prepared_main_atkt']
+        definition = json.loads(query(Path('.github/scripts/schema-fingerprint.sql').read_text()))
+        actual = hashlib.sha256(json.dumps(definition, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+        if actual != expected['sha256']:
+            raise ValueError('Prepared production schema differs from reviewed Development schema')
+        query(Path('.github/scripts/production-main-atkt-backfill.sql').read_text())
+        print('Production Main/ATKT paper inventory verified and classified.')
     if not pending or os.environ.get('MIGRATION_CHECK_ONLY') == 'true':
+        if prepare_main_atkt:
+            verify_and_backfill()
         return
     if mode == 'production' and os.environ.get('APPROVE_MIGRATIONS') != 'true':
         raise ValueError('Pending production migrations require explicit workflow approval input')
@@ -116,6 +138,8 @@ def main():
         schema_digest = hashlib.sha256(json.dumps(definition, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
         print('Applied application schema SHA256: ' + schema_digest)
         print('Review and update this environment schema baseline before the next deployment.')
+    if prepare_main_atkt:
+        verify_and_backfill()
 
 
 if __name__ == '__main__':

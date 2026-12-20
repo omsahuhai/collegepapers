@@ -8,7 +8,6 @@ export const fetchCache = 'force-no-store';
 export const runtime = 'nodejs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const CATEGORIES = new Set(['regular', 'private']);
 
 export async function GET(request) {
   const featureError = await requireFeatures(['previous_year_papers']);
@@ -16,23 +15,21 @@ export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const paperId = searchParams.get('id');
   const institutionId = searchParams.get('institution');
-  const studentCategory = (searchParams.get('category') || '').toLowerCase();
 
-  if (!UUID.test(paperId || '') || !UUID.test(institutionId || '') || !CATEGORIES.has(studentCategory)) {
+  if (!UUID.test(paperId || '') || !UUID.test(institutionId || '')) {
     return NextResponse.json(
-      { error: 'A valid paper, institution and student category are required.' },
+      { error: 'A valid paper and institution are required.' },
       { status: 400 }
     );
   }
 
   try {
-    // 1. Verify paper eligibility against the 3-argument security definer function
+    // 1. Verify paper eligibility against the two-argument academic visibility function
     const { data: allowed, error: eligibilityError } = await supabase.rpc(
       'is_paper_visible_to_institution',
       {
         p_paper_id: paperId,
         p_institution_id: institutionId,
-        p_student_category: studentCategory,
       }
     );
 
@@ -58,6 +55,7 @@ export async function GET(request) {
         file_size_bytes,
         examination_session,
         examination_year,
+        paper_variant,
         conducting_institution_id,
         examination_category_id,
         assessment_type_id,

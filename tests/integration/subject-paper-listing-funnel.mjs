@@ -354,6 +354,7 @@ async function run() {
       .insert({
         conducting_institution_id: uni.id,
         examination_category_id: semExamCat.id,
+        paper_variant: 'main',
         assessment_type_id: null,
         scheme_subject_id: subjScheme.id,
         offering_local_subject_id: null,
@@ -405,6 +406,7 @@ async function run() {
       .insert({
         conducting_institution_id: college.id,
         examination_category_id: intExamCat.id,
+        paper_variant: 'main',
         assessment_type_id: atRecord.id,
         scheme_subject_id: null,
         offering_local_subject_id: subjLocal.id,
@@ -454,6 +456,7 @@ async function run() {
       .insert({
         conducting_institution_id: uni.id,
         examination_category_id: semExamCat.id,
+        paper_variant: 'main',
         assessment_type_id: null,
         scheme_subject_id: subjScheme.id,
         offering_local_subject_id: null,
@@ -513,7 +516,7 @@ async function run() {
 
     // 6c. Verify Real Download Link from UI
     console.log('  [6c] Verifying Download Action through UI flow...');
-    const expectedDownloadUrl = `/api/download?id=${p1.id}&institution=${college.id}&category=regular`;
+    const expectedDownloadUrl = `/api/download?id=${p1.id}&institution=${college.id}`;
     const inHtml = filterHtml.includes(expectedDownloadUrl) || filterHtml.includes(expectedDownloadUrl.replaceAll('&', '&amp;'));
     if (!inHtml) {
       throw new Error(`UI does not contain expected download URL: ${expectedDownloadUrl}`);
@@ -552,26 +555,14 @@ async function run() {
     }
     console.log('    ✓ Published Paper 2 (local subject) is visible under Regular category.');
 
-    // Switch to Private category: Paper 2 was created regular-only, so it must disappear!
-    const p2PrivateUrl = `/institutions/${college.code}/${offering.code}/1/CS102L?category=private&type=${encodeURIComponent(atRecord.name)}&year=2023`;
-    console.log(`  [6d] Testing Subject 2 with Private Category (${p2PrivateUrl})...`);
-    const p2PrivRes = await fetch(`${BASE_URL}${p2PrivateUrl}`);
-    const p2PrivHtml = await p2PrivRes.text();
+    // Historical category URL must display the same local paper and preserve both filters.
+    const legacyUrl = `/institutions/${college.code}/${offering.code}/1/CS102L?category=private&type=${encodeURIComponent(atRecord.name)}&year=2023`;
+    const legacyRes = await fetch(`${BASE_URL}${legacyUrl}`);
+    const legacyHtml = await legacyRes.text();
+    if (legacyRes.status !== 200 || !legacyHtml.includes(`/api/download?id=${p2.id}`)) {
+      throw new Error('Legacy category link must show the same relevant local paper.');
+    }
 
-    if (p2PrivHtml.includes(p2.id) || p2PrivHtml.includes(`id=${p2.id}`)) {
-      throw new Error('CRITICAL BUG: Regular-only paper appeared in Private category view!');
-    }
-    if (!p2PrivHtml.includes('Filter Question Papers')) {
-      throw new Error('Private category view hid the Filter Question Papers selection panel!');
-    }
-    if (
-      !p2PrivHtml.includes('No Private papers in the archive') &&
-      !p2PrivHtml.includes('No question papers match the selected filters') &&
-      !p2PrivHtml.includes('No question papers uploaded for this subject yet.')
-    ) {
-      throw new Error('Private category did not display no-match / empty-state message!');
-    }
-    console.log('    ✓ Category Switch Verified: Regular-only Paper 2 disappeared when category was switched to Private.');
 
     // 6e. Test Legitimate Empty State (Subject with 0 papers: CS103)
     const emptyUrl = `/institutions/${college.code}/${offering.code}/1/CS103`;

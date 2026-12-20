@@ -86,12 +86,12 @@ student_checks = """
     assert.equal(pdf.status, 200);
     assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
     downloadQuery.set('category', 'private');
-    assert.equal((await fetch(`${BASE_URL}/api/download?${downloadQuery}`, {redirect: 'manual'})).status, 404);
+    assert.equal((await fetch(`${BASE_URL}/api/download?${downloadQuery}`, {redirect: 'manual'})).status, 302);
     const resolved = await fetch(`${BASE_URL}/api/papers/by-id?id=${paperId}&student_category=regular`);
     assert.equal(resolved.status, 200, 'Saved-paper resolver finds the eligible paper');
     assert.equal((await resolved.json()).paper.id, paperId);
-    assert.equal((await fetch(`${BASE_URL}/api/papers/by-id?id=${paperId}&student_category=private`)).status, 404);
-    console.log('  ✓ Student download, PDF bytes, eligibility denial and bookmark resolver verified.');
+    assert.equal((await fetch(`${BASE_URL}/api/papers/by-id?id=${paperId}&student_category=private`)).status, 200);
+    console.log('  ✓ Student download, PDF bytes, legacy category access parity and bookmark resolver verified.');
 """
 assert anchor in source
 source = source.replace(anchor, anchor + '\n' + student_checks)

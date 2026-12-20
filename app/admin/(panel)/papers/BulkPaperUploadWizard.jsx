@@ -16,7 +16,7 @@ const academicFields = [
 const examFields = [['categoryId', 'Exam type'], ['assessmentTypeId', 'Assessment type']];
 const commonFields = [
   ...academicFields, ...examFields, ['examYear', 'Examination year'],
-  ['examSession', 'Session'], ['studentCategories', 'Student eligibility'],
+  ['examSession', 'Session'],
 ];
 const labels = {
   checking: 'Checking details', creating_intent: 'Preparing upload', uploading: 'Uploading',
@@ -71,7 +71,7 @@ export default function BulkPaperUploadWizard({ initialData, recoveryScope, onPa
     const key = JSON.stringify([
       payload.assessmentTypeId ? payload.conductingInstitutionId : null,
       payload.academicSchemeId, payload.semesterId, payload.schemeSubjectId, payload.offeringLocalSubjectId,
-      payload.examinationCategoryId, payload.assessmentTypeId,
+      payload.examinationCategoryId, payload.assessmentTypeId, payload.paperVariant,
       payload.examinationSession.toLowerCase().replace(/[^a-z0-9]/g, ''),
     ]);
     identities.set(key, [...(identities.get(key) || []), id]);
@@ -339,7 +339,7 @@ export default function BulkPaperUploadWizard({ initialData, recoveryScope, onPa
                         onChange={(event) => setSelected((items) => event.target.checked ? [...items, row.id] : items.filter((id) => id !== row.id))} /></td>
                       <td>{row.name}{row.preview && <div><a href={row.preview} target="_blank" rel="noopener noreferrer">Preview PDF</a></div>}</td>
                       <td>{summary(options, row, academicFields) || '—'}</td>
-                      <td>{[summary(options, row, examFields), row.examSession || row.examYear, row.studentCategories?.join(' / ')].filter(Boolean).join(' · ') || '—'}</td>
+                      <td>{[summary(options, row, examFields), row.examSession || row.examYear, row.paperVariant === 'main' ? 'Main' : row.paperVariant === 'atkt' ? 'ATKT' : 'Choose variant'].filter(Boolean).join(' · ') || '—'}</td>
                       <td>
                         <div aria-live="polite">
                           <span>{labels[row.status] || (repeated.has(row.id) ? 'Duplicate details in this batch' : checks.get(row.id)?.error || 'Ready for review')}</span>
@@ -388,13 +388,12 @@ export default function BulkPaperUploadWizard({ initialData, recoveryScope, onPa
                 onChange={(event) => change(editRow, { examSession: event.target.value })} />
             </label>
           </div>
-          <div className={styles.actionRow} role="group" aria-label="Student eligibility">
-            {['regular', 'private'].map((category) => (
-              <label key={category}><input type="checkbox" disabled={isInternal} checked={editRow.studentCategories?.includes(category) || false}
-                onChange={(event) => change(editRow, { studentCategories: event.target.checked
-                  ? [...(editRow.studentCategories || []), category]
-                  : editRow.studentCategories.filter((code) => code !== category) })} /> {category === 'regular' ? 'Regular' : 'Private'} students</label>
+          <div className={styles.actionRow} role="radiogroup" aria-label="Paper variant">
+            {['main', 'atkt'].map((variant) => (
+              <label key={variant}><input type="radio" name="bulk-paper-variant" value={variant} checked={editRow.paperVariant === variant}
+                onChange={() => change(editRow, { paperVariant: variant })} /> {variant === 'main' ? 'Main' : 'ATKT'}</label>
             ))}
+            <span className={styles.metaSubtext}>Select ATKT only for a distinct ATKT paper.</span>
           </div>
           <div className={styles.actionRow}>
             {editRow.institutionId && canSetUp && setupAction('offering', 'Add course offering')}
@@ -414,7 +413,6 @@ export default function BulkPaperUploadWizard({ initialData, recoveryScope, onPa
                 let applied = 0;
                 for (const row of chosen.filter((item) => editable(item) && item.id !== editRow.id)) {
                   if (editOptions[copyField] && !bulkOptions(catalogue, row)[copyField].some((item) => optionValue(item) === editRow[copyField])) continue;
-                  if (copyField === 'studentCategories' && selectedOption(bulkOptions(catalogue, row), row, 'categoryId')?.category_code === 'internal_exams') continue;
                   change(row, { [copyField]: editRow[copyField] });
                   applied++;
                 }

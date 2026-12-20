@@ -531,6 +531,7 @@ async function run() {
         {
           conducting_institution_id: coll.id,
           examination_category_id: intCat.id,
+          paper_variant: 'main',
           assessment_type_id: collAt.id,
           academic_program_id: prog.id,
           academic_scheme_id: sch2.id,
@@ -555,6 +556,7 @@ async function run() {
       {
         conducting_institution_id: coll.id,
         examination_category_id: intCat.id,
+        paper_variant: 'main',
         academic_program_id: prog.id,
         academic_scheme_id: sch2.id,
         semester_id: sem1.id,
