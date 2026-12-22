@@ -153,7 +153,6 @@ export default function PaperRow({ paper, aiEnabled = false, highlighted = false
           <div className={styles.metaContainer}>
             {paper.subject_code && <span className={styles.codeBadge}>{paper.subject_code}</span>}
             {paper.examination_session && <span className={styles.metaTag}>{paper.examination_session}</span>}
-            {paper.curriculum_scheme && <span className={styles.metaTag}>{paper.curriculum_scheme}</span>}
             {paper.file_size_bytes > 0 && (
               <span className={styles.metaTag}>{formatBytesLocalized(paper.file_size_bytes, language)}</span>
             )}
