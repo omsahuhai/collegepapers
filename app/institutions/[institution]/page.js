@@ -49,12 +49,7 @@ export default async function InstitutionPage({ params }) {
     id: offering.id,
     code: offering.code,
     name: offering.display_name || offering.academic_programs?.name || offering.code,
-    degree_level: [
-      offering.academic_programs?.degree_level || offering.academic_programs?.award_name || 'Degree Program',
-      offering.academic_schemes?.name,
-    ]
-      .filter(Boolean)
-      .join(' \u00b7 '),
+    degree_level: offering.academic_programs?.degree_level || offering.academic_programs?.award_name || 'Degree Program',
   }));
 
   const isIndexable = Boolean(enabled && stats?.isEligible);
