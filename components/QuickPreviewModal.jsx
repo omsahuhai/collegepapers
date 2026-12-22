@@ -88,10 +88,6 @@ export default function QuickPreviewModal({ paper, isOpen, onClose }) {
             <span className={styles.specValue}>{paper.exam_type || t('preview.na')}</span>
           </div>
           <div className={styles.specItem}>
-            <span className={styles.specLabel}>{t('preview.schemeLabel')}</span>
-            <span className={styles.specValue}>{paper.curriculum_scheme || t('preview.na')}</span>
-          </div>
-          <div className={styles.specItem}>
             <span className={styles.specLabel}>{t('preview.sizeLabel')}</span>
             <span className={styles.specValue}>
               {paper.file_size_bytes > 0 ? formatBytesLocalized(paper.file_size_bytes, language) : t('preview.na')}
