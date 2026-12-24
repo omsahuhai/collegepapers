@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { examCategoriesForPeriod } from '../../../../lib/academic-periods.mjs';
 import { isPaperVariant } from '../../../../lib/paper-variant.js';
 import { encodePaperShareToken } from '../../../../lib/share.js';
 import InlineCatalogueDialog from './InlineCatalogueDialog.jsx';
@@ -237,9 +238,10 @@ export default function SinglePaperUploadWizard({
     [availableSubjects, subjectValue]
   );
 
+  const availableCategories = examCategoriesForPeriod(examinationCategories, selectedSemester);
   const selectedCategory = useMemo(
-    () => examinationCategories.find((c) => c.id === categoryId) || null,
-    [examinationCategories, categoryId]
+    () => examCategoriesForPeriod(examinationCategories, selectedSemester).find(c => c.id === categoryId) || null,
+    [examinationCategories, categoryId, selectedSemester]
   );
   const isInternalExam = selectedCategory?.category_code === 'internal_exams';
 
@@ -263,8 +265,9 @@ export default function SinglePaperUploadWizard({
     setProgramId('');
     setSchemeId('');
     setSemesterId('');
-    setSubjectValue('');
+    setCategoryId('');
     setAssessmentTypeId('');
+    setSubjectValue('');
     setError('');
   }
 
@@ -272,6 +275,8 @@ export default function SinglePaperUploadWizard({
     setProgramId(nextProgId);
     setSchemeId('');
     setSemesterId('');
+    setCategoryId('');
+    setAssessmentTypeId('');
     setSubjectValue('');
     setError('');
   }
@@ -279,12 +284,16 @@ export default function SinglePaperUploadWizard({
   function handleSchemeChange(nextSchemeId) {
     setSchemeId(nextSchemeId);
     setSemesterId('');
+    setCategoryId('');
+    setAssessmentTypeId('');
     setSubjectValue('');
     setError('');
   }
 
   function handleSemesterChange(nextSemesterId) {
     setSemesterId(nextSemesterId);
+    setCategoryId('');
+    setAssessmentTypeId('');
     setSubjectValue('');
     setError('');
   }
@@ -304,7 +313,7 @@ export default function SinglePaperUploadWizard({
     if (!institutionId) return 'Please select a conducting institution.';
     if (!programId) return 'Please select an academic program.';
     if (!schemeId) return 'Please select an academic scheme.';
-    if (!semesterId) return 'Please select a semester.';
+    if (!semesterId) return 'Please select an academic period.';
     if (!selectedSubject) return 'Please select a subject (scheme subject or local elective).';
     return '';
   }
@@ -618,6 +627,8 @@ export default function SinglePaperUploadWizard({
               setSchemeSubjects((items) => [...items.filter((item) => item.academic_scheme_id !== references.selectedScheme), ...references.schemeSubjects.filter((item) => item.academic_scheme_id === references.selectedScheme)]);
               setSchemeId(references.selectedScheme);
               setSemesterId('');
+    setCategoryId('');
+    setAssessmentTypeId('');
               setSubjectValue('');
             }
             setSetupKind(null);
@@ -632,7 +643,7 @@ export default function SinglePaperUploadWizard({
           candidates={dialogCandidates}
           onClose={() => setDialogKind(null)}
           onCreated={(row) => {
-            if (dialogKind === 'semester') { setSemesters((items) => [...items.filter((item) => item.id !== row.id), row]); setSemesterId(row.id); setSubjectValue(''); }
+            if (dialogKind === 'semester') { setSemesters((items) => [...items.filter((item) => item.id !== row.id), row]); handleSemesterChange(row.id); }
             if (dialogKind === 'shared') { setSchemeSubjects((items) => [...items.filter((item) => item.id !== row.id), row]); setSubjectValue('scheme:' + row.id); }
             if (dialogKind === 'local') { setLocalSubjects((items) => [...items.filter((item) => item.id !== row.id), row]); setSubjectValue('local:' + row.id); }
             if (dialogKind === 'assessment') { setAssessmentTypes((items) => [...items.filter((item) => item.id !== row.id), row]); setAssessmentTypeId(row.id); }
@@ -789,7 +800,7 @@ export default function SinglePaperUploadWizard({
 
             <div className={styles.fieldGroup}>
               <label className={styles.label} htmlFor="single-semester">
-                Semester
+                Academic period
               </label>
               <select
                 id="single-semester"
@@ -798,15 +809,15 @@ export default function SinglePaperUploadWizard({
                 onChange={(e) => handleSemesterChange(e.target.value)}
                 disabled={!schemeId}
               >
-                <option value="">Select semester...</option>
+                <option value="">Select academic period...</option>
                 {availableSemesters.map((sem) => (
                   <option key={sem.id} value={sem.id}>
-                    {sem.name} (Sem {sem.semester_number})
+                    {sem.name}
                   </option>
                 ))}
               </select>
-              {schemeId && role === 'super_admin' ? <button type="button" className={styles.smallBtn} onClick={() => setDialogKind('semester')}>+ Add semester</button> : null}
-              {schemeId && role !== 'super_admin' && availableSemesters.length === 0 ? <span>Ask a super administrator to add a semester to this shared scheme.</span> : null}
+              {schemeId && role === 'super_admin' ? <button type="button" className={styles.smallBtn} onClick={() => setDialogKind('semester')}>+ Add period</button> : null}
+              {schemeId && role !== 'super_admin' && availableSemesters.length === 0 ? <span>Ask a super administrator to add a period to this shared scheme.</span> : null}
             </div>
           </div>
 
@@ -826,7 +837,7 @@ export default function SinglePaperUploadWizard({
             >
               <option value="">
                 {semesterId && availableSubjects.length === 0
-                  ? 'No subjects configured for this semester yet'
+                  ? 'No subjects configured for this period yet'
                   : 'Select subject...'}
               </option>
               {availableSubjects.map((subj) => (
@@ -864,7 +875,7 @@ export default function SinglePaperUploadWizard({
                 onChange={(e) => handleCategoryChange(e.target.value)}
               >
                 <option value="">Select exam type...</option>
-                {examinationCategories.map((cat) => (
+                {availableCategories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
                     {cat.display_name} ({cat.category_code})
                   </option>
@@ -1032,9 +1043,9 @@ export default function SinglePaperUploadWizard({
               </span>
             </div>
             <div className={styles.profileItem}>
-              <span className={styles.profileLabel}>Program · Scheme · Semester</span>
+              <span className={styles.profileLabel}>Program · Scheme · Academic period</span>
               <span className={styles.profileValue}>
-                {selectedProgram?.code} · {selectedScheme?.code} · Sem {selectedSemester?.semester_number}
+                {selectedProgram?.code} · {selectedScheme?.code} · {selectedSemester?.name}
               </span>
             </div>
             <div className={styles.profileItem}>

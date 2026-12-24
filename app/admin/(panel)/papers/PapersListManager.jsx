@@ -502,7 +502,7 @@ export default function PapersListManager({
               <option value="">All Semesters</option>
               {filteredSemesters.map((sem) => (
                 <option key={sem.id} value={sem.id}>
-                  {sem.name} (Sem {sem.semester_number})
+                  {sem.name}
                 </option>
               ))}
             </select>
@@ -637,8 +637,7 @@ export default function PapersListManager({
             <div className={styles.profileItem}>
               <span className={styles.profileLabel}>Academic Context</span>
               <span className={styles.profileValue}>
-                {metadataPaper.program?.code} · {metadataPaper.scheme?.code} · Sem{' '}
-                {metadataPaper.semester?.semester_number}
+                {metadataPaper.program?.code} · {metadataPaper.scheme?.code} · {metadataPaper.semester?.name}
               </span>
             </div>
             <div className={styles.profileItem}>
@@ -905,8 +904,7 @@ export default function PapersListManager({
                       <td>
                         <strong>{paper.institution?.short_name || paper.institution?.name}</strong>
                         <div className={styles.metaSubtext}>
-                          {paper.program?.code} · {paper.scheme?.code} · Sem{' '}
-                          {paper.semester?.semester_number}
+                          {paper.program?.code} · {paper.scheme?.code} · {paper.semester?.name}
                         </div>
                       </td>
                       <td>

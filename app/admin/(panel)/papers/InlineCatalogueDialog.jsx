@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { COURSE_CATEGORIES } from '../../../../lib/admin/academic-fields.mjs';
 import styles from '../../../../styles/admin/admin.module.css';
 
 export default function InlineCatalogueDialog({ kind, context, candidates, onClose, onCreated }) {
@@ -10,6 +11,8 @@ export default function InlineCatalogueDialog({ kind, context, candidates, onClo
   const [name, setName] = useState('');
   const [number, setNumber] = useState('');
   const [credits, setCredits] = useState('');
+  const [periodKind, setPeriodKind] = useState(candidates[0]?.period_kind || 'semester');
+  const [courseCategory, setCourseCategory] = useState('');
   const [error, setError] = useState('');
   const [existingRecord, setExistingRecord] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -17,7 +20,7 @@ export default function InlineCatalogueDialog({ kind, context, candidates, onClo
   const isSemester = kind === 'semester';
   const isAssessment = kind === 'assessment';
   const isLocal = kind === 'local';
-  const title = isSemester ? 'Add semester' : isAssessment ? 'Add assessment type' : isLocal ? 'Add local elective' : 'Add shared subject';
+  const title = isSemester ? 'Add academic period' : isAssessment ? 'Add assessment type' : isLocal ? 'Add local elective' : 'Add shared subject';
   const matches = candidates.filter((item) => {
     const term = (isSemester ? number : code).trim().toLowerCase();
     if (!term) return false;
@@ -39,12 +42,12 @@ export default function InlineCatalogueDialog({ kind, context, candidates, onClo
     setExistingRecord(null);
     const path = isSemester ? 'semesters' : isAssessment ? 'assessment-types' : isLocal ? 'local-subjects' : 'subjects';
     const payload = isSemester
-      ? { academic_scheme_id: context.schemeId, semester_number: Number(number) }
+      ? { academic_scheme_id: context.schemeId, semester_number: Number(number), period_kind: periodKind }
       : isAssessment
         ? { institution_id: context.institutionId, examination_category_id: context.categoryId, code: code.trim(), name: name.trim() }
         : isLocal
-          ? { institution_course_offering_id: context.offeringId, semester_id: context.semester.id, subject_code: code.trim(), subject_name: name.trim(), credits: credits === '' ? null : Number(credits) }
-          : { academic_scheme_id: context.schemeId, semester_number: context.semester.semester_number, subject_code: code.trim(), subject_name: name.trim(), credits: credits === '' ? null : Number(credits) };
+          ? { institution_course_offering_id: context.offeringId, semester_id: context.semester.id, subject_code: code.trim(), subject_name: name.trim(), course_category: courseCategory || null, credits: credits === '' ? null : Number(credits) }
+          : { academic_scheme_id: context.schemeId, semester_number: context.semester.semester_number, period_kind: context.semester.period_kind, subject_code: code.trim(), subject_name: name.trim(), course_category: courseCategory || null, credits: credits === '' ? null : Number(credits) };
     try {
       const searchResponse = await fetch('/api/admin/' + path, { cache: 'no-store' });
       if (!searchResponse.ok) {
@@ -88,11 +91,22 @@ export default function InlineCatalogueDialog({ kind, context, candidates, onClo
         <h2 id="catalogue-dialog-title">{title}</h2>
         <p>{isLocal ? 'This elective belongs only to this institution’s course.' : isAssessment ? 'This assessment type belongs to the selected institution.' : 'This change applies to the selected shared academic scheme and its adopting institutions.'}</p>
         {isSemester ? (
-          <label>Semester number<input className={styles.input} type="number" min="1" max="30" required value={number} onChange={(event) => { setNumber(event.target.value); setExistingRecord(null); }} /></label>
+          <>
+            <label>Academic period<select className={styles.selectInput} value={periodKind} onChange={e => setPeriodKind(e.target.value)}>
+              <option value="semester">Semester</option>
+              <option value="annual_part">Annual part</option>
+              <option value="coursework">Coursework</option>
+            </select></label>
+            <label>Period number<input className={styles.input} type="number" min="1" max="30" required value={number} onChange={(event) => { setNumber(event.target.value); setExistingRecord(null); }} /></label>
+          </>
         ) : (
           <>
             <label>Code<input className={styles.input} required value={code} onChange={(event) => { setCode(event.target.value); setExistingRecord(null); }} /></label>
             <label>Name<input className={styles.input} required value={name} onChange={(event) => setName(event.target.value)} /></label>
+            {!isAssessment && <label>Course category<select className={styles.selectInput} value={courseCategory} onChange={e => setCourseCategory(e.target.value)}>
+              <option value="">Unspecified</option>
+              {COURSE_CATEGORIES.map(code => <option key={code} value={code}>{code}</option>)}
+            </select></label>}
             {!isAssessment ? <label>Credits (optional)<input className={styles.input} type="number" min="0" step="any" value={credits} onChange={(event) => setCredits(event.target.value)} /></label> : null}
           </>
         )}

@@ -1,6 +1,6 @@
 # PRSU academic scheme integration — implementation plan
 
-**Status: In progress — Phase 4 verified on 24 December 2026.**
+**Status: In progress — Phase 5 verified on 24 December 2026.**
 
 Research and planning checkpoint: 22 December 2026. The analysis is based on the recorded production release at `9148dfd`, the corresponding source and migrations, the project handover and the verified [PRSU academic scheme research](../prsu/README.md). Production and development must be re-audited before execution. Implementation is on the single feature branch `codex/prsu-academic-schemes`. The production gate remains Step 20.
 
@@ -289,25 +289,25 @@ New curricula can use explicit scheme paths. These examples are proposed URL pat
 
 #### Step 12 — Academic scheme management
 
-- [ ] Extend existing curriculum management to support programme selection, scheme version, policy and academic framework, admission-batch applicability, ordinance/regulation references, period type, source verification, course categories and credits.
+- [x] Extend existing curriculum management to support programme selection, scheme version, policy and academic framework, admission-batch applicability, ordinance/regulation references, period type, source verification, course categories and credits.
 
 #### Step 13 — Single paper upload
 
-- [ ] Adapt the existing workflow so choices depend on the selected academic scheme.
+- [x] Adapt the existing workflow so choices depend on the selected academic scheme.
 
 **Conducting institution → Programme → Scheme → Academic period → Subject → Exam type → Session → Main/ATKT → PDF**
 
 #### Step 14 — Intelligent bulk upload
 
-- [ ] Extend metadata suggestions to recognize verified printed and filename patterns, including Semester III, Sem 3, Part III, Annual Part 2, Coursework, CIA I, ESE and ATKT.
-- [ ] Require per-file admin review for ambiguous scheme, examination-session and subject matches before publication.
+- [x] Extend metadata suggestions to recognize verified printed and filename patterns, including Semester III, Sem 3, Part III, Annual Part 2, Coursework, CIA I, ESE and ATKT.
+- [x] Require per-file admin review for ambiguous scheme, examination-session and subject matches before publication.
 
 #### Step 15 — Protect shared university papers
 
-- [ ] Continue storing university-issued papers under their governing academic authority so eligible affiliated colleges can discover them.
-- [ ] If evidence establishes that the same question paper serves multiple separate programmes or curriculum subjects, review whether the current single-subject paper relationship requires extension. Obtain a decision on that architectural change.
+- [x] Continue storing university-issued papers under their governing academic authority so eligible affiliated colleges can discover them.
+- [x] If evidence establishes that the same question paper serves multiple separate programmes or curriculum subjects, review whether the current single-subject paper relationship requires extension. Obtain a decision on that architectural change.
 
-**Verification gate:** Admins can create and publish papers for each supported period, with appropriate institutional permissions and academic consistency.
+**Local verification:** Scheme and subject validation, period-specific upload options, reservation paths, filenames, bulk hints and shared-paper visibility passed. The full authenticated lifecycle is part of the disposable fixture gate before deployment. No cross-programme paper mapping was established by a matching title or code.
 
 ### Phase 6 — Introduce PRSU schemes systematically
 

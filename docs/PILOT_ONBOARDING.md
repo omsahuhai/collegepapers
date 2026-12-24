@@ -70,7 +70,7 @@ Follow this exact order so every dropdown in the next step is populated. *(Becau
 2. Click **`+ Add Program`** (e.g. `bca`, `BCA`).
 3. Click **`+ Add Scheme`** under that university + program (e.g. `nep-2023`, batch start year).
 4. On that scheme row, click **`Semesters & Subjects`** to open the inspector:
-   - Add the semesters you need (Semester 1, 2, ...).
+   - For the PRSU candidate, choose the academic period type and add only the periods specified by the verified syllabus. Record the official source, admission range and course categories.
    - Click **`+ Add Scheme Subject`** to add each shared subject (`subject_code`, `subject_name`).
 
 ### Step C — Create Course Offering & Adopt the Scheme

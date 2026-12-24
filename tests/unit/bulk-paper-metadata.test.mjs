@@ -70,3 +70,25 @@ test('a shared metadata edit invalidates dependent choices and retains the expli
   assert.equal(edited.subjectValue, '');
   assert.equal(edited.paperVariant, 'atkt');
 });
+
+test('annual and coursework suggestions use the selected scheme and require an explicit variant', () => {
+  for (const [period_kind, category_code, filename] of [
+    ['annual_part', 'annual_exam', 'TESTU BCA NEP Annual Part II CS102 ATKT Winter 2026.pdf'],
+    ['coursework', 'coursework_exam', 'TESTU BCA NEP Coursework II CS102 Coursework Exam Winter 2026.pdf'],
+  ]) {
+    const data = {
+      ...catalogue,
+      semesters: [{ ...catalogue.semesters[0], period_kind }],
+      examinationCategories: [...catalogue.examinationCategories, { id: 'new', category_code }],
+    };
+    const row = suggestBulkMetadata(data, filename);
+    assert.equal(row.semesterId, 'two');
+    assert.equal(row.categoryId, 'new');
+    assert.equal(row.paperVariant, undefined);
+    assert.equal(Boolean(row.atktHint), filename.includes('ATKT'));
+    const file = { name: filename, size: 100 };
+    assert.match(validateBulkRow(data, { ...row, file }).error, /Main or ATKT/);
+    assert.equal(validateBulkRow(data, { ...row, file, paperVariant: 'main' }).examinationCategoryId, 'new');
+    assert.equal(validateBulkRow(data, { ...row, file, paperVariant: 'main', categoryId: 'external' }).error, 'Review missing academic details.');
+  }
+});

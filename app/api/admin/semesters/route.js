@@ -1,3 +1,4 @@
+import { PERIOD_KINDS, periodLabel } from '../../../../lib/admin/academic-fields.mjs';
 import { NextResponse } from 'next/server';
 import { supabase } from '../../../../lib/supabase.js';
 import { writeAdminAuditLog } from '../../../../lib/admin/audit.js';
@@ -72,7 +73,10 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
     }
 
-    const { academic_scheme_id, semester_number, name, display_order } = body;
+    const { academic_scheme_id, semester_number, name, display_order, period_kind = 'semester' } = body;
+    if (!PERIOD_KINDS.includes(period_kind)) {
+      return NextResponse.json({ error: 'Choose a valid academic period type.' }, { status: 400 });
+    }
 
     if (!academic_scheme_id || !UUID_REGEX.test(academic_scheme_id)) {
       return NextResponse.json(
@@ -99,7 +103,7 @@ export async function POST(request) {
     }
 
     const label =
-      typeof name === 'string' && name.trim().length > 0 ? name.trim() : `Semester ${semNum}`;
+      typeof name === 'string' && name.trim().length > 0 ? name.trim() : periodLabel(period_kind, semNum);
 
     const { data, error } = await supabase
       .from('semesters')
@@ -107,6 +111,7 @@ export async function POST(request) {
         {
           academic_scheme_id,
           semester_number: semNum,
+          period_kind,
           name: label,
           display_order: orderNum,
         },

@@ -1,5 +1,9 @@
 # CollegePapers handover
 
+## PRSU feature branch — Phase 5
+
+The [admin reference](runbooks/admin-panel-reference.md) and [Storage guide](database-v2/STORAGE.md) describe the candidate. The isolated schema fixture checked two adopting colleges, denial for an unrelated scheme, manual exclusion and internal-paper isolation. The live inventory has no repeat PDF hashes within either project. Keep the same paper identity across adopting colleges. A shared title or course code alone cannot establish a multi-programme paper.
+
 ## PRSU feature branch — Phase 4
 
 The [plan](architecture/06-prsu-academic-schemes-implementation-plan.md) now covers scheme-aware catalogue, navigation, canonical metadata, sharing and sitemap discovery. The [test map](runbooks/test-suite-map.md) records the separate synthetic multi-scheme test. The selector appears only for programmes with multiple available curricula. The existing single-scheme archive layout remains in use. Browser checks at 360 and 1440 pixels confirmed that the new controls fit within the main content. The existing mobile header ran about one pixel past the 360px viewport with blocked external fonts.

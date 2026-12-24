@@ -1,3 +1,4 @@
+import { validateSchemeFields } from '../../../../lib/admin/academic-fields.mjs';
 import { NextResponse } from 'next/server';
 import { supabase } from '../../../../lib/supabase.js';
 import { writeAdminAuditLog } from '../../../../lib/admin/audit.js';
@@ -140,7 +141,10 @@ export async function POST(request) {
       }
     }
 
+    const fields = validateSchemeFields(body);
+    if (fields.error) return NextResponse.json({ error: fields.error }, { status: 400 });
     const insertPayload = {
+      ...fields.data,
       code: code.trim().toLowerCase(),
       name: name.trim(),
       authority_institution_id,
@@ -239,7 +243,9 @@ export async function PATCH(request) {
       );
     }
 
-    const updatePayload = {};
+    const fields = validateSchemeFields(updates, existing);
+    if (fields.error) return NextResponse.json({ error: fields.error }, { status: 400 });
+    const updatePayload = { ...fields.data };
     if (updates.name !== undefined) {
       if (typeof updates.name !== 'string' || updates.name.trim().length === 0) {
         return NextResponse.json({ error: "Field 'name' cannot be empty." }, { status: 400 });

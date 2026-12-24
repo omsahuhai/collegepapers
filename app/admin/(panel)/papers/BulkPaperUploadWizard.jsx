@@ -11,7 +11,7 @@ import {
 
 const academicFields = [
   ['institutionId', 'Institution'], ['programId', 'Program'], ['schemeId', 'Scheme'],
-  ['semesterId', 'Semester'], ['subjectValue', 'Subject'],
+  ['semesterId', 'Academic period'], ['subjectValue', 'Subject'],
 ];
 const examFields = [['categoryId', 'Exam type'], ['assessmentTypeId', 'Assessment type']];
 const commonFields = [
@@ -280,7 +280,7 @@ export default function BulkPaperUploadWizard({ initialData, recoveryScope, onPa
   function summary(options, row, fields) {
     return fields.map(([field]) => {
       const item = selectedOption(options, row, field);
-      return field === 'semesterId' && item ? 'Sem ' + item.semester_number : label(item);
+      return label(item);
     }).filter(Boolean).join(' · ');
   }
 
@@ -294,7 +294,7 @@ export default function BulkPaperUploadWizard({ initialData, recoveryScope, onPa
         onChange={(event) => change(editRow, { [field]: event.target.value })}>
         <option value="">Choose {title.toLowerCase()}</option>
         {editOptions[field].map((item) => <option key={optionValue(item)} value={optionValue(item)}>
-          {field === 'semesterId' ? 'Sem ' + item.semester_number + ' · ' : ''}{label(item)}{item.code ? ' (' + item.code + ')' : ''}
+          {label(item)}{item.code ? ' (' + item.code + ')' : ''}
         </option>)}
       </select>
     </label>
@@ -393,12 +393,14 @@ export default function BulkPaperUploadWizard({ initialData, recoveryScope, onPa
               <label key={variant}><input type="radio" name="bulk-paper-variant" value={variant} checked={editRow.paperVariant === variant}
                 onChange={() => change(editRow, { paperVariant: variant })} /> {variant === 'main' ? 'Main' : 'ATKT'}</label>
             ))}
-            <span className={styles.metaSubtext}>Select ATKT only for a distinct ATKT paper.</span>
+            <span className={styles.metaSubtext}>
+              {editRow.atktHint ? 'The filename mentions ATKT. Check the printed paper before selecting a variant.' : 'Select ATKT only for a distinct ATKT paper.'}
+            </span>
           </div>
           <div className={styles.actionRow}>
             {editRow.institutionId && canSetUp && setupAction('offering', 'Add course offering')}
             {editOptions.courseOfferings.length > 0 && canSetUp && setupAction('adoption', 'Adopt scheme')}
-            {editRow.schemeId && canEditScheme && setupAction('semester', 'Add semester')}
+            {editRow.schemeId && canEditScheme && setupAction('semester', 'Add academic period')}
             {editRow.semesterId && canEditScheme && setupAction('shared', 'Add shared subject')}
             {editRow.semesterId && offering && canSetUp && setupAction('local', 'Add local elective')}
             {editRow.institutionId && isInternal && canSetUp && setupAction('assessment', 'Add assessment type')}

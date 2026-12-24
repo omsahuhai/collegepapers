@@ -385,6 +385,7 @@ export function computeStoragePathPreview({
     programCode: program.code,
     schemeCode: scheme.code,
     semesterNumber: semester.semester_number,
+    periodKind: semester.period_kind,
     subjectCode: subject.subject_code,
     categoryCode: categoryCode || 'semester_exam',
     session: session || 'session-year',

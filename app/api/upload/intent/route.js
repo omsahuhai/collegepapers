@@ -135,7 +135,7 @@ export async function POST(request) {
         .maybeSingle(),
       supabase
         .from('semesters')
-        .select('id, academic_scheme_id, semester_number')
+        .select('id, academic_scheme_id, semester_number, period_kind')
         .eq('id', body.semester_id)
         .maybeSingle(),
       supabase
@@ -246,6 +246,7 @@ export async function POST(request) {
       programCode: program.code || 'prog',
       schemeCode: scheme.code || 'scheme',
       semesterNumber: semester.semester_number || 1,
+      periodKind: semester.period_kind,
       subjectCode: (schemeSubject || localSubject)?.subject_code || 'paper',
       categoryCode: category.category_code || 'semester_exam',
       paperVariant,
