@@ -1,6 +1,6 @@
 # PRSU academic scheme integration — implementation plan
 
-**Status: In progress — Phase 5 verified on 24 December 2026.**
+**Status: In progress — Phase 6 verified on 24 December 2026.**
 
 Research and planning checkpoint: 22 December 2026. The analysis is based on the recorded production release at `9148dfd`, the corresponding source and migrations, the project handover and the verified [PRSU academic scheme research](../prsu/README.md). Production and development must be re-audited before execution. Implementation is on the single feature branch `codex/prsu-academic-schemes`. The production gate remains Step 20.
 
@@ -323,10 +323,10 @@ New curricula can use explicit scheme paths. These examples are proposed URL pat
 | 6 | ITEP and professional programmes | Apply dedicated programme rules |
 | 7 | Doctoral coursework | Support applicable research coursework papers |
 
-- [ ] Use verified programme-specific syllabi for actual programme and subject records.
-- [ ] Record real institutional offerings separately. A university's ownership of a curriculum does not establish that the university or every affiliated college teaches it.
+- [x] Use verified programme-specific syllabi for actual programme and subject records.
+- [x] Record real institutional offerings separately. A university's ownership of a curriculum does not establish that the university or every affiliated college teaches it.
 
-**Verification gate:** Each newly populated scheme, subject and offering matches its verified source and actual institutional applicability.
+**Verified:** The local catalogue migration recorded supported programme-level facts and the MSc Environmental Science programme grid. The [manifest](../prsu/catalogue-manifest.md) lists parked records and the evidence needed to add them. Existing institutional relationships and paper IDs were preserved. No new offerings were inferred.
 
 ### Phase 7 — Protect existing features and data
 

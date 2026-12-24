@@ -20,6 +20,8 @@ The [implementation plan](../architecture/06-prsu-academic-schemes-implementatio
 - `20261224132635` adds evidence to the reviewed PRSU BCA and BCom 2024 frameworks, leaving the conflicting 2020 Development record for review.
 - `20261224132712` designates an original adoption for existing numerical URLs. The migration stops if an existing offering has multiple distinct schemes. A partial unique index prevents multiple legacy designations per offering. New adoptions default to explicit scheme URLs.
 
+- `20261224135142` adds programme and syllabus records supported by the [catalogue manifest](../prsu/catalogue-manifest.md). It adds no adoption, institutional offering or paper. The source review holds uncertain cohorts and programme-specific details.
+
 The triggers use private, invoker-rights functions with browser execution revoked. No new tables or browser grants are required. Only public citations belong in the new scheme fields. Verify the enum labels separately from the schema digest during deployment.
 
 

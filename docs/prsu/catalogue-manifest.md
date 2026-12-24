@@ -38,6 +38,14 @@ References are IDs in the [source register](sources-and-conflicts.md). Dates des
 | Annual BA, BSc, BCom and historical BCA | Part I–III | I9, L1–L5, Ord. 11, 21, 23, 107. Annual cycles evidenced in 2024 and the 2024–25 calendar. | Programme-specific cutoffs, current reappearance schedules and exact historical syllabus. |
 | PhD | Coursework | D1–D4, Ord. 45 and 2022 UGC standards. Local admission evidence for 2024–25. | Current local revision, coursework schedule and applicable cohort. Retain the threshold conflict in the reference. |
 
+## Candidate catalogue — 24 December 2026
+
+Migration `20261224135142` stages verified programme-level records for BA, BBA, BSc Home Science and BSc, supported by U1, U2, S1 and U5. The amended BCA and BCom 2024 records gain the last two semester slots from U2 Appendix IV. The Development BCom record with a 2020 start remains held for review. No unpublished or new papers are created.
+
+The integrated commerce programme is supported by I1 and the [2025–26 approval record](https://www.prsu.ac.in/backend/web/theme/academic_uploads/23062025111517.pdf#page=17). The 2025–27 MSc Environmental Science syllabus specifies CBCS and LOCF on its cover. P6 pp. 4–5 give 25 programme options across four semesters, including two pairs of alternatives, with 23 courses selected. The migration records those options, excluding additional courses restricted to Schools of Studies. The syllabus identifies options and credits. It does not authorize a college to teach the course.
+
+Other programmes remain in the evidence register pending exact intake, programme-specific syllabus and institution checks. In particular, do not convert annual examination years into admissions, assign PhD coursework dates from the ordinance alone or infer an ITEP/CBS intake from approval dates. Review each subject grid and offering separately before adding public archives.
+
 ## Classification rules
 
 Use a separate programme-specific scheme identity even where the policy and credit framework are shared. Classify the subject from the approved syllabus and the assessment from the printed exam. AEC, VAC and other course categories are independent of CIA, end examinations and the Main/ATKT variant. Preserve institutional restrictions and distinguish historical archive access from current admissions. If one issued PDF serves multiple programmes, obtain direct evidence and review its mapping before extending the existing single-subject relationship.
