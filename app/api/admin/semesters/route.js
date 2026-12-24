@@ -31,7 +31,7 @@ export async function GET(request) {
 
     let query = supabase
       .from('semesters')
-      .select('id, academic_scheme_id, semester_number, name, display_order, created_at')
+      .select('id, academic_scheme_id, semester_number, name, display_order, period_kind, period_key, created_at')
       .order('semester_number', { ascending: true });
 
     if (schemeId) {

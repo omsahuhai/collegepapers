@@ -282,6 +282,9 @@ export default function ProgramsSchemesManager({
     if (!schemeDraft.academic_program_id) return 'Select an academic program.';
     if (!schemeDraft.authority_institution_id) return 'Select an authority institution.';
     const start = Number(schemeDraft.effective_batch_start);
+    for (const value of [schemeDraft.normal_duration_years, schemeDraft.max_duration_years]) {
+      if (value && (!Number.isInteger(Number(value)) || Number(value) < 1)) return 'Use positive whole years for programme duration.';
+    }
     if (!Number.isInteger(start) || start < 1900 || start > 2200) {
       return 'Effective batch start must be a valid year (1900–2200).';
     }
@@ -475,7 +478,7 @@ export default function ProgramsSchemesManager({
     setSubjConfirmRisk(false);
     setSubjStep(1);
     setSubjDraft({
-      semester_number: 1,
+      semester_number: selectedTree.find(period => period.id === subject.semester_id)?.semester_number || 1,
       subject_code: subject.subject_code || '',
       subject_name: subject.subject_name || '',
       subject_type: subject.subject_type || 'theory',

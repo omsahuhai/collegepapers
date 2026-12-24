@@ -1,5 +1,9 @@
 # CollegePapers handover
 
+## PRSU feature branch — Phase 8 verification
+
+[Draft PR #33](https://github.com/omsahuhai/collegepapers/pull/33) targets Development. The separate local rehearsals model the 37 Production and eight Development paper records and academic relations with synthetic Storage paths. They preserve all 45 identities and 90 institution/paper visibility comparisons. They do not substitute for a hosted migration or a backup. Review the [catalogue manifest](prsu/catalogue-manifest.md) before applying the candidate. Obtain separate approval before hosted migrations.
+
 ## PRSU feature branch — Phase 7
 
 The [catalogue manifest](prsu/catalogue-manifest.md) covers the verified programme records and the 25 MSc Environmental Science options in the candidate. The eight local migrations are pending hosted review. The [plan](architecture/06-prsu-academic-schemes-implementation-plan.md) records the outstanding full fixture and deployment gates. Admin navigation now disambiguates same-number periods by scheme, and AI labels use the actual academic period while the worker remains paused.

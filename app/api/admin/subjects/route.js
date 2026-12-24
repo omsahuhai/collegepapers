@@ -128,6 +128,9 @@ export async function POST(request) {
     if (period_kind !== undefined && !PERIOD_KINDS.includes(period_kind)) {
       return NextResponse.json({ error: 'Choose a valid academic period type.' }, { status: 400 });
     }
+    if (!validCourseCategory(course_category)) {
+      return NextResponse.json({ error: 'Unknown course category.' }, { status: 400 });
+    }
     let semesterId;
     const { data: existingSem, error: semFetchErr } = await supabase
       .from('semesters')
@@ -165,9 +168,6 @@ export async function POST(request) {
       semesterId = newSem.id;
     }
 
-    if (!validCourseCategory(course_category)) {
-      return NextResponse.json({ error: 'Unknown course category.' }, { status: 400 });
-    }
     const insertPayload = {
       course_category,
       academic_scheme_id,
