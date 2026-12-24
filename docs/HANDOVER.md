@@ -1,5 +1,9 @@
 # CollegePapers handover
 
+## PRSU feature branch — Phase 4
+
+The [plan](architecture/06-prsu-academic-schemes-implementation-plan.md) now covers scheme-aware catalogue, navigation, canonical metadata, sharing and sitemap discovery. The [test map](runbooks/test-suite-map.md) records the separate synthetic multi-scheme test. The selector appears only for programmes with multiple available curricula. The existing single-scheme archive layout remains in use. Browser checks at 360 and 1440 pixels confirmed that the new controls fit within the main content. The existing mobile header ran about one pixel past the 360px viewport with blocked external fonts.
+
 ## PRSU feature branch — Phase 3
 
 The [schema review](database-v2/SCHEMA_REVIEW.md) lists seven local migrations. The disposable PGlite checks exercised the original academic and visibility triggers and new constraints. The fixture omits the unchanged btree_gist exclusion constraints and managed-service internals. Run the full disposable Supabase fixture before release. Both hosted databases remain at the baseline below.

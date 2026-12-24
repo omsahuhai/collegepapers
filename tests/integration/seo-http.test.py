@@ -499,7 +499,44 @@ def run_full_checks():
             set_fixture_mode('')
 
 
-if MODE == 'flag-off':
+def run_academic_period_checks():
+    root = '/institutions/TEST_college/TEST_program'
+    status, _, body = request('/sitemap.xml')
+    check(status == 200, 'academic sitemap available')
+    locations = [e.text for e in ET.fromstring(body).findall('.//{*}loc')]
+    for n, segment, label in [
+        (505, 'scheme/test-semester/1', 'Semester 1'),
+        (515, 'scheme/test-annual_part/part-1', 'Part I'),
+        (525, 'scheme/test-coursework/coursework-1', 'Coursework'),
+    ]:
+        period = f'{root}/{segment}'
+        path = f'{period}/TEST_normal'
+        url = 'https://www.collegepapers.site' + path
+        check(locations.count(url) == 1, 'one canonical subject ' + segment)
+        status, _, body = request(period)
+        markup = body.decode()
+        check(status == 200 and path in extract_hrefs(markup), 'subject navigation ' + segment)
+        check(label in visible_text(markup), 'period label ' + segment)
+        status, _, body = request(path)
+        markup = body.decode()
+        check(status == 200 and f'<link rel="canonical" href="{url}"' in markup, 'subject canonical ' + segment)
+        check('BreadcrumbList' in markup and 'CollectionPage' in markup, 'structured data ' + segment)
+        downloads = [h for h in extract_hrefs(markup) if h.startswith('/api/download?')]
+        paper = f'00000000-0000-4000-8000-{n:012}'
+        check(len(downloads) == 1 and paper in downloads[0], 'one matching paper ' + segment)
+        token = base64.urlsafe_b64encode(uuid.UUID(paper).bytes).decode().rstrip('=')
+        status, _, body = request('/p/' + token + '?i=TEST_college&o=TEST_program')
+        check(status == 200 and url in body.decode(), 'share canonical ' + segment)
+    status, _, body = request(root + '/1/TEST_normal')
+    check(status == 200 and 'TEST_annual_part' not in visible_text(body.decode()), 'legacy archive unchanged')
+    for suffix in ['/scheme/test-annual_part/1/TEST_normal', '/scheme/test-unknown/1/TEST_normal',
+                   '/scheme/test-annual_part/part-1/TEST_private']:
+        check(request(root + suffix)[0] == 404, 'reject invalid academic context ' + suffix)
+
+
+if '--academic-periods' in sys.argv:
+    run_academic_period_checks()
+elif MODE == 'flag-off':
     run_flag_off_checks()
 elif MODE in ('flag-error', 'visibility-error'):
     run_error_mode_checks(MODE)

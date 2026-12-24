@@ -20,6 +20,7 @@ export default function PaperArchive({
   courseRecord, 
   selectedSemester, 
   semesterNumber = null,
+  period = null,
   selectedSubject, 
   allPapers = [], 
   examTypes = [], 
@@ -39,8 +40,8 @@ export default function PaperArchive({
   const highlightRef = String(searchParams?.get('p') || '').trim().toLowerCase();
   const groups = groupArchivePapers(allPapers, { type: filterType, year: filterYear });
   const resultCount = groups.reduce((count, group) => count + group.papers.length, 0);
-  const steps = getBreadcrumbSteps({ university, uniRecord, collegeRecord, courseRecord, selectedSemester, semesterNumber, selectedSubject });
-  const backUrl = getBackUrl({ university, uniRecord, collegeRecord, courseRecord, selectedSemester, semesterNumber, selectedSubject });
+  const steps = getBreadcrumbSteps({ university, uniRecord, collegeRecord, courseRecord, selectedSemester, semesterNumber, period, selectedSubject });
+  const backUrl = getBackUrl({ university, uniRecord, collegeRecord, courseRecord, selectedSemester, semesterNumber, period, selectedSubject });
   const HeadingTag = showShell !== false ? 'h1' : 'h2';
   const localizedSemester = translateSemesterLabel(selectedSemester, language);
 

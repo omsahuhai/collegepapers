@@ -1,3 +1,5 @@
+> PRSU feature branch: verify that existing numeric URLs retain their original scheme. New scheme-aware paths use `/institutions/{institution}/{offering}/scheme/{scheme}/{period-key}/{subject}`. For each adopted curriculum, compare the canonical, breadcrumb, share target, rendered download anchors and sitemap. Reject wrong schemes and wrong period types. The existing public inventory is the baseline for release.
+
 # Search discovery and Search Console
 
 PRO-10 is live on [www.collegepapers.site](https://www.collegepapers.site/). The `collegepapers.site` Domain property's ownership is already verified. Retain the existing DNS record. Domain verification, site crawlability and Google's indexing decisions are separate.

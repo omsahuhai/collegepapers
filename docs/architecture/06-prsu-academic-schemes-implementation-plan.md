@@ -1,6 +1,6 @@
 # PRSU academic scheme integration — implementation plan
 
-**Status: In progress — Phase 3 verified on 24 December 2026.**
+**Status: In progress — Phase 4 verified on 24 December 2026.**
 
 Research and planning checkpoint: 22 December 2026. The analysis is based on the recorded production release at `9148dfd`, the corresponding source and migrations, the project handover and the verified [PRSU academic scheme research](../prsu/README.md). Production and development must be re-audited before execution. Implementation is on the single feature branch `codex/prsu-academic-schemes`. The production gate remains Step 20.
 
@@ -254,19 +254,19 @@ The current database has two fixed categories, Semester Exam and Internal Exams.
 
 #### Step 09 — Implement accurate catalogue resolution
 
-- [ ] Resolve subjects using the institution and offering, academic scheme, academic period and subject identity.
-- [ ] Use exact database relationships to distinguish identical subject names or codes across schemes.
+- [x] Resolve subjects using the institution and offering, academic scheme, academic period and subject identity.
+- [x] Use exact database relationships to distinguish identical subject names or codes across schemes.
 
 #### Step 10 — Update student navigation
 
-- [ ] Introduce conditional scheme selection, presenting the current scheme first and historical schemes below it.
-- [ ] Automatically select the scheme when only one applies.
-- [ ] Use the applicable semester, annual part or coursework label.
-- [ ] Preserve mobile navigation, breadcrumbs and saved-paper behaviour.
+- [x] Introduce conditional scheme selection, presenting the current scheme first and historical schemes below it.
+- [x] Automatically select the scheme when only one applies.
+- [x] Use the applicable semester, annual part or coursework label.
+- [x] Preserve mobile navigation, breadcrumbs and saved-paper behaviour.
 
 #### Step 11 — Introduce scheme-aware URLs
 
-- [ ] Protect existing indexed URLs, for example:
+- [x] Protect existing indexed URLs, for example:
 
 ```text
 /institutions/sagemmc/bca/3/AEC-01
@@ -279,11 +279,11 @@ New curricula can use explicit scheme paths. These examples are proposed URL pat
 /institutions/college/bsc/scheme/nep-2024/3/subject-code
 ```
 
-- [ ] Keep existing URLs associated with their original academic context as new schemes are adopted.
-- [ ] Give each archive one canonical URL.
-- [ ] Update server-rendered paper listings, page titles and descriptions, breadcrumb structured data, sitemap discovery, cache invalidation, shared links and bookmark resolution.
+- [x] Keep existing URLs associated with their original academic context as new schemes are adopted.
+- [x] Give each archive one canonical URL.
+- [x] Update server-rendered paper listings, page titles and descriptions, breadcrumb structured data, sitemap discovery, cache invalidation, shared links and bookmark resolution.
 
-**Verification gate:** Existing indexed URLs resolve correctly, new schemes have unique canonical archives, and published papers are discoverable in rendered HTML.
+**Verified:** The loopback fixture passed 333 existing crawler checks and 26 programme-specific checks. Browser navigation passed at 360 and 1440 pixels. Single-scheme programmes skip selection. Historical numeric routes stay pinned and new adoptions use explicit scheme and period keys. The actual production sitemap must be compared again during release.
 
 ### Phase 5 — Upgrade the admin panel
 

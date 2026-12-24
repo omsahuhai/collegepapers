@@ -1,3 +1,5 @@
+> PRSU feature branch: `node --test tests/unit/academic-periods.test.mjs` covers scheme collisions and navigation. For the isolated SEO fixture below, start a fresh server and cache with `PRSU_TEST_SCHEMES=1` and run `python3 tests/integration/seo-http.test.py <port> --academic-periods`. The fixture adds overlapping subject codes in three different academic periods. Run the original test with this setting absent.
+
 # Test suite map
 
 ## Main/ATKT feature verification

@@ -71,6 +71,7 @@ async function migrateLegacyEntries(entries) {
           offering_id: json.paper.offering_id,
           offering_code: json.paper.offering_code,
           semester_number: json.paper.semester_number,
+          period: json.paper.period,
           subject_code: json.paper.subject_code,
           // Prefer the existing display name from localStorage (may be more precise) over resolved name
           subject_name: entry.subject_name || json.paper.subject_name,
@@ -173,6 +174,7 @@ export function useBookmarks() {
           offering_id: paper.offering_id || null,
           offering_code: paper.offering_code || null,
           semester_number: paper.semester_number != null ? paper.semester_number : null,
+          period: paper.period,
           subject_code: paper.subject_code || null,
           subject_name: paper.subject_name || 'Question Paper',
           examination_session: paper.examination_session || null,
