@@ -1,0 +1,37 @@
+# PRSU catalogue classification manifest
+
+Reviewed 24 December 2026 against the [source register](sources-and-conflicts.md) and the read-only inventory for each environment. This is a classification review for implementation, with no automatic import. Authority is Pt. Ravishankar Shukla University, Raipur, for the PRSU instruments below. A programme or ordinance listing alone supplies no evidence of a college offering.
+
+## Existing records
+
+| Environment | Programme | Scheme code and display name | Scheme start | SAGEMMC adoption | Periods present | Published papers |
+|---|---|---|---|---|---|---:|
+| Production | BCA | `cbcs-2024`, NEP 2020 | 2024 | 2025–2027 | I–VI | 17 |
+| Production | BCom | `nep-2020`, NEP 2020 | 2024 | 2024 onward | I–VI | 17 |
+| Production | BSc | `bsc-nep-2020`, NEP 2020 | 2024 | 2024 onward | I, III | 3 |
+| Development | BCA | `cbcs-2024`, CBCS Scheme 2024 | 2024 | 2025–2027 | I–VI | 6 |
+| Development | BCom | `bcom-nep-2024`, NEP-2020 Scheme | 2020 | 2024 onward | I–VI | 2 |
+
+These are stored values. In particular, the BCA adoption window requires independent college evidence before any change. The two BCom records use different UUIDs. Preserve both environments' own relationships. A 2026 examination date does not establish an admission year. The 20-credit values on some subjects require syllabus review before any correction. An empty credit field means unknown or inapplicable.
+
+## Programme-level evidence
+
+References are IDs in the [source register](sources-and-conflicts.md). Dates describe the evidence, and an issue date alone does not establish a cohort. Only the verified scope in each row can be used for a real record. All other details are **UNVERIFIED** until confirmed by the corresponding syllabus, notice or institutional adoption.
+
+| Programme / family | Academic period | Evidence and cohort | Pending before real catalogue expansion |
+|---|---|---|---|
+| BA, BSc, BCom, BCA, BBA, BSc Home Science | Semester I–VIII | U1, U2, U5, S1. NEP 2020, CBCS, state CCFUP, Ord. 210, revised Reg. 221. 2024–25 rollout evidence. | Individual subject grids, college-specific adoption dates and honours/research options. Keep the 160/164 research discrepancy in the reference. |
+| Earlier NEP arts, science and commerce | Semester | U4, Ord. 197, January 2023. | Exact transition and continuing batches. |
+| MA/MSc Mathematics, MCom | Semester | P1–P3, regular PG CBCS offering 2023–24 and individual syllabi 2024–26. | Programme-specific subject lists, authority and college applicability. |
+| MSc IT, Environmental Science, Biotechnology | Semester | P4–P6, 2025–27 IT and Environmental Science, biotechnology sessions 2025–26 and 2026–27. | Verify each syllabus and assessment separately. |
+| Integrated BCom–MCom | Semester I–X | I1–I2, Ord. 214, 2025–26 intake approval. | Reg. 225 and actual offering/subject grid. |
+| BA BEd, BSc BEd, BCom BEd | Semester I–VIII | I3–I6, Ord. 207–209, Reg. 218–220 approval in January 2025. | Full Reg. 218, specific intake dates and programme syllabi. |
+| CBS integrated MSc | Semester I–X | I7, Ord. 184, 2017 instrument. | Later revision and applicable cohorts. |
+| Integrated Arts, Science, Social Science | Semester I–X | I8, Ord. 175, historical instrument. | Applicable current offerings and intake. |
+| Law, education, management, pharmacy, computer applications, vocational and hospitality | Programme-specific | I9, indexed instruments including 179, 180, 185–188, 85, 88, 145, 159, 91 and 201. | Individual current instruments, periods, subjects and intake. |
+| Annual BA, BSc, BCom and historical BCA | Part I–III | I9, L1–L5, Ord. 11, 21, 23, 107. Annual cycles evidenced in 2024 and the 2024–25 calendar. | Programme-specific cutoffs, current reappearance schedules and exact historical syllabus. |
+| PhD | Coursework | D1–D4, Ord. 45 and 2022 UGC standards. Local admission evidence for 2024–25. | Current local revision, coursework schedule and applicable cohort. Retain the threshold conflict in the reference. |
+
+## Classification rules
+
+Use a separate programme-specific scheme identity even where the policy and credit framework are shared. Classify the subject from the approved syllabus and the assessment from the printed exam. AEC, VAC and other course categories are independent of CIA, end examinations and the Main/ATKT variant. Preserve institutional restrictions and distinguish historical archive access from current admissions. If one issued PDF serves multiple programmes, obtain direct evidence and review its mapping before extending the existing single-subject relationship.

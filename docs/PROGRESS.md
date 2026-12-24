@@ -248,3 +248,10 @@ Live PRO-9 check covered all 14 unique sitemap URLs, including six published sub
 - Steps 04–08: variant-aware upload intent/finalize/publish, admin single/bulk, listing/download/share/bookmark flows, paper group/filter UI and unified SEO discovery implemented in the branch. Focused identity/finalize, bulk metadata, archive filter, bookmark/share and SEO tests passed. Synthetic public build and 333 HTTP assertions passed; desktop and mobile browser checks confirmed default papers, ATKT label, independently changing type/year, reset, history and no horizontal overflow. Existing finalization, role and AI pause behaviors retained. Pending comprehensive fixture and final review status will be recorded after the candidate gate.
 - Finalization race review: `20261220075330_atomic_variant_finalization` serializes cleaned-PDF checksum commits using a transaction advisory lock, retains storage compare-and-set and existing IDs, and returns a confirmed duplicate before publication. Local SQL fixture and focused finalization tests passed; Development migration ledger matches the reviewed SQL, verified 878-object digest, eight Main rows/eight objects/four pending jobs and no browser-role execute grant.
 - Candidate local release checks: 279/279 unit tests, lint, Next.js build, 333 default SEO HTTP assertions, 28 partitioned sitemap assertions, six disabled-feature assertions, three flag-error and three visibility-error assertions. Playwright on loopback fictional papers verified desktop/mobile archive filters, scroll-width parity, ATKT badge and both theme layouts; screenshots and raw logs retained in the private feature evidence directory. Broad hosted integration tests remain gated on disposable CI, never Development real-data records. Production and legacy table retirement are not part of this release candidate.
+
+
+## PRSU academic schemes — 2026-12-24
+
+| Task | Phase | Work | Level | Outcome | Date |
+| --- | --- | --- | --- | --- | --- |
+| PRSU-01–02 | 1 | Verify both release trees and inventories, classify schemes from 29 sources | L1/L2 | Pass, lint, 279 unit tests, build, 39 sitemap URLs, 25 matched subject archives | 2026-12-24 |

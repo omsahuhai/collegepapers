@@ -1,5 +1,14 @@
 # CollegePapers handover
 
+## PRSU implementation baseline — 24 December 2026
+
+The [PRSU plan](architecture/06-prsu-academic-schemes-implementation-plan.md) runs on `codex/prsu-academic-schemes` from verified Development `7fc35cd`. Production `78a41f3` has the same source tree. Both Vercel aliases resolved to their matching READY builds. The December 22 release hides student scheme labels on programme cards, paper rows and previews.
+
+Read-only Supabase checks matched the reviewed 878-object schema digest and migration head `20261220075330` in both projects (43 Production and 37 Development ledger entries). Production has 37 published Main papers and 37 linked objects. Development has eight published Main papers and eight linked objects. All 45 academic relationships and stored checksums were present. Production has 39 unique sitemap URLs covering all 25 paper-bearing subject archives. A compact share, its legacy prefixed equivalent and the BCA Environmental Studies archive returned HTTP 200.
+
+The [classification manifest](prsu/catalogue-manifest.md) records the different BCom identities and BSc coverage by environment. Treat Development as real data. Use disposable fixtures for mutation tests. The latest baseline takes precedence over the historical checkpoints below.
+
+
 ## Main/ATKT feature branch — Development only (2026-12-20)
 
 The founder-approved [implementation plan](architecture/05-main-atkt-implementation-plan.md) supersedes the former D5 candidate eligibility decision for this feature. Branch `codex/main-atkt-paper-archive` reconciles `d7aadc9` (bulk upload and SEO integration) with Main `d1df84d` (Environmental Studies video). The latter remains the production deployment `dpl_HWsgUbtnc8U7ZwCcoeCPpDkwCSbe`; it has not been modified by this work.
