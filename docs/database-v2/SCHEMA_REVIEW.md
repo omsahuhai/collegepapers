@@ -8,6 +8,18 @@ Migration `20261220072908` adds nullable `papers.paper_variant` constrained to `
 
 # Schema v2 review — invariants and access model
 
+## PRSU feature branch — proposed additive migrations
+
+The [implementation plan](../architecture/06-prsu-academic-schemes-implementation-plan.md) covers the local changes below. Both hosted projects still end at `20261220075330`.
+
+- `20261224130836` adds policy, credit mechanism, curriculum framework, duration, public source documents and verification status to `academic_schemes`. Existing schemes default to unverified. Each citation contains kind, reference, title and HTTPS URL.
+- `20261224130932` adds `period_kind` and generated `period_key` to `semesters`. Numeric semester URLs remain stable. Annual parts and coursework use `part-N` and `coursework-N`. The scheme, kind and number are immutable, with editable display labels.
+- `20261224130956` extends the exam enum. `20261224131008` adds Annual Exam and Coursework Exam and validates external exams against periods. The enum must commit before its values are used. Existing internal assessment and visibility guards remain active.
+- `20261224131039` adds nullable `course_category` to shared and local subjects. Explicit category labels are normalized. Credits, subject types and identifiers are preserved.
+
+The triggers use private, invoker-rights functions with browser execution revoked. No new tables or browser grants are required. Only public citations belong in the new scheme fields. Verify the enum labels separately from the schema digest during deployment.
+
+
 > The current ledger and application fingerprint are documented in [Handover](../HANDOVER.md) and the [release runbook](../runbooks/production-development-cutover.md). The reviewed PRO-2 migrations are applied through `20261213144713` on both active projects. The design checkpoints below preserve the historical invariant and access review.
 
 ## Historical Prototype Invariants & Access Model (Resolved in Phases 1–5)

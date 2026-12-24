@@ -255,3 +255,4 @@ Live PRO-9 check covered all 14 unique sitemap URLs, including six published sub
 | Task | Phase | Work | Level | Outcome | Date |
 | --- | --- | --- | --- | --- | --- |
 | PRSU-01–02 | 1 | Verify both release trees and inventories, classify schemes from 29 sources | L1/L2 | Pass, lint, 279 unit tests, build, 39 sitemap URLs, 25 matched subject archives | 2026-12-24 |
+| PRSU-03–06 | 2 | Scheme evidence, period keys, exam categories and course classification | L2 | Pass, five local migrations in disposable PGlite with existing academic and visibility triggers, browser execution denials, paper identity checks and 45 matching PDF hashes | 2026-12-24 |

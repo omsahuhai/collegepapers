@@ -1,6 +1,6 @@
 # PRSU academic scheme integration — implementation plan
 
-**Status: In progress — Phase 1 verified on 24 December 2026.**
+**Status: In progress — Phase 2 verified on 24 December 2026.**
 
 Research and planning checkpoint: 22 December 2026. The analysis is based on the recorded production release at `9148dfd`, the corresponding source and migrations, the project handover and the verified [PRSU academic scheme research](../prsu/README.md). Production and development must be re-audited before execution. Implementation is on the single feature branch `codex/prsu-academic-schemes`. The production gate remains Step 20.
 
@@ -180,8 +180,8 @@ The 24 December baseline is recorded in [Handover](../HANDOVER.md). Private evid
 
 #### Step 03 — Expand academic scheme metadata
 
-- [ ] Reuse the existing `academic_schemes` table.
-- [ ] Add structured support for the following attributes, preserving the existing scheme UUID and programme relationship as primary identity.
+- [x] Reuse the existing `academic_schemes` table.
+- [x] Add structured support for the following attributes, preserving the existing scheme UUID and programme relationship as primary identity.
 
 | Attribute | Example |
 |---|---|
@@ -201,8 +201,8 @@ Distinct programme-specific curricula may share the same framework display name.
 
 #### Step 04 — Generalize academic periods
 
-- [ ] Extend existing semester records with a period type and stable period identifier.
-- [ ] Retain the existing table and foreign keys during the first release to preserve paper relationships and minimize migration complexity.
+- [x] Extend existing semester records with a period type and stable period identifier.
+- [x] Retain the existing table and foreign keys during the first release to preserve paper relationships and minimize migration complexity.
 
 | Period type | Number | Display name | URL identifier |
 |---|---:|---|---|
@@ -214,16 +214,16 @@ Distinct programme-specific curricula may share the same framework display name.
 
 The current database has two fixed categories, Semester Exam and Internal Exams.
 
-- [ ] Add Annual Exam and Coursework Exam where applicable.
-- [ ] Review database constraints, permissions and upload validation that assume every external examination is a semester examination.
-- [ ] Keep Main and ATKT as independent paper classifications.
+- [x] Add Annual Exam and Coursework Exam where applicable.
+- [x] Review database constraints, permissions and upload validation that assume every external examination is a semester examination.
+- [x] Keep Main and ATKT as independent paper classifications.
 
 #### Step 06 — Standardize course categories
 
-- [ ] Support verified categories including DSC (Discipline Specific Core), DSE (Discipline Specific Elective), GE (Generic Elective), AEC (Ability Enhancement Course), SEC (Skill Enhancement Course), VAC (Value Addition Course), and internship and research components.
-- [ ] Store credits where applicable. Leave credit values empty for marks-based curricula where appropriate.
+- [x] Support verified categories including DSC (Discipline Specific Core), DSE (Discipline Specific Elective), GE (Generic Elective), AEC (Ability Enhancement Course), SEC (Skill Enhancement Course), VAC (Value Addition Course), and internship and research components.
+- [x] Store credits where applicable. Leave credit values empty for marks-based curricula where appropriate.
 
-**Phase 2 verification gate:** Existing papers, relationships, visibility rules and download integrity pass before introducing new scheme data.
+**Phase 2 verification:** Five local migrations passed the disposable PostgreSQL checks for the new constraints, existing paper identity, historical visibility, internal isolation and Main/ATKT. See the [schema review](../database-v2/SCHEMA_REVIEW.md). Hosted migration remains gated by Steps 19–20.
 
 ### Phase 3 — Migrate the existing academic catalogue
 
