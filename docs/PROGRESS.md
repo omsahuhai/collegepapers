@@ -261,3 +261,4 @@ Live PRO-9 check covered all 14 unique sitemap URLs, including six published sub
 | PRSU-12–15 | 5 | Implement scheme evidence, academic periods, subject categories, single and bulk upload and authority checks | L2 | Pass, lint, build, 286 unit tests, isolated two-college visibility checks. Full hosted-style fixture pending | 2026-12-24 |
 | PRSU-16 | 6 | Populate verified PRSU programme evidence and the Environmental Science PG grid | L2 | Pass, 25 syllabus options, verified period counts, repeat safety and unchanged offering/paper inventory | 2026-12-24 |
 | PRSU-17 | 7 | Review dependent systems and align scoped admin navigation and AI context | L2 | Pass, 36 focused tests, existing comparison identity and AI pause retained | 2026-12-24 |
+| PRSU-18 | 8 | Verify candidate and add full annual and coursework lifecycle checks | L2 | Local lint, build and 286 unit tests passed. Disposable Supabase CI pending | 2026-12-24 |
