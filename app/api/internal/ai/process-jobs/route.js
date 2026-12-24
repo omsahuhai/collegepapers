@@ -185,7 +185,7 @@ export async function POST(request) {
           examination_year,
           metadata,
           academic_program:academic_programs(name),
-          semester:semesters(semester_number),
+          semester:semesters(semester_number, period_kind, name),
           scheme_subject:scheme_subjects(subject_name, subject_code),
           offering_local_subject:offering_local_subjects(subject_name, subject_code)
         `)
@@ -226,7 +226,8 @@ export async function POST(request) {
           subject_name: subject?.subject_name || null,
           subject_code: subject?.subject_code || null,
           program_name: paperMeta.academic_program?.name || null,
-          semester_number: paperMeta.semester?.semester_number || null,
+          semester_number: paperMeta.semester?.period_kind === 'semester' ? paperMeta.semester.semester_number : null,
+          academic_period: paperMeta.semester?.name || null,
           examination_session: paperMeta.examination_session,
           examination_year: paperMeta.examination_year,
         },

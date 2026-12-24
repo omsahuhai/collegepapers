@@ -1,6 +1,6 @@
 # PRSU academic scheme integration — implementation plan
 
-**Status: In progress — Phase 6 verified on 24 December 2026.**
+**Status: In progress — Phase 7 verified on 24 December 2026.**
 
 Research and planning checkpoint: 22 December 2026. The analysis is based on the recorded production release at `9148dfd`, the corresponding source and migrations, the project handover and the verified [PRSU academic scheme research](../prsu/README.md). Production and development must be re-audited before execution. Implementation is on the single feature branch `codex/prsu-academic-schemes`. The production gate remains Step 20.
 
@@ -332,11 +332,11 @@ New curricula can use explicit scheme paths. These examples are proposed URL pat
 
 #### Step 17 — Review dependent systems
 
-- [ ] Ensure compatibility with Saved PYQs, PDF downloads and filenames, WhatsApp sharing, admin search and filters, audit logs, AI extraction and comparison groups, analytics and data exports.
-- [ ] Keep comparison groups distinct by subject, curriculum and assessment type, preventing annual and semester papers across schemes from being grouped accidentally.
-- [ ] Keep the AI pipeline in its currently paused state.
+- [x] Ensure compatibility with Saved PYQs, PDF downloads and filenames, WhatsApp sharing, admin search and filters, audit logs, AI extraction and comparison groups, analytics and data exports.
+- [x] Keep comparison groups distinct by subject, curriculum and assessment type, preventing annual and semester papers across schemes from being grouped accidentally.
+- [x] Keep the AI pipeline in its currently paused state.
 
-**Verification gate:** Existing student-facing behaviour, saved data, paper integrity, permissions and dependent systems pass regression checks.
+**Verified:** Admin period links, comparison group labels, shared URLs and archived paper references use the resolved academic period. Existing comparison keys retain scheme, period and examination identity. The paused worker still requires explicit activation. Focused archive, sharing, academic validation and AI tests passed.
 
 ### Phase 8 — Comprehensive verification
 

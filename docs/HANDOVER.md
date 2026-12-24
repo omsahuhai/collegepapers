@@ -1,5 +1,9 @@
 # CollegePapers handover
 
+## PRSU feature branch — Phase 7
+
+The [catalogue manifest](prsu/catalogue-manifest.md) covers the verified programme records and the 25 MSc Environmental Science options in the candidate. The eight local migrations are pending hosted review. The [plan](architecture/06-prsu-academic-schemes-implementation-plan.md) records the outstanding full fixture and deployment gates. Admin navigation now disambiguates same-number periods by scheme, and AI labels use the actual academic period while the worker remains paused.
+
 ## PRSU feature branch — Phase 5
 
 The [admin reference](runbooks/admin-panel-reference.md) and [Storage guide](database-v2/STORAGE.md) describe the candidate. The isolated schema fixture checked two adopting colleges, denial for an unrelated scheme, manual exclusion and internal-paper isolation. The live inventory has no repeat PDF hashes within either project. Keep the same paper identity across adopting colleges. A shared title or course code alone cannot establish a multi-programme paper.

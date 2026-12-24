@@ -1044,7 +1044,7 @@ export default function OfferingsAdoptionsManager({
                   <div className={styles.formGrid}>
                     {localWizard.mode === 'create' ? (
                       <div className={styles.fieldGroup}>
-                        <label className={styles.label} htmlFor="loc-sem">Adopted Scheme Semester *</label>
+                        <label className={styles.label} htmlFor="loc-sem">Adopted academic period *</label>
                         <select
                           id="loc-sem"
                           className={styles.selectInput}

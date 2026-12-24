@@ -269,7 +269,7 @@ export default function AnalyticsConsole({ initialData }) {
               Comparison Groups ({filteredGroups.length})
             </h2>
             <p className={styles.panelCardSubtitle}>
-              Partitioned by institution, exam category, program, scheme, semester, subject (or local elective), and assessment type.
+              Partitioned by institution, exam category, program, scheme, academic period, subject (or local elective), and assessment type.
             </p>
           </div>
           <input

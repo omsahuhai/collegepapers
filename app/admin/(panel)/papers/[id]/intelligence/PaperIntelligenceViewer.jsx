@@ -297,7 +297,7 @@ export default function PaperIntelligenceViewer({ initialData }) {
 
         <p className={styles.heroDesc}>
           <strong>{paper.institution?.name}</strong> ({paper.institution?.code}) ·{' '}
-          {paper.program?.code} · {paper.scheme?.code} · Sem {paper.semester?.semester_number} ·{' '}
+          {paper.program?.code} · {paper.scheme?.code} · {paper.semester?.name} ·{' '}
           {subject ? `${subject.subject_name} (${subject.subject_code})` : 'Subject'} ·{' '}
           {paper.examination_category?.display_name}
           {paper.assessment_type ? ` (${paper.assessment_type.name})` : ''} ·{' '}
