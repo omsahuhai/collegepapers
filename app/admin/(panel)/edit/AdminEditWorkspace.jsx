@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { academicPath } from '@/lib/seo/shared.mjs';
+import { academicPeriods } from '@/lib/academic-periods.mjs';
 import { useRouter } from 'next/navigation';
 import CollegeSelector from '@/components/funnel/CollegeSelector';
 import CourseSelector from '@/components/funnel/CourseSelector';
@@ -385,7 +387,7 @@ export default function AdminEditWorkspace({
               <div className={styles.depList}>
                 {authoredSchemes.map((s) => (
                   <span key={s.id} className={styles.depChip}>
-                    {s.name} ({s.code}) · Semesters: {semesters.filter((sem) => sem.academic_scheme_id === s.id).length}
+                    {s.name} ({s.code}) · Periods: {semesters.filter((sem) => sem.academic_scheme_id === s.id).length}
                   </span>
                 ))}
               </div>
@@ -453,37 +455,30 @@ export default function AdminEditWorkspace({
     );
   }
 
-  // LEVEL 2: Offering -> Semesters
+  const offeringAdoptions = adoptions.filter(a => a.institution_course_offering_id === currentOffering?.id);
+  const adoptedPeriods = semesters.filter(sem => offeringAdoptions.some(a => a.academic_scheme_id === sem.academic_scheme_id));
+  const periodRoutes = academicPeriods({
+    adoptions: offeringAdoptions.map(a => ({ ...a, academic_schemes: schemes.find(s => s.id === a.academic_scheme_id) })),
+    subjects: adoptedPeriods.map(semester => ({ semester })),
+  });
+  // LEVEL 2: Offering -> Academic periods
   if (level === 'offering' && currentInstitution && currentOffering) {
     const offAdoptions = adoptions.filter(
       (a) => a.institution_course_offering_id === currentOffering.id
     );
     const offSchemeIds = new Set(offAdoptions.filter((item) => !currentSchemeId || item.academic_scheme_id === currentSchemeId).map((a) => a.academic_scheme_id));
-    const semMap = new Map();
-    for (const sem of semesters) {
-      if (!offSchemeIds.has(sem.academic_scheme_id)) continue;
-      const num = Number(sem.semester_number);
-      const count =
-        schemeSubjects.filter((s) => s.semester_id === sem.id).length +
-        localSubjects.filter((s) => s.institution_course_offering_id === currentOffering.id && s.semester_id === sem.id).length;
-      if (!semMap.has(num)) {
-        semMap.set(num, {
-          id: sem.id,
-          semester_number: num,
-          name: sem.name || `Semester ${num}`,
-          subjectCount: count,
-        });
-      } else {
-        semMap.get(num).subjectCount += count;
-      }
-    }
-    const semList = [...semMap.values()].sort((a, b) => a.semester_number - b.semester_number);
+    const semList = periodRoutes.filter(sem => offSchemeIds.has(sem.schemeId)).map(sem => ({
+      ...sem,
+      subjectCount: schemeSubjects.filter(s => s.semester_id === sem.id).length +
+        localSubjects.filter(s => s.institution_course_offering_id === currentOffering.id && s.semester_id === sem.id).length,
+      name: currentSchemeId ? sem.name : `${sem.name} · ${schemes.find(s => s.id === sem.schemeId)?.name || sem.schemeCode}`,
+    }));
     const prog = programs.find((p) => p.id === currentOffering.academic_program_id);
 
     return (
       <div style={{ display: 'grid', gap: '1.25rem' }}>
         {bannerBox}
-        <h1>Semesters</h1>
+        <h1>Academic periods</h1>
         <section className={styles.panelCard}>
           <h2>Academic schemes</h2>
           <div className={styles.actionRow}>
@@ -507,7 +502,7 @@ export default function AdminEditWorkspace({
           }}
           semesters={semList}
           hrefBuilder={(sem) =>
-            `/admin/edit/${currentInstitution.code}/${currentOffering.code}/${sem.semester_number}${currentSchemeId ? `?scheme=${encodeURIComponent(currentSchemeId)}` : ''}`
+            `/admin/edit/${currentInstitution.code}/${currentOffering.code}/${sem.semester_number}?scheme=${encodeURIComponent(sem.schemeId)}`
           }
           topSlot={
             <div className={styles.actionRow}>
@@ -557,6 +552,7 @@ export default function AdminEditWorkspace({
         .map((s) => s.id)
     );
 
+    const selectedPeriod = periodRoutes.find(period => semIds.has(period.id));
     const subjects = [
       ...schemeSubjects
         .filter((s) => semIds.has(s.semester_id))
@@ -586,7 +582,7 @@ export default function AdminEditWorkspace({
             code: currentOffering.code,
             name: currentOffering.display_name || prog?.name || currentOffering.code,
           }}
-          selectedSemester={`Semester ${currentSemesterNum}`}
+          selectedSemester={selectedPeriod?.name || `Semester ${currentSemesterNum}`}
           semesterNumber={Number(currentSemesterNum)}
           subjects={subjects}
           hrefBuilder={(sub) =>
@@ -595,7 +591,7 @@ export default function AdminEditWorkspace({
           topSlot={
             <div className={styles.actionRow}>
               <Link
-                href={`/institutions/${currentInstitution.code}/${currentOffering.code}/${currentSemesterNum}`}
+                href={selectedPeriod ? academicPath(currentInstitution.code, currentOffering.code, selectedPeriod) : academicPath(currentInstitution.code, currentOffering.code)}
                 target="_blank"
                 className={styles.smallBtn}
                 style={{ textDecoration: 'none' }}
@@ -622,7 +618,7 @@ export default function AdminEditWorkspace({
               <option value="">Choose scheme</option>
               {semesters.filter((semester) => semIds.has(semester.id)).map((semester) => {
                 const scheme = schemes.find((item) => item.id === semester.academic_scheme_id);
-                return <option key={semester.id} value={semester.id}>{scheme?.name || 'Academic scheme'} · Semester {semester.semester_number}</option>;
+                return <option key={semester.id} value={semester.id}>{scheme?.name || 'Academic scheme'} · {semester.name}</option>;
               })}
             </select>
             {inlineSemesterId ? <InlineCatalogueDialog
@@ -647,7 +643,10 @@ export default function AdminEditWorkspace({
     currentSubject &&
     paperBootstrap
   ) {
-    const studentSubjectUrl = `/institutions/${currentInstitution.code}/${currentOffering.code}/${currentSemesterNum}/${encodeURIComponent(currentSubject.subject_code)}`;
+    const period = periodRoutes.find(item => item.id === currentSubject.semester_id);
+    const studentSubjectUrl = period
+      ? academicPath(currentInstitution.code, currentOffering.code, period, currentSubject)
+      : academicPath(currentInstitution.code, currentOffering.code);
 
     return (
       <div style={{ display: 'grid', gap: '1.25rem' }}>
@@ -678,7 +677,7 @@ export default function AdminEditWorkspace({
             </div>
           </div>
           <p className={styles.heroDesc}>
-            Showing papers for <strong>{currentInstitution.name}</strong> · {currentOffering.display_name || currentOffering.code} · Semester {currentSemesterNum}.
+            Showing papers for <strong>{currentInstitution.name}</strong> · {currentOffering.display_name || currentOffering.code} · {period?.name}.
           </p>
         </section>
 

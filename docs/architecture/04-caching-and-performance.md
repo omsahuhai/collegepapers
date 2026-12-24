@@ -1,3 +1,5 @@
+> PRSU feature branch: period eligibility keys include the scheme code and stable period key. Sibling caches use period UUIDs. Discovery indexes subject codes and names once per period and shares the same resolver as page navigation. Legacy numeric URLs remain pinned to the original adoption. See the [implementation plan](06-prsu-academic-schemes-implementation-plan.md).
+
 # Caching, Region Colocation & Performance Architecture
 
 ## Main/ATKT feature candidate

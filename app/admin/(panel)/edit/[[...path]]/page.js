@@ -90,7 +90,7 @@ export default async function AdminEditPage({ params, searchParams }) {
     notFound();
   }
 
-  const selectedSchemeId = query?.scheme || null;
+  let selectedSchemeId = query?.scheme || null;
   if (selectedSchemeId && !(curriculumData?.adoptions || []).some(
     (item) => item.institution_course_offering_id === currentOffering.id && item.academic_scheme_id === selectedSchemeId
   )) notFound();
@@ -117,7 +117,29 @@ export default async function AdminEditPage({ params, searchParams }) {
     notFound();
   }
 
-  // Level 3: Semester -> Subjects
+  if (!selectedSchemeId && segments.length === 3) {
+    const candidateIds = new Set((curriculumData.adoptions || [])
+      .filter(a => a.institution_course_offering_id === currentOffering.id)
+      .map(a => a.academic_scheme_id));
+    const matches = (curriculumData.semesters || []).filter(s =>
+      candidateIds.has(s.academic_scheme_id) && s.semester_number === semNum);
+    if (matches.length > 1) {
+      return <section>
+        <h1>Choose a scheme</h1>
+        <ul>{matches.map(period => (
+          <li key={period.id}>
+            <Link href={`?scheme=${encodeURIComponent(period.academic_scheme_id)}`}>
+              {curriculumData.schemes.find(s => s.id === period.academic_scheme_id)?.name} · {period.name}
+            </Link>
+          </li>
+        ))}</ul>
+      </section>;
+    }
+    selectedSchemeId = matches[0]?.academic_scheme_id;
+    if (!selectedSchemeId) notFound();
+  }
+
+  // Level 3: Academic period -> Subjects
   if (segments.length === 3) {
     return (
       <AdminEditWorkspace

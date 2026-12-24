@@ -11,6 +11,7 @@ import {
 } from './curriculumHelpers.js';
 import { DiffReviewList, WizardStepper } from './CurriculumUiPrimitives.jsx';
 import SafeDeleteModal from './SafeDeleteModal.jsx';
+import { COURSE_CATEGORIES } from '../../../../lib/admin/academic-fields.mjs';
 
 export default function OfferingsAdoptionsManager({
   role,
@@ -342,7 +343,7 @@ export default function OfferingsAdoptionsManager({
       subject_code: '',
       subject_name: '',
       subject_type: 'local_elective',
-      credits: '4',
+      credits: '',
       is_active: true,
     });
     setLocalWizard({ mode: 'create', offering });
@@ -359,6 +360,7 @@ export default function OfferingsAdoptionsManager({
       subject_code: localSubject.subject_code,
       subject_name: localSubject.subject_name,
       subject_type: localSubject.subject_type || 'local_elective',
+      course_category: localSubject.course_category || '',
       credits: localSubject.credits ?? '',
       is_active: Boolean(localSubject.is_active),
     });
@@ -380,6 +382,7 @@ export default function OfferingsAdoptionsManager({
             subject_code: localDraft.subject_code.trim(),
             subject_name: localDraft.subject_name.trim(),
             subject_type: normalizeNullable(localDraft.subject_type) || 'local_elective',
+            course_category: localDraft.course_category || null,
             credits: localDraft.credits === '' ? null : Number(localDraft.credits),
             is_active: Boolean(localDraft.is_active),
             confirm_risky_change: Boolean(localConfirmRisk),
@@ -390,6 +393,7 @@ export default function OfferingsAdoptionsManager({
             subject_code: localDraft.subject_code.trim(),
             subject_name: localDraft.subject_name.trim(),
             subject_type: normalizeNullable(localDraft.subject_type) || 'local_elective',
+            course_category: localDraft.course_category || null,
             credits: localDraft.credits === '' ? null : Number(localDraft.credits),
             is_active: Boolean(localDraft.is_active),
           };
@@ -440,6 +444,7 @@ export default function OfferingsAdoptionsManager({
       { key: 'subject_code', label: 'Subject Code' },
       { key: 'subject_name', label: 'Subject Name' },
       { key: 'subject_type', label: 'Type' },
+      { key: 'course_category', label: 'Course category' },
       { key: 'credits', label: 'Credits', type: 'number' },
       { key: 'is_active', label: 'Status', type: 'boolean' },
     ]);
@@ -1039,7 +1044,7 @@ export default function OfferingsAdoptionsManager({
                   <div className={styles.formGrid}>
                     {localWizard.mode === 'create' ? (
                       <div className={styles.fieldGroup}>
-                        <label className={styles.label} htmlFor="loc-sem">Adopted Scheme Semester *</label>
+                        <label className={styles.label} htmlFor="loc-sem">Adopted academic period *</label>
                         <select
                           id="loc-sem"
                           className={styles.selectInput}
@@ -1074,6 +1079,14 @@ export default function OfferingsAdoptionsManager({
                         onChange={(e) => setLocalDraft((l) => ({ ...l, subject_name: e.target.value }))}
                       />
                     </div>
+                    <label className={styles.fieldGroup}>
+                      Course category
+                      <select className={styles.selectInput} value={localDraft.course_category || ''}
+                        onChange={e => setLocalDraft(old => ({ ...old, course_category: e.target.value }))}>
+                        <option value="">Unspecified</option>
+                        {COURSE_CATEGORIES.map(code => <option key={code} value={code}>{code}</option>)}
+                      </select>
+                    </label>
                     <div className={styles.fieldGroup}>
                       <label className={styles.label} htmlFor="loc-credits">Credits</label>
                       <input
@@ -1249,7 +1262,7 @@ export default function OfferingsAdoptionsManager({
                           <td>
                             <strong>{ls.subject_code}</strong> — {ls.subject_name}
                             <div className={styles.metaSubtext}>
-                              {ls.subject_type} · {ls.credits ?? '—'} credits
+                              {ls.course_category && `${ls.course_category} · `}{ls.subject_type} · {ls.credits ?? '—'} credits
                             </div>
                           </td>
                           <td>{ls.semester?.name || '—'}</td>

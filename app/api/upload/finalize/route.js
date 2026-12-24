@@ -180,7 +180,7 @@ export async function POST(request) {
     // 8d. Semester number
     const { data: sem } = await supabase
       .from('semesters')
-      .select('semester_number')
+      .select('semester_number, period_kind')
       .eq('id', paper.semester_id)
       .single();
 
@@ -219,6 +219,7 @@ export async function POST(request) {
       programCode: prog?.code || 'prog',
       schemeCode: scheme?.code || 'scheme',
       semesterNumber: sem?.semester_number || 1,
+      periodKind: sem?.period_kind,
       subjectCode,
       categoryCode: cat?.category_code || 'semester_exam',
       session: paper.examination_session || String(paper.examination_year),

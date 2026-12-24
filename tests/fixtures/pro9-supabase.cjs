@@ -310,7 +310,10 @@ const extraSubjects = [
   },
 ];
 
-const subjects = [...pro9Subjects, ...extraSubjects];
+const subjects = [...pro9Subjects, ...extraSubjects].map(subject => ({
+  ...subject,
+  semester: { ...subject.semester, academic_scheme_id: subject.academic_scheme_id },
+}));
 
 const visibleIds = new Set([
   uuid(102), uuid(190),
@@ -470,6 +473,39 @@ const papers = [
   },
 ];
 
+if (process.env.PRSU_TEST_SCHEMES === '1') {
+  adoptions[0].uses_legacy_routes = true;
+  adoptions[0].is_current = false;
+  adoptions[0].batch_end = 2023;
+  for (const [n, kind, key, name, category] of [
+    [501, 'semester', '1', 'Semester 1', 'Semester Exam'],
+    [511, 'annual_part', 'part-1', 'Part I', 'Annual Exam'],
+    [521, 'coursework', 'coursework-1', 'Coursework', 'Coursework Exam'],
+  ]) {
+    const scheme = { id: uuid(n), name: 'TEST_' + kind, code: 'test-' + kind };
+    const adoption = {
+      id: uuid(n + 1), institution_course_offering_id: uuid(2), academic_scheme_id: scheme.id,
+      batch_start: n === 501 ? 2024 : n === 511 ? 2018 : 2016,
+      batch_end: n === 501 ? null : n === 511 ? 2021 : 2017,
+      uses_legacy_routes: false, is_current: n === 501, academic_schemes: scheme,
+    };
+    adoptions.push(adoption);
+    offerings[0].adoptions.push(adoption);
+    const semester = { id: uuid(n + 2), academic_scheme_id: scheme.id, semester_number: 1,
+      period_kind: kind, period_key: key, name };
+    allSemesters.push(semester);
+    const subject = { id: uuid(n + 3), academic_scheme_id: scheme.id, semester_id: semester.id,
+      semester, subject_name: 'TEST_' + kind, subject_code: 'TEST_normal', is_active: true };
+    subjects.push(subject);
+    const paper = { ...papers[0], id: uuid(n + 4), academic_scheme_id: scheme.id,
+      academic_scheme: scheme, semester_id: semester.id, scheme_subject_id: subject.id,
+      scheme_subject: subject, assessment_type: null,
+      examination_category: { category_code: kind === 'annual_part' ? 'annual_exam' : kind + '_exam', display_name: category } };
+    papers.push(paper);
+    visibleIds.add(paper.id);
+  }
+}
+
 function parseIn(param) {
   if (!param || !param.startsWith('in.(')) return null;
   return new Set(
@@ -574,10 +610,12 @@ globalThis.fetch = async function (input, options = {}) {
   } else if (resource === 'semesters') {
     const schemeIn = parseIn(query.get('academic_scheme_id'));
     const semEq = parseEq(query.get('semester_number'));
+    const periodKey = parseEq(query.get('period_key'));
     rows = allSemesters.filter(
       (s) =>
         (!schemeIn || schemeIn.has(s.academic_scheme_id)) &&
-        (!semEq || s.semester_number === Number(semEq))
+        (!semEq || s.semester_number === Number(semEq)) &&
+        (!periodKey || s.period_key === periodKey)
     );
   } else if (resource === 'scheme_subjects') {
     const schemeIn = parseIn(query.get('academic_scheme_id'));

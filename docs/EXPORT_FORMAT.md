@@ -58,7 +58,7 @@ Tables are exported and must be restored in this exact order to satisfy foreign 
 7. `institution_course_offerings`
 8. `offering_scheme_adoptions`
 9. `offering_local_subjects`
-10. `examination_categories` *(2 permanent seed rows: `semester_exam`, `internal_exams`)*
+10. `examination_categories` *(hosted seed rows: `semester_exam`, `internal_exams`. The PRSU candidate adds `annual_exam` and `coursework_exam`.)*
 11. `assessment_types`
 12. `papers`
 13. `paper_student_categories`

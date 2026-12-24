@@ -65,7 +65,7 @@ export async function GET(request) {
         examination_category:examination_categories(category_code, display_name),
         assessment_type:assessment_types(code, name),
         academic_program:academic_programs(code, name),
-        semester:semesters(semester_number),
+        semester:semesters(semester_number, period_kind, name),
         scheme_subject:scheme_subjects(subject_name, subject_code),
         offering_local_subject:offering_local_subjects(subject_name, subject_code)
       `)

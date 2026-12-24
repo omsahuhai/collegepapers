@@ -1019,6 +1019,58 @@ async function run() {
       });
     }
 
+    // The full period lifecycle is restricted to the disposable CI project.
+    if (process.env.COLLEGEPAPERS_DEV_SUPABASE_REF === 'fixture') {
+      assert.equal(SUPABASE_URL, 'http://127.0.0.1:54321');
+      assert.equal(process.env.NEXT_PUBLIC_V2_SUPABASE_URL, SUPABASE_URL);
+      for (const [number, periodKind, categoryCode, pathKey] of [
+        [3, 'annual_part', 'annual_exam', 'part-3'],
+        [4, 'coursework', 'coursework_exam', 'coursework-4'],
+      ]) {
+        const category = cats.find(c => c.category_code === categoryCode);
+        assert.ok(category);
+        const periodResponse = await fetch(`${BASE_URL}/api/admin/semesters`, {
+          method: 'POST', headers: { Cookie: superUser.cookie, Origin: BASE_URL, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ academic_scheme_id: sch1.id, semester_number: number, period_kind: periodKind }),
+        });
+        assert.equal(periodResponse.status, 201);
+        const period = (await periodResponse.json()).data;
+        assert.equal(period.period_key, pathKey);
+        const subjectResponse = await fetch(`${BASE_URL}/api/admin/subjects`, {
+          method: 'POST', headers: { Cookie: superUser.cookie, Origin: BASE_URL, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ academic_scheme_id: sch1.id, semester_number: number, period_kind: periodKind,
+            subject_name: `TEST_${periodKind}_${nonce}`, subject_code: `TEST_${number}`, credits: null }),
+        });
+        assert.equal(subjectResponse.status, 201);
+        const subject = (await subjectResponse.json()).data;
+        assert.equal(subject.credits, null);
+        const intentBody = { ...pairedIntent, semester_id: period.id, scheme_subject_id: subject.id,
+          original_filename: `TEST_${periodKind}_${nonce}.pdf`, examination_category_id: category.id };
+        const invalid = await fetch(`${BASE_URL}/api/upload/intent`, {
+          method: 'POST', headers: { Cookie: editorA.cookie, Origin: BASE_URL, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...intentBody, examination_category_id: semCat.id }),
+        });
+        assert.equal(invalid.status, 400);
+        const uploaded = await uploadAndFinalizePaper({
+          cookie: editorA.cookie, intentBody, pdfBuffer: await makeValidPdf(`TEST_${periodKind}_${nonce}`),
+          publishNow: true, createdPaperIds, createdStoragePaths,
+        });
+        assert.ok(uploaded.ok, uploaded.error);
+        assert.ok(uploaded.paper.storage_path.includes(`/${pathKey}/`));
+        const response = await fetch(`${BASE_URL}/api/papers/by-id?id=${uploaded.paper.id}`);
+        assert.equal(response.status, 200);
+        const resolved = (await response.json()).paper;
+        assert.equal(resolved.period.kind, periodKind);
+        assert.equal(resolved.paper_variant, 'atkt');
+        const download = await fetch(`${BASE_URL}/api/download?id=${uploaded.paper.id}&institution=${instA.id}`, {redirect:'manual'});
+        assert.equal(download.status, 302);
+        const archive = await fetch(`${BASE_URL}/institutions/${instA.code}/${offA.code}/scheme/${sch1.code}/${pathKey}/${subject.subject_code}`);
+        assert.equal(archive.status, 200);
+        assert.ok((await archive.text()).includes(uploaded.paper.id));
+        console.log('  ✓ Verified period lifecycle', periodKind);
+      }
+    }
+
     console.log('\n====================================================');
     console.log('ALL TASK 8.4 VERIFICATION TESTS PASSED!');
     console.log('====================================================\n');

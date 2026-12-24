@@ -94,7 +94,7 @@ export async function runBulkPaperBrowserScenario({
     const editor = await open(editorA);
     await editor.locator('input[type=file]').setInputFiles(payloads[0]);
     await editor.getByRole('button', { name: 'Edit details' }).click();
-    assert.equal(await editor.getByRole('button', { name: /Add (shared subject|course offering|semester)/ }).count(), 0);
+    assert.equal(await editor.getByRole('button', { name: /Add (shared subject|course offering|academic period)/ }).count(), 0);
     assert.equal(await editor.getByLabel('Institution', { exact: true }).locator('option').count(), 2);
     await editor.context().close();
 
@@ -103,7 +103,7 @@ export async function runBulkPaperBrowserScenario({
     const chooseFiles = () => page.locator('input[type=file]');
     await chooseFiles().setInputFiles(payloads);
     await row(2).getByRole('button', { name: 'Edit details' }).click();
-    await page.getByLabel('Semester', { exact: true }).selectOption(sem1Sch1.id);
+    await page.getByLabel('Academic period', { exact: true }).selectOption(sem1Sch1.id);
     await page.getByRole('button', { name: 'Add shared subject' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Code', { exact: true }).fill('TEST_BULK_' + nonce);

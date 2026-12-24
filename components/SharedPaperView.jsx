@@ -9,6 +9,7 @@ import { translateSemesterLabel } from '../lib/i18n/translations';
 export default function SharedPaperView({
   courseShort,
   semesterNumber,
+  period,
   subjectName,
   examType,
   sessionLabel,
@@ -17,7 +18,7 @@ export default function SharedPaperView({
 }) {
   const { language, t } = useLanguage();
   const semesterLabel = semesterNumber
-    ? translateSemesterLabel(`Semester ${semesterNumber}`, language)
+    ? translateSemesterLabel(period?.name || `Semester ${semesterNumber}`, language)
     : '';
 
   return (

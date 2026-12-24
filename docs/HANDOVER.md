@@ -1,5 +1,34 @@
 # CollegePapers handover
 
+## PRSU feature branch — Phase 8 verification
+
+[Draft PR #33](https://github.com/omsahuhai/collegepapers/pull/33) targets Development. The separate local rehearsals model the 37 Production and eight Development paper records and academic relations with synthetic Storage paths. They preserve all 45 identities and 90 institution/paper visibility comparisons. They do not substitute for a hosted migration or a backup. Review the [catalogue manifest](prsu/catalogue-manifest.md) before applying the candidate. Obtain separate approval before hosted migrations.
+
+## PRSU feature branch — Phase 7
+
+The [catalogue manifest](prsu/catalogue-manifest.md) covers the verified programme records and the 25 MSc Environmental Science options in the candidate. The eight local migrations are pending hosted review. The [plan](architecture/06-prsu-academic-schemes-implementation-plan.md) records the outstanding full fixture and deployment gates. Admin navigation now disambiguates same-number periods by scheme, and AI labels use the actual academic period while the worker remains paused.
+
+## PRSU feature branch — Phase 5
+
+The [admin reference](runbooks/admin-panel-reference.md) and [Storage guide](database-v2/STORAGE.md) describe the candidate. The isolated schema fixture checked two adopting colleges, denial for an unrelated scheme, manual exclusion and internal-paper isolation. The live inventory has no repeat PDF hashes within either project. Keep the same paper identity across adopting colleges. A shared title or course code alone cannot establish a multi-programme paper.
+
+## PRSU feature branch — Phase 4
+
+The [plan](architecture/06-prsu-academic-schemes-implementation-plan.md) now covers scheme-aware catalogue, navigation, canonical metadata, sharing and sitemap discovery. The [test map](runbooks/test-suite-map.md) records the separate synthetic multi-scheme test. The selector appears only for programmes with multiple available curricula. The existing single-scheme archive layout remains in use. Browser checks at 360 and 1440 pixels confirmed that the new controls fit within the main content. The existing mobile header ran about one pixel past the 360px viewport with blocked external fonts.
+
+## PRSU feature branch — Phase 3
+
+The [schema review](database-v2/SCHEMA_REVIEW.md) lists seven local migrations. The disposable PGlite checks exercised the original academic and visibility triggers and new constraints. The fixture omits the unchanged btree_gist exclusion constraints and managed-service internals. Run the full disposable Supabase fixture before release. Both hosted databases remain at the baseline below.
+
+## PRSU implementation baseline — 24 December 2026
+
+The [PRSU plan](architecture/06-prsu-academic-schemes-implementation-plan.md) runs on `codex/prsu-academic-schemes` from verified Development `7fc35cd`. Production `78a41f3` has the same source tree. Both Vercel aliases resolved to their matching READY builds. The December 22 release hides student scheme labels on programme cards, paper rows and previews.
+
+Read-only Supabase checks matched the reviewed 878-object schema digest and migration head `20261220075330` in both projects (43 Production and 37 Development ledger entries). Production has 37 published Main papers and 37 linked objects. Development has eight published Main papers and eight linked objects. All 45 paper relationships were consistent. The 37 public downloads and eight archived Development PDFs matched their recorded SHA-256 values. Production has 39 unique sitemap URLs covering all 25 paper-bearing subject archives. A compact share, its legacy prefixed equivalent and the BCA Environmental Studies archive returned HTTP 200.
+
+The [classification manifest](prsu/catalogue-manifest.md) records the different BCom identities and BSc coverage by environment. Treat Development as real data. Use disposable fixtures for mutation tests. The latest baseline takes precedence over the historical checkpoints below.
+
+
 ## Main/ATKT feature branch — Development only (2026-12-20)
 
 The founder-approved [implementation plan](architecture/05-main-atkt-implementation-plan.md) supersedes the former D5 candidate eligibility decision for this feature. Branch `codex/main-atkt-paper-archive` reconciles `d7aadc9` (bulk upload and SEO integration) with Main `d1df84d` (Environmental Studies video). The latter remains the production deployment `dpl_HWsgUbtnc8U7ZwCcoeCPpDkwCSbe`; it has not been modified by this work.

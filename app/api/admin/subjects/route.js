@@ -1,3 +1,4 @@
+import { validCourseCategory, PERIOD_KINDS, periodLabel } from '../../../../lib/admin/academic-fields.mjs';
 import { NextResponse } from 'next/server';
 import { supabase } from '../../../../lib/supabase.js';
 import { writeAdminAuditLog } from '../../../../lib/admin/audit.js';
@@ -74,9 +75,11 @@ export async function POST(request) {
     const {
       academic_scheme_id,
       semester_number,
+      period_kind,
       subject_code,
       subject_name,
       subject_type = 'theory',
+      course_category = null,
       credits = 4,
       syllabus_unit_count = null,
       is_active = true,
@@ -122,10 +125,16 @@ export async function POST(request) {
       }
     }
 
+    if (period_kind !== undefined && !PERIOD_KINDS.includes(period_kind)) {
+      return NextResponse.json({ error: 'Choose a valid academic period type.' }, { status: 400 });
+    }
+    if (!validCourseCategory(course_category)) {
+      return NextResponse.json({ error: 'Unknown course category.' }, { status: 400 });
+    }
     let semesterId;
     const { data: existingSem, error: semFetchErr } = await supabase
       .from('semesters')
-      .select('id')
+      .select('id, period_kind')
       .eq('academic_scheme_id', academic_scheme_id)
       .eq('semester_number', semNum)
       .maybeSingle();
@@ -135,6 +144,9 @@ export async function POST(request) {
     }
 
     if (existingSem) {
+      if (period_kind && existingSem.period_kind !== period_kind) {
+        return NextResponse.json({ error: 'The selected academic period type does not match.' }, { status: 400 });
+      }
       semesterId = existingSem.id;
     } else {
       const { data: newSem, error: semInsertErr } = await supabase
@@ -142,7 +154,8 @@ export async function POST(request) {
         .insert({
           academic_scheme_id,
           semester_number: semNum,
-          name: `Semester ${semNum}`,
+          period_kind: period_kind || 'semester',
+          name: periodLabel(period_kind, semNum),
           display_order: semNum,
         })
         .select('id')
@@ -156,6 +169,7 @@ export async function POST(request) {
     }
 
     const insertPayload = {
+      course_category,
       academic_scheme_id,
       semester_id: semesterId,
       subject_code: subject_code.trim(),
@@ -276,6 +290,12 @@ export async function PATCH(request) {
       updatePayload.subject_type = updates.subject_type
         ? String(updates.subject_type).trim() || null
         : null;
+    }
+    if (updates.course_category !== undefined) {
+      if (!validCourseCategory(updates.course_category)) {
+        return NextResponse.json({ error: 'Unknown course category.' }, { status: 400 });
+      }
+      updatePayload.course_category = updates.course_category;
     }
     if (updates.credits !== undefined) {
       updatePayload.credits =

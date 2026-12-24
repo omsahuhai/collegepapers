@@ -1,3 +1,5 @@
+> PRSU candidate: comparison groups continue to use scheme, period and subject UUIDs, examination category and assessment type. Admin labels and extraction context use the actual period name. Only semester periods send a semester number. The AI pipeline remains paused.
+
 # Phase 7 — AI Pipeline Audit & Design (`03-ai-pipeline-design.md`)
 
 ## Current operation

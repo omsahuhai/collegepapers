@@ -1,3 +1,5 @@
+> PRSU candidate: the existing semester destination and UUID format remain stable. Annual part and coursework papers use `part-{n}` and `coursework-{n}` with `annual-exam` and `coursework-exam`. Internal exams continue to use `internal-exams` and the conducting institution. Intent and finalization use the same period type and variant. Download filenames use `Part-{n}` or `Coursework-{n}` for these periods.
+
 # Storage Architecture & Conventions
 
 ## Main/ATKT branch contract (Development expand phase)

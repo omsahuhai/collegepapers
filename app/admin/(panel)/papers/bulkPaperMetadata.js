@@ -1,3 +1,4 @@
+import { examCategoriesForPeriod } from '../../../../lib/academic-periods.mjs';
 import { isPaperVariant } from '../../../../lib/paper-variant.js';
 import {
   getAvailableAssessmentTypesForInstitution,
@@ -15,6 +16,8 @@ const romans = 'i ii iii iv v vi vii viii ix x xi xii'.split(' ');
 const ordinal = (number) => number + (number % 100 >= 11 && number % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[number % 10] || 'th'));
 const exams = {
   semester_exam: ['semester exam', 'end semester', 'end sem', 'ese', 'university exam'],
+  annual_exam: ['annual exam', 'annual examination', 'annual part'],
+  coursework_exam: ['coursework exam', 'coursework examination'],
   internal_exams: ['internal', 'internal exam', 'cia', 'midterm', 'mid term', 'sessional'],
 };
 
@@ -30,7 +33,7 @@ export function bulkOptions(data, row) {
     schemeId: getAvailableSchemesForSelection(context),
     semesterId: getAvailableSemestersForScheme(context),
     subjectValue: getAvailableSubjectsForSelection(context),
-    categoryId: data.examinationCategories,
+    categoryId: examCategoriesForPeriod(data.examinationCategories, data.semesters.find(s => s.id === row.semesterId)),
     assessmentTypeId: getAvailableAssessmentTypesForInstitution(context).filter((item) => item.examination_category_id === row.categoryId),
     courseOfferings,
     adoptedOfferings,
@@ -84,6 +87,7 @@ function named({ code, name, short_name, award_name }) {
 export function suggestBulkMetadata(data, filename, defaults = {}) {
   const words = tokens(filename.replace(/\.pdf$/i, ''));
   const row = { ...defaults };
+  if (words.includes('atkt')) row.atktHint = true;
   const set = (field, aliases, fallback) => {
     if (row[field]) return;
     const options = bulkOptions(data, row)[field];
@@ -94,7 +98,9 @@ export function suggestBulkMetadata(data, filename, defaults = {}) {
   set('schemeId', named, true);
   set('semesterId', (semester) => {
     const number = Number(semester.semester_number);
-    return [semester.name, ...['semester', 'sem'].flatMap((stem) => [stem + ' ' + number, number + ' ' + stem, ordinal(number) + ' ' + stem,
+    const stems = semester.period_kind === 'annual_part' ? ['part', 'annual part']
+      : semester.period_kind === 'coursework' ? ['coursework'] : ['semester', 'sem'];
+    return [semester.name, ...stems.flatMap((stem) => [stem + ' ' + number, number + ' ' + stem, ordinal(number) + ' ' + stem,
       romans[number - 1] ? romans[number - 1] + ' ' + stem : ''])];
   });
   set('subjectValue', (subject) => named({ code: subject.subject_code, name: subject.subject_name }));

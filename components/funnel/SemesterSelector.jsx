@@ -16,6 +16,7 @@ export default function SemesterSelector({
   collegeRecord,
   courseRecord,
   semesters,
+  schemes = [],
   showShell = true,
   hrefBuilder = null,
   topSlot = null,
@@ -25,6 +26,10 @@ export default function SemesterSelector({
   summaryText = null,
 }) {
   const { language, t } = useLanguage();
+  const [selectedScheme, setSelectedScheme] = React.useState(null);
+  const needsChoice = schemes.length > 1;
+  const selected = schemes.find(scheme => scheme.id === selectedScheme);
+  const periods = needsChoice ? semesters.filter(sem => sem.schemeId === selected?.id) : semesters;
   const steps = getBreadcrumbSteps({ university, uniRecord, collegeRecord, courseRecord });
   const backUrl = getBackUrl({ university, uniRecord, collegeRecord, courseRecord });
   const activeInstCode = collegeRecord?.code || uniRecord?.code || university;
@@ -51,8 +56,27 @@ export default function SemesterSelector({
       )}
 
       <div style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-        {semesters && semesters.length > 0 ? (
-          semesters.map((semItem, idx) => {
+        {needsChoice && (
+          <label>
+            {t('scheme.choose')}
+            <select
+              value={selected?.id || ''}
+              onChange={event => setSelectedScheme(event.target.value)}
+              style={{ display: 'block', width: '100%', marginTop: '0.5rem', padding: '0.75rem', background: 'var(--surface-card)', color: 'var(--text-primary)' }}
+            >
+              <option value="">{t('scheme.placeholder')}</option>
+              {schemes.map(scheme => (
+                <option key={scheme.id} value={scheme.id}>
+                  {scheme.name || scheme.code} · {scheme.windows.map(({ start, end }) =>
+                    end ? `${start}–${end}` : `${start}+`
+                  ).join(', ')}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {needsChoice && !selected ? null : periods?.length > 0 ? (
+          periods.map((semItem, idx) => {
             const isObj = typeof semItem === 'object' && semItem !== null;
             const semNum = isObj ? semItem.semester_number : String(semItem).replace(/\D+/g, '') || String(idx + 1);
             const rawSemLabel = isObj ? semItem.name || `Semester ${semItem.semester_number}` : String(semItem);
@@ -69,7 +93,7 @@ export default function SemesterSelector({
                 : t('semester.subtitleFallback');
             const href = hrefBuilder
               ? hrefBuilder(semItem)
-              : `/institutions/${activeInstCode}/${courseRecord.code}/${semNum}`;
+              : `/institutions/${activeInstCode}/${courseRecord.code}/${semItem.routeKey || semNum}`;
             return (
               <SelectorList
                 key={isObj ? semItem.id || semNum : rawSemLabel}

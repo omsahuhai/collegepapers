@@ -47,7 +47,7 @@ async function resolveShareTarget(token, searchParams) {
   const cleanSubjectPath = academicPath(
     paper.institution_code,
     paper.offering_code,
-    paper.semester_number,
+    paper.period || paper.semester_number,
     { subject_code: paper.subject_code, subject_name: paper.subject_name }
   );
 
@@ -79,6 +79,7 @@ export async function generateMetadata({ params, searchParams }) {
     institution: context.institution,
     offering: context.offering,
     semesterNumber: paper.semester_number,
+    periodLabel: paper.period?.kind !== 'semester' ? paper.period?.name : undefined,
     subjectName: paper.subject_name,
     examType: [paper.paper_variant === 'atkt' ? 'ATKT' : '', paper.exam_type || 'Question Paper'].filter(Boolean).join(' '),
     sessionLabel,
@@ -128,6 +129,7 @@ export default async function SharedPaperPage({ params, searchParams }) {
       <SharedPaperView
         courseShort={courseShort}
         semesterNumber={paper.semester_number}
+        period={paper.period}
         subjectName={paper.subject_name}
         examType={[paper.paper_variant === 'atkt' ? 'ATKT' : '', paper.exam_type].filter(Boolean).join(' ')}
         sessionLabel={sessionLabel}

@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { academicPeriods, schemeChoices } from '@/lib/academic-periods.mjs';
 import { BreadcrumbData, CollectionPageData } from '@/lib/seo/structured-data';
 import {
   academicPath,
@@ -48,22 +49,9 @@ export default async function OfferingSemestersPage({ params }) {
   const uniRecord = parentUniversity || institution;
   const collegeRecord = parentUniversity ? institution : null;
 
-  const semesterMap = new Map();
-  for (const subj of offering.subjects || []) {
-    if (!subj.semester) continue;
-    const key = Number(subj.semester.semester_number);
-    const existing = semesterMap.get(key) || {
-      id: subj.semester.id,
-      semester_number: key,
-      name: subj.semester.name || `Semester ${key}`,
-      subjectCount: 0,
-    };
-    existing.subjectCount += 1;
-    semesterMap.set(key, existing);
-  }
-
-  const semesters = [...semesterMap.values()].sort(
-    (a, b) => a.semester_number - b.semester_number
+  const semesters = academicPeriods(offering);
+  const schemes = schemeChoices(offering).filter(scheme =>
+    semesters.some(period => period.schemeId === scheme.id)
   );
 
   const offeringName = offering.display_name || offering.academic_programs?.name || offering.code;
@@ -77,10 +65,10 @@ export default async function OfferingSemestersPage({ params }) {
   const isIndexable = Boolean(enabled && stats?.isEligible);
 
   const eligibleCollectionItems = semesters
-    .filter((sem) => semesterStatsByNumber[sem.semester_number]?.isEligible)
+    .filter((sem) => semesterStatsByNumber[sem.statsKey]?.isEligible)
     .map((sem) => ({
       name: sem.name || `Semester ${sem.semester_number}`,
-      path: academicPath(institution.code, offering.code, sem.semester_number),
+      path: academicPath(institution.code, offering.code, sem),
     }));
 
   return (
@@ -102,6 +90,7 @@ export default async function OfferingSemestersPage({ params }) {
         collegeRecord={collegeRecord}
         courseRecord={courseRecord}
         semesters={semesters}
+        schemes={schemes}
       />
     </>
   );

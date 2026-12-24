@@ -2,6 +2,8 @@
 
 ## Living documents
 
+- [PRSU research](prsu/README.md), [classification manifest](prsu/catalogue-manifest.md) and [academic scheme implementation plan](architecture/06-prsu-academic-schemes-implementation-plan.md).
+
 - [Handover](HANDOVER.md): current decisions and operating context.
 - [Progress](PROGRESS.md): task and verification history.
 - [Future work](FUTURE_WORK.md): open and deferred work.

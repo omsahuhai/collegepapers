@@ -11,6 +11,21 @@ import {
 } from './curriculumHelpers.js';
 import { DiffReviewList, WizardStepper } from './CurriculumUiPrimitives.jsx';
 import SafeDeleteModal from './SafeDeleteModal.jsx';
+import SchemeEvidence from './SchemeEvidence.jsx';
+import { COURSE_CATEGORIES, periodLabel } from '../../../../lib/admin/academic-fields.mjs';
+
+function PeriodType({ value, onChange }) {
+  return (
+    <label className={styles.fieldGroup}>
+      Academic period
+      <select className={styles.selectInput} value={value} onChange={event => onChange(event.target.value)}>
+        <option value="semester">Semester</option>
+        <option value="annual_part">Annual part</option>
+        <option value="coursework">Coursework</option>
+      </select>
+    </label>
+  );
+}
 
 export default function ProgramsSchemesManager({
   canWriteGlobal = false,
@@ -89,6 +104,7 @@ export default function ProgramsSchemesManager({
 
   // Add/Rename explicit semester
   const [newSemNumber, setNewSemNumber] = useState('1');
+  const [newPeriodKind, setNewPeriodKind] = useState('semester');
   const [newSemName, setNewSemName] = useState('');
   const [editingSemId, setEditingSemId] = useState(null);
   const [editingSemName, setEditingSemName] = useState('');
@@ -225,6 +241,7 @@ export default function ProgramsSchemesManager({
       description: '',
       is_active: true,
       initial_semesters_count: '6',
+      period_kind: 'semester',
     });
     setSchemeWizard({ mode: 'create' });
   }
@@ -236,6 +253,13 @@ export default function ProgramsSchemesManager({
     setSchemeConfirmRisk(false);
     setSchemeStep(1);
     setSchemeDraft({
+      policy_framework: scheme.policy_framework,
+      credit_mechanism: scheme.credit_mechanism,
+      curriculum_framework: scheme.curriculum_framework,
+      normal_duration_years: scheme.normal_duration_years,
+      max_duration_years: scheme.max_duration_years,
+      source_documents: scheme.source_documents,
+      verification_status: scheme.verification_status,
       code: scheme.code,
       name: scheme.name || '',
       academic_program_id: scheme.academic_program_id,
@@ -258,6 +282,9 @@ export default function ProgramsSchemesManager({
     if (!schemeDraft.academic_program_id) return 'Select an academic program.';
     if (!schemeDraft.authority_institution_id) return 'Select an authority institution.';
     const start = Number(schemeDraft.effective_batch_start);
+    for (const value of [schemeDraft.normal_duration_years, schemeDraft.max_duration_years]) {
+      if (value && (!Number.isInteger(Number(value)) || Number(value) < 1)) return 'Use positive whole years for programme duration.';
+    }
     if (!Number.isInteger(start) || start < 1900 || start > 2200) {
       return 'Effective batch start must be a valid year (1900–2200).';
     }
@@ -309,6 +336,15 @@ export default function ProgramsSchemesManager({
             is_active: Boolean(schemeDraft.is_active),
           };
 
+      Object.assign(payload, {
+        policy_framework: normalizeNullable(schemeDraft.policy_framework),
+        credit_mechanism: normalizeNullable(schemeDraft.credit_mechanism),
+        curriculum_framework: normalizeNullable(schemeDraft.curriculum_framework),
+        normal_duration_years: Number(schemeDraft.normal_duration_years) || null,
+        max_duration_years: Number(schemeDraft.max_duration_years) || null,
+        source_documents: schemeDraft.source_documents || [],
+        verification_status: schemeDraft.verification_status || 'unverified',
+      });
       const res = await fetch('/api/admin/schemes', {
         method: isEdit ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -323,16 +359,24 @@ export default function ProgramsSchemesManager({
       if (!isEdit) {
         const semCount = Math.min(Math.max(Number(schemeDraft.initial_semesters_count) || 0, 0), 12);
         for (let n = 1; n <= semCount; n += 1) {
-          await fetch('/api/admin/semesters', {
+          const created = await fetch('/api/admin/semesters', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               academic_scheme_id: json.data.id,
               semester_number: n,
-              name: `Semester ${n}`,
+              period_kind: schemeDraft.period_kind,
+              name: periodLabel(schemeDraft.period_kind, n),
               display_order: n,
             }),
           });
+          if (!created.ok) {
+            setSelectedSchemeId(json.data.id);
+            setSchemeWizard(null);
+            await onRefresh();
+            setErrorMsg(`Scheme saved. Add the remaining academic periods starting at ${n}.`);
+            return;
+          }
         }
         setSelectedSchemeId(json.data.id);
       }
@@ -360,7 +404,8 @@ export default function ProgramsSchemesManager({
         body: JSON.stringify({
           academic_scheme_id: selectedScheme.id,
           semester_number: semNum,
-          name: newSemName.trim() || `Semester ${semNum}`,
+          period_kind: newPeriodKind,
+          name: newSemName.trim() || periodLabel(newPeriodKind, semNum),
           display_order: semNum,
         }),
       });
@@ -419,7 +464,7 @@ export default function ProgramsSchemesManager({
       subject_code: '',
       subject_name: '',
       subject_type: 'theory',
-      credits: '4',
+      credits: '',
       syllabus_unit_count: '',
       is_active: true,
     });
@@ -433,10 +478,11 @@ export default function ProgramsSchemesManager({
     setSubjConfirmRisk(false);
     setSubjStep(1);
     setSubjDraft({
-      semester_number: 1,
+      semester_number: selectedTree.find(period => period.id === subject.semester_id)?.semester_number || 1,
       subject_code: subject.subject_code || '',
       subject_name: subject.subject_name || '',
       subject_type: subject.subject_type || 'theory',
+      course_category: subject.course_category || '',
       credits: subject.credits ?? '',
       syllabus_unit_count: subject.syllabus_unit_count ?? '',
       is_active: Boolean(subject.is_active),
@@ -459,6 +505,7 @@ export default function ProgramsSchemesManager({
             subject_code: subjDraft.subject_code.trim(),
             subject_name: subjDraft.subject_name.trim(),
             subject_type: normalizeNullable(subjDraft.subject_type) || 'theory',
+            course_category: subjDraft.course_category || null,
             credits: subjDraft.credits === '' ? null : Number(subjDraft.credits),
             syllabus_unit_count:
               subjDraft.syllabus_unit_count === '' ? null : Number(subjDraft.syllabus_unit_count),
@@ -468,9 +515,11 @@ export default function ProgramsSchemesManager({
         : {
             academic_scheme_id: subjWizard.schemeId,
             semester_number: Number(subjDraft.semester_number),
+            period_kind: selectedTree.find(period => period.semester_number === Number(subjDraft.semester_number))?.period_kind || selectedTree[0]?.period_kind || 'semester',
             subject_code: subjDraft.subject_code.trim(),
             subject_name: subjDraft.subject_name.trim(),
             subject_type: normalizeNullable(subjDraft.subject_type) || 'theory',
+            course_category: subjDraft.course_category || null,
             credits: subjDraft.credits === '' ? null : Number(subjDraft.credits),
             syllabus_unit_count:
               subjDraft.syllabus_unit_count === '' ? null : Number(subjDraft.syllabus_unit_count),
@@ -513,6 +562,12 @@ export default function ProgramsSchemesManager({
     const instMap = new Map(institutions.map((i) => [i.id, `${i.name} (${i.code})`]));
     return buildDiffRows(schemeWizard.scheme, schemeDraft, [
       { key: 'name', label: 'Scheme Name' },
+      { key: 'policy_framework', label: 'Policy framework' },
+      { key: 'credit_mechanism', label: 'Credit mechanism' },
+      { key: 'curriculum_framework', label: 'Curriculum framework' },
+      { key: 'normal_duration_years', label: 'Normal duration', type: 'number' },
+      { key: 'max_duration_years', label: 'Maximum duration', type: 'number' },
+      { key: 'verification_status', label: 'Verification' },
       { key: 'authority_institution_id', label: 'Authority Institution', labelsMap: instMap },
       { key: 'effective_batch_start', label: 'Batch Start', type: 'number' },
       { key: 'effective_batch_end', label: 'Batch End', type: 'number' },
@@ -527,6 +582,7 @@ export default function ProgramsSchemesManager({
       { key: 'subject_code', label: 'Subject Code' },
       { key: 'subject_name', label: 'Subject Name' },
       { key: 'subject_type', label: 'Subject Type' },
+      { key: 'course_category', label: 'Course category' },
       { key: 'credits', label: 'Credits', type: 'number' },
       { key: 'syllabus_unit_count', label: 'Syllabus Units', type: 'number' },
       { key: 'is_active', label: 'Status', type: 'boolean' },
@@ -812,6 +868,7 @@ export default function ProgramsSchemesManager({
                   />
                 </div>
               </div>
+              <SchemeEvidence draft={schemeDraft} setDraft={setSchemeDraft} />
               <label className={styles.checkboxRow}>
                 <input
                   type="checkbox"
@@ -843,9 +900,12 @@ export default function ProgramsSchemesManager({
 
           {schemeStep === 2 && schemeWizard.mode === 'create' ? (
             <div className={styles.form}>
+              <PeriodType value={schemeDraft.period_kind} onChange={period_kind =>
+                setSchemeDraft(old => ({ ...old, period_kind, initial_semesters_count: period_kind === 'annual_part' ? '3' : period_kind === 'coursework' ? '1' : '6' }))
+              } />
               <div className={styles.fieldGroup}>
                 <label className={styles.label} htmlFor="sch-sem-count">
-                  Pre-create Initial Semesters (0–12)
+                  Pre-create academic periods (0–12)
                 </label>
                 <input
                   id="sch-sem-count"
@@ -859,7 +919,7 @@ export default function ProgramsSchemesManager({
                   }
                 />
                 <span className={styles.metaSubtext}>
-                  Semesters and scheme subjects can be seeded now and added/edited incrementally anytime afterward.
+                  You can also add periods and subjects later.
                 </span>
               </div>
               <div className={styles.wizardFooter}>
@@ -908,7 +968,7 @@ export default function ProgramsSchemesManager({
                   </div>
                   <div className={styles.profileItem}>
                     <span className={styles.profileLabel}>Initial Semesters</span>
-                    <span className={styles.profileValue}>{schemeDraft.initial_semesters_count} semester(s)</span>
+                    <span className={styles.profileValue}>{schemeDraft.initial_semesters_count} period(s) · {periodLabel(schemeDraft.period_kind, 1)}</span>
                   </div>
                 </div>
               )}
@@ -1208,7 +1268,7 @@ export default function ProgramsSchemesManager({
                   <div className={styles.formGrid}>
                     {subjWizard.mode === 'create' ? (
                       <div className={styles.fieldGroup}>
-                        <label className={styles.label} htmlFor="sub-sem-num">Semester Number *</label>
+                        <label className={styles.label} htmlFor="sub-sem-num">Academic period number *</label>
                         <input
                           id="sub-sem-num"
                           type="number"
@@ -1253,6 +1313,14 @@ export default function ProgramsSchemesManager({
                         <option value="elective">Elective</option>
                       </select>
                     </div>
+                    <label className={styles.fieldGroup}>
+                      Course category
+                      <select className={styles.selectInput} value={subjDraft.course_category || ''}
+                        onChange={e => setSubjDraft(old => ({ ...old, course_category: e.target.value }))}>
+                        <option value="">Unspecified</option>
+                        {COURSE_CATEGORIES.map(code => <option key={code} value={code}>{code}</option>)}
+                      </select>
+                    </label>
                     <div className={styles.fieldGroup}>
                       <label className={styles.label} htmlFor="sub-credits">Credits</label>
                       <input
@@ -1321,7 +1389,7 @@ export default function ProgramsSchemesManager({
                     <div className={styles.infoBanner}>
                       <div className={styles.infoBannerTitle}>Ready to Add Core Subject</div>
                       <p className={styles.infoBannerText}>
-                        Semester {subjDraft.semester_number} · {subjDraft.subject_code} — {subjDraft.subject_name}
+                        {periodLabel(selectedTree[0]?.period_kind, subjDraft.semester_number)} · {subjDraft.subject_code} — {subjDraft.subject_name}
                       </p>
                     </div>
                   )}
@@ -1341,11 +1409,12 @@ export default function ProgramsSchemesManager({
           {canWriteGlobal ? (
             <form onSubmit={handleAddSemester} className={styles.filterToolbar}>
               <div className={styles.filterGroup}>
+                <PeriodType value={newPeriodKind} onChange={setNewPeriodKind} />
                 <input
                   type="number"
                   min={1}
                   max={30}
-                  aria-label="New semester number"
+                  aria-label="New academic period number"
                   className={styles.compactInput}
                   style={{ width: '90px' }}
                   value={newSemNumber}
@@ -1353,14 +1422,14 @@ export default function ProgramsSchemesManager({
                 />
                 <input
                   type="text"
-                  aria-label="New semester label"
+                  aria-label="New academic period label"
                   className={styles.compactInput}
-                  placeholder={`Semester ${newSemNumber || '1'}`}
+                  placeholder={periodLabel(newPeriodKind, Number(newSemNumber) || 1)}
                   value={newSemName}
                   onChange={(e) => setNewSemName(e.target.value)}
                 />
                 <button type="submit" className={styles.smallBtn} disabled={busy}>
-                  + Add Semester
+                  + Add Period
                 </button>
               </div>
             </form>
@@ -1456,7 +1525,7 @@ export default function ProgramsSchemesManager({
                           <div>
                             <strong>{sub.subject_code}</strong> — {sub.subject_name}
                             <div className={styles.metaSubtext}>
-                              {sub.subject_type || 'theory'} · {sub.credits ?? '—'} credits
+                              {sub.course_category && `${sub.course_category} · `}{sub.subject_type || 'theory'} · {sub.credits ?? '—'} credits
                               {sub.syllabus_unit_count !== null ? ` · ${sub.syllabus_unit_count} units` : ''}
                               {' · '}Papers:{' '}
                               {dependencies.publishedBySchemeSubject?.[sub.id] || 0}

@@ -1,3 +1,5 @@
+> PRSU candidate: Curriculum supports scheme evidence, policy, credit mechanism, duration and verification, plus semester, annual part and coursework periods. Use public HTTPS citations and check the programme-specific syllabus before marking a scheme verified. Set course category separately from delivery type. Empty credits remain unknown or inapplicable. Single and bulk uploads offer the appropriate external exam plus internal assessments. Review every file and explicitly select Main or ATKT. A filename mentioning ATKT is a hint only.
+
 # Admin Panel, RBAC & Audit Reference
 
 ## Main/ATKT feature candidate

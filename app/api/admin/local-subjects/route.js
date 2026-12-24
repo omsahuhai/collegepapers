@@ -1,3 +1,4 @@
+import { validCourseCategory } from '../../../../lib/admin/academic-fields.mjs';
 import { NextResponse } from 'next/server';
 import { supabase } from '../../../../lib/supabase.js';
 import { writeAdminAuditLog } from '../../../../lib/admin/audit.js';
@@ -83,6 +84,7 @@ export async function POST(request) {
       subject_code,
       subject_name,
       subject_type = 'local_elective',
+      course_category = null,
       credits = 4,
       is_active = true,
     } = body;
@@ -179,7 +181,11 @@ export async function POST(request) {
       }
     }
 
+    if (!validCourseCategory(course_category)) {
+      return NextResponse.json({ error: 'Unknown course category.' }, { status: 400 });
+    }
     const insertPayload = {
+      course_category,
       institution_course_offering_id,
       semester_id,
       subject_code: subject_code.trim(),
@@ -308,6 +314,12 @@ export async function PATCH(request) {
       updatePayload.subject_type = updates.subject_type
         ? String(updates.subject_type).trim()
         : 'local_elective';
+    }
+    if (updates.course_category !== undefined) {
+      if (!validCourseCategory(updates.course_category)) {
+        return NextResponse.json({ error: 'Unknown course category.' }, { status: 400 });
+      }
+      updatePayload.course_category = updates.course_category;
     }
     if (updates.credits !== undefined) {
       if (updates.credits === null || updates.credits === '') {

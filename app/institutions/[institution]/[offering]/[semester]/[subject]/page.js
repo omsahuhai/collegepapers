@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import Header from '@/components/Header';
 import PaperArchive from '@/components/funnel/PaperArchive';
 import FeaturedVideo from '@/components/funnel/FeaturedVideo';
+import { resolveAcademicPeriod } from '@/lib/academic-periods.mjs';
 import { getFeaturedVideo } from '@/lib/featured-videos';
 import {
   getInstitutionOfferingSemesterSubjects,
@@ -36,7 +37,7 @@ function summarizePapers(papers = []) {
 }
 
 export async function generateMetadata({ params, searchParams }) {
-  const { institution: code, offering: offeringCode, semester, subject: slug } = await params;
+  const { institution: code, offering: offeringCode, semester, scheme, subject: slug } = await params;
   const query = await searchParams;
   const filterType = String(query?.type || '').trim();
   const filterYear = String(query?.year || '').trim();
@@ -45,13 +46,14 @@ export async function generateMetadata({ params, searchParams }) {
   try {
     const flags = await subjectFeatureFlags();
     if (!flags.previous_year_papers) return noIndexMetadata();
-    const result = await getInstitutionOfferingSemesterSubjects(code, offeringCode, semester);
+    const result = await getInstitutionOfferingSemesterSubjects(code, offeringCode, semester, scheme);
     const offering = result.offerings.find((item) => item.code === offeringCode);
-    const subject = findSubject(offering, semester, slug);
+    const period = resolveAcademicPeriod(offering, semester, scheme);
+    const subject = findSubject(offering, period, slug);
     if (result.error || !result.institution || !offering || !subject) {
       return noIndexMetadata();
     }
-    const safeSlug = safeSubjectSlug(offering, semester, subject);
+    const safeSlug = safeSubjectSlug(offering, period, subject);
     if (!safeSlug) return noIndexMetadata();
 
     const [paperResult, parentUniversity] = await Promise.all([
@@ -82,7 +84,7 @@ export async function generateMetadata({ params, searchParams }) {
       }
     }
 
-    const baseSubjectPath = academicPath(result.institution.code, offering.code, semester, {
+    const baseSubjectPath = academicPath(result.institution.code, offering.code, period, {
       subject_code: safeSlug,
     });
     const shareParams = new URLSearchParams();
@@ -97,7 +99,7 @@ export async function generateMetadata({ params, searchParams }) {
       institution: result.institution,
       parentUniversity,
       offering,
-      semesterNumber: semester,
+      semesterNumber: period,
       subject,
       safeSlug,
       isEligible,
@@ -134,7 +136,8 @@ function SubjectArchiveSkeleton() {
   );
 }
 
-async function SubjectArchiveContent({ institution, offering, subject, semesterNumber, aiEnabled }) {
+async function SubjectArchiveContent({ institution, offering, subject, period, aiEnabled }) {
+  const semesterNumber = period.semester_number;
   const [paperResult, parentUniversity] = await Promise.all([
     subjectPapers(institution.id, offering.id, subject.id),
     institution.institution_type === 'affiliated_college'
@@ -156,7 +159,8 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
     institution_code: institution.code,
     offering_id: offering.id,
     offering_code: offering.code,
-    semester_number: Number(semesterNumber),
+    semester_number: semesterNumber,
+    period,
   }));
 
   const uniRecord = parentUniversity || institution;
@@ -170,8 +174,10 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
     shortName: searchProgramLabel(offering),
   };
 
-  const safeSlug = safeSubjectSlug(offering, semesterNumber, subject);
-  const featuredVideo = getFeaturedVideo(institution.code, offering.code, Number(semesterNumber), safeSlug);
+  const safeSlug = safeSubjectSlug(offering, period, subject);
+  const featuredVideo = period.statsKey === semesterNumber
+    ? getFeaturedVideo(institution.code, offering.code, semesterNumber, safeSlug)
+    : null;
   const isEligible =
     Boolean(safeSlug) &&
     paperResult.status === 200 && paperResult.papers.length > 0;
@@ -186,7 +192,7 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
         institution,
         parentUniversity,
         offering,
-        semesterNumber,
+        semesterNumber: period,
         subject,
         safeSlug,
           isEligible,
@@ -201,14 +207,14 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
           <BreadcrumbData
             institution={institution}
             offering={offering}
-            semester={semesterNumber}
+            semester={period}
             subject={subject}
             parent={parentUniversity}
           />
           <CollectionPageData
-            name={`${subjectLabel} \u00b7 Semester ${Number(semesterNumber)} ${offeringName}`}
+            name={`${subjectLabel} \u00b7 ${period.name} ${offeringName}`}
             description={collectionMeta?.description}
-            path={academicPath(institution.code, offering.code, semesterNumber, {
+            path={academicPath(institution.code, offering.code, period, {
               subject_code: safeSlug,
             })}
           />
@@ -219,7 +225,8 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
         uniRecord={uniRecord}
         collegeRecord={collegeRecord}
         courseRecord={courseRecord}
-        selectedSemester={`Semester ${semesterNumber}`}
+        selectedSemester={period.name}
+        period={period}
         semesterNumber={Number(semesterNumber)}
         selectedSubject={subject.subject_name}
         allPapers={papersWithNav}
@@ -239,13 +246,15 @@ export default async function SubjectPapersPage({ params }) {
     institution: institutionCode,
     offering: offeringCode,
     semester: semesterNumber,
+    scheme,
     subject: subjectCode,
   } = await params;
   // 1. Validate institution, offering, and subject BEFORE Suspense so invalid URLs return real HTTP 404.
   const { institution, offerings, error: instError } = await getInstitutionOfferingSemesterSubjects(
     institutionCode,
     offeringCode,
-    semesterNumber
+    semesterNumber,
+    scheme
   );
   if (instError || !institution) {
     notFound();
@@ -256,7 +265,8 @@ export default async function SubjectPapersPage({ params }) {
     notFound();
   }
 
-  const subject = findSubject(offering, semesterNumber, subjectCode);
+  const period = resolveAcademicPeriod(offering, semesterNumber, scheme);
+  const subject = findSubject(offering, period, subjectCode);
 
   if (!subject) {
     notFound();
@@ -268,7 +278,7 @@ export default async function SubjectPapersPage({ params }) {
         institution={institution}
         offering={offering}
         subject={subject}
-        semesterNumber={semesterNumber}
+        period={period}
         aiEnabled={flags.ai_paper_intelligence}
       />
     </React.Suspense>

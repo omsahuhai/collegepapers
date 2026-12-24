@@ -18,6 +18,7 @@ export default function SubjectSelector({
   courseRecord,
   selectedSemester,
   semesterNumber = null,
+  period = null,
   subjects,
   showShell = true,
   hrefBuilder = null,
@@ -35,6 +36,7 @@ export default function SubjectSelector({
     courseRecord,
     selectedSemester,
     semesterNumber,
+    period,
   });
   const backUrl = getBackUrl({
     university,
@@ -43,6 +45,7 @@ export default function SubjectSelector({
     courseRecord,
     selectedSemester,
     semesterNumber,
+    period,
   });
   const activeInstCode = collegeRecord?.code || uniRecord?.code || university;
   const semSeg = semesterNumber != null ? String(semesterNumber) : String(selectedSemester).replace(/\D+/g, '');
@@ -91,7 +94,7 @@ export default function SubjectSelector({
                 ? `${code || t('subject.fallbackWord')}${sub.is_local ? t('subject.localElective') : ''}`
                 : t('subject.subtitleFallback');
             const safeSlug = isObj
-              ? safeSubjectSlug({ subjects: normalizedSubjects }, semSeg, sub)
+              ? safeSubjectSlug({ subjects: normalizedSubjects }, period || semSeg, sub)
               : null;
             const fallbackSlug =
               (code && code !== '.' && code !== '..' ? code : null) ||
@@ -101,7 +104,7 @@ export default function SubjectSelector({
             const href = hrefBuilder
               ? hrefBuilder(sub)
               : subSlug
-                ? `/institutions/${activeInstCode}/${courseRecord.code}/${semSeg}/${subSlug}`
+                ? `/institutions/${activeInstCode}/${courseRecord.code}/${period?.routeKey || semSeg}/${subSlug}`
                 : '#';
             return (
               <SelectorList
