@@ -1,6 +1,6 @@
 # PRSU academic scheme integration — implementation plan
 
-**Status: In progress — Phase 2 verified on 24 December 2026.**
+**Status: In progress — Phase 3 verified on 24 December 2026.**
 
 Research and planning checkpoint: 22 December 2026. The analysis is based on the recorded production release at `9148dfd`, the corresponding source and migrations, the project handover and the verified [PRSU academic scheme research](../prsu/README.md). Production and development must be re-audited before execution. Implementation is on the single feature branch `codex/prsu-academic-schemes`. The production gate remains Step 20.
 
@@ -229,26 +229,26 @@ The current database has two fixed categories, Semester Exam and Internal Exams.
 
 #### Step 07 — Reconcile BCA and BCom
 
-- [ ] Compare current records with official PRSU syllabi.
-- [ ] Correct framework attributes where evidence confirms applicability.
-- [ ] Review existing admission-batch ranges.
-- [ ] Preserve existing scheme, semester, subject and paper UUIDs wherever possible.
-- [ ] Review semesters VII and VIII against approved programme-specific curricula.
+- [x] Compare current records with official PRSU syllabi.
+- [x] Correct framework attributes where evidence confirms applicability.
+- [x] Review existing admission-batch ranges.
+- [x] Preserve existing scheme, semester, subject and paper UUIDs wherever possible.
+- [x] Review semesters VII and VIII against approved programme-specific curricula.
 
 #### Step 08 — Support historical scheme transitions
 
-- [ ] Reuse the existing `offering_scheme_adoptions` relationship.
+- [x] Reuse the existing `offering_scheme_adoptions` relationship.
 
 | Programme | Scheme | Admission batches |
 |---|---|---|
 | BSc | Legacy Annual | Verified historical range |
 | BSc | NEP FYUGP | Verified newer range |
 
-- [ ] Preserve the database's existing protection against overlapping batch adoptions within an offering.
-- [ ] Keep historical papers discoverable after admissions to their scheme have ended.
-- [ ] If different curricula genuinely apply to the same admission batch within one offering, confirm the institutional rule before changing the adoption constraint.
+- [x] Preserve the database's existing protection against overlapping batch adoptions within an offering.
+- [x] Keep historical papers discoverable after admissions to their scheme have ended.
+- [x] If different curricula genuinely apply to the same admission batch within one offering, confirm the institutional rule before changing the adoption constraint.
 
-**Verification gate:** Existing papers retain correct academic identity and historical schemes remain discoverable.
+**Verified:** The local reconciliation preserves all academic identities and historical visibility, and pins numeric routes to the original scheme. The [manifest](../prsu/catalogue-manifest.md) records unresolved cohort and subject facts. No new college adoption was inferred.
 
 ### Phase 4 — Scheme-aware navigation and SEO
 

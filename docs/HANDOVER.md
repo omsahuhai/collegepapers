@@ -1,8 +1,8 @@
 # CollegePapers handover
 
-## PRSU feature branch — Phase 2
+## PRSU feature branch — Phase 3
 
-The [schema review](database-v2/SCHEMA_REVIEW.md) lists five local migrations. The disposable PGlite checks exercised the original academic and visibility triggers and new constraints. The fixture omits the unchanged btree_gist exclusion constraints and managed-service internals. Run the full disposable Supabase fixture before release. Both hosted databases remain at the baseline below.
+The [schema review](database-v2/SCHEMA_REVIEW.md) lists seven local migrations. The disposable PGlite checks exercised the original academic and visibility triggers and new constraints. The fixture omits the unchanged btree_gist exclusion constraints and managed-service internals. Run the full disposable Supabase fixture before release. Both hosted databases remain at the baseline below.
 
 ## PRSU implementation baseline — 24 December 2026
 

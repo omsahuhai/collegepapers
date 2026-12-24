@@ -17,6 +17,9 @@ The [implementation plan](../architecture/06-prsu-academic-schemes-implementatio
 - `20261224130956` extends the exam enum. `20261224131008` adds Annual Exam and Coursework Exam and validates external exams against periods. The enum must commit before its values are used. Existing internal assessment and visibility guards remain active.
 - `20261224131039` adds nullable `course_category` to shared and local subjects. Explicit category labels are normalized. Credits, subject types and identifiers are preserved.
 
+- `20261224132635` adds evidence to the reviewed PRSU BCA and BCom 2024 frameworks, leaving the conflicting 2020 Development record for review.
+- `20261224132712` designates an original adoption for existing numerical URLs. The migration stops if an existing offering has multiple distinct schemes. A partial unique index prevents multiple legacy designations per offering. New adoptions default to explicit scheme URLs.
+
 The triggers use private, invoker-rights functions with browser execution revoked. No new tables or browser grants are required. Only public citations belong in the new scheme fields. Verify the enum labels separately from the schema digest during deployment.
 
 

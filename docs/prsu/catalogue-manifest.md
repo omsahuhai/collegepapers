@@ -14,6 +14,12 @@ Reviewed 24 December 2026 against the [source register](sources-and-conflicts.md
 
 These are stored values. In particular, the BCA adoption window requires independent college evidence before any change. The two BCom records use different UUIDs. Preserve both environments' own relationships. A 2026 examination date does not establish an admission year. The 20-credit values on some subjects require syllabus review before any correction. An empty credit field means unknown or inapplicable.
 
+## Reconciliation decisions
+
+The 2024 BCA and BCom scheme-level evidence comes from U1, U2, S1 and U5. Revised Reg. 221 Appendix IV confirms the eight-semester framework and the fourth-year options. The actual semester VII and VIII subject grids and local adoption windows require programme-specific verification. The candidate migration sets only framework attributes and citations for exact 2024 records with empty evidence. Development's BCom scheme starts in 2020 and remains unverified. Independent review of the 2020–23 coverage is required before changing that date.
+
+The 2024–25 [BCom course structure](https://glspgcr.in/newsData/Report181.COM%20NEP%202020.pdf#page=1) lists the same titles under both COSC core and COGE elective codes. U5 lists COGE codes in the BCom timetable. This supports retaining the existing COSC identifiers and checking each printed paper individually. Do not merge core and elective entries on name alone. U5 also corroborates BCA semester I codes CASC-01, CASC-02T and CASC-03T. The full BCA and BCom course-level credit audit remains **UNVERIFIED**.
+
 ## Programme-level evidence
 
 References are IDs in the [source register](sources-and-conflicts.md). Dates describe the evidence, and an issue date alone does not establish a cohort. Only the verified scope in each row can be used for a real record. All other details are **UNVERIFIED** until confirmed by the corresponding syllabus, notice or institutional adoption.
