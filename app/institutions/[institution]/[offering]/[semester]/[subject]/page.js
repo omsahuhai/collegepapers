@@ -4,6 +4,7 @@ import Header from '@/components/Header';
 import PaperArchive from '@/components/funnel/PaperArchive';
 import FeaturedVideo from '@/components/funnel/FeaturedVideo';
 import { getFeaturedVideo } from '@/lib/featured-videos';
+import { getStudyMaterials } from '@/lib/study-materials.mjs';
 import {
   getInstitutionOfferingSemesterSubjects,
   resolveParentUniversityForInstitution,
@@ -222,6 +223,7 @@ async function SubjectArchiveContent({ institution, offering, subject, semesterN
         selectedSemester={`Semester ${semesterNumber}`}
         semesterNumber={Number(semesterNumber)}
         selectedSubject={subject.subject_name}
+        studyMaterials={getStudyMaterials(subject.id)}
         allPapers={papersWithNav}
         examTypes={examTypes}
         years={years}

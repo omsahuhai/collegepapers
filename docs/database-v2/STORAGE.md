@@ -1,5 +1,9 @@
 # Storage Architecture & Conventions
 
+## Public study materials
+
+The Production `study-materials` bucket holds public PDFs with a 5 MiB limit per file. The four PRSU BCA Semester 3 Software Engineering files are under `prsu/bca/cbcs-2024/semester-3/casc-07/`. The archive links to the same public assets from Preview and Production. Update the subject mapping in `lib/study-materials.mjs` when publishing new resources. Keep these files outside the private paper upload and examination workflows.
+
 ## Main/ATKT branch contract (Development expand phase)
 
 New uploads use `question-papers/{authority}/{program}/{scheme}/semester-{n}/{subject}/{exam-category}/{main|atkt}/{session}.pdf` or `{session}/{assessment}.pdf` for internal exams. The variant is required in the upload intent and retained by finalization; it participates in both destination and deterministic reservation ID. Same-variant academic duplicates (including existing older paths) and identical PDF bytes remain blocked. Atomic service-only finalization serializes commits for the same cleaned checksum. Existing objects retain their exact paths and UUIDs. Student downloads check publication and academic relevance without candidate categories, sign for 60 seconds, retain Main attachment filenames and suffix `_ATKT` for distinct ATKT papers. Legacy eligibility rows are written temporarily for rollback only. These rules apply to the feature candidate; earlier examples below describe historical storage keys and former eligibility.
