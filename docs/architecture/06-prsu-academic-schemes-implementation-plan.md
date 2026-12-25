@@ -1,6 +1,6 @@
 # PRSU academic scheme integration — implementation plan
 
-**Status: In progress — Phase 7 verified on 24 December 2026.**
+**Status: In progress — Development deployed and verified on 25 December 2026. Founder testing pending.**
 
 Research and planning checkpoint: 22 December 2026. The analysis is based on the recorded production release at `9148dfd`, the corresponding source and migrations, the project handover and the verified [PRSU academic scheme research](../prsu/README.md). Production and development must be re-audited before execution. Implementation is on the single feature branch `codex/prsu-academic-schemes`. The production gate remains Step 20.
 
@@ -359,23 +359,24 @@ New curricula can use explicit scheme paths. These examples are proposed URL pat
 | Same university paper across affiliated colleges | Correct academic visibility |
 | Mobile and desktop | Usable navigation with no unnecessary steps |
 
-- [ ] Run focused tests after every phase.
-- [ ] Run the complete applicable unit, integration, browser and SEO test suites.
-- [ ] Follow [testing and real-data safety](../runbooks/testing-and-real-data-safety.md); use disposable fixtures for mutation tests.
+- [x] Run focused tests after every phase.
+- [x] Run the complete applicable unit, integration, browser and SEO test suites.
+- [x] Follow [testing and real-data safety](../runbooks/testing-and-real-data-safety.md); use disposable fixtures for mutation tests.
 
-**Verification gate:** All acceptance scenarios and regression checks pass, with evidence recorded.
+**Verification:** Lint, build, 286 unit tests, 333 existing and 26 multi-scheme HTTP checks, 29 partition checks, 12 flag and failure checks, desktop and mobile navigation and the [disposable Supabase fixture](https://github.com/omsahuhai/collegepapers/actions/runs/51599816983) passed. The fixture exercised annual and coursework publishing and downloads. See the [handover](../HANDOVER.md) for hosted evidence. The programme-specific examples in the matrix are acceptance targets, with some curricula still awaiting verified offerings and papers.
 
 ### Phase 9 — Development and production release
 
 #### Step 19 — Development deployment
 
-- [ ] Work on a dedicated feature branch.
-- [ ] Rehearse migrations in an isolated fixture database.
-- [ ] Apply verified changes to Development.
-- [ ] Deploy to `dev.collegepapers.site`.
-- [ ] Complete functional verification and founder testing.
+- [x] Work on a dedicated feature branch.
+- [x] Rehearse migrations in an isolated fixture database.
+- [x] Apply verified changes to Development.
+- [x] Deploy to `dev.collegepapers.site`.
+- [x] Verify the hosted candidate and protected access.
+- [ ] Complete founder testing.
 
-**Verification gate:** Exact Development candidate has passed verification and is available for founder review.
+**Verified:** [Development release](https://github.com/omsahuhai/collegepapers/actions/runs/51600321296) passed. Founder testing remains open. Step 20 requires separate production approval.
 
 #### Step 20 — Production preparation and release
 
