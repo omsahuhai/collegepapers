@@ -32,9 +32,20 @@ jobs:
           DEPLOY_ENVIRONMENT: development
           SUPABASE_PROJECT_REF: ${{ vars.DEV_SUPABASE_PROJECT_REF }}
           DATABASE_URL: ${{ secrets.DEV_DATABASE_URL }}
-      - name: Reconcile development schema for the SEO-only release candidate
+      - name: Check out the reviewed Development migration history for candidate verification
+        if: github.ref == 'refs/heads/codex/seo-hotfix-production'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: 94b123a9ab2687c4efdd61b12d44287eb50db523
+          path: reviewed-development
+          persist-credentials: false
+          sparse-checkout: supabase/migrations
+      - name: Reconcile Development schema for the release candidate
         if: github.ref == 'refs/heads/codex/seo-hotfix-production'
         run: |
+          # The isolated candidate excludes unreleased PRSU migrations. Use the
+          # pinned Development history only for the read-only ledger comparison.
+          cp -n reviewed-development/supabase/migrations/*.sql supabase/migrations/
           migration_check=$(python3 .github/scripts/migrate-environment.py)
           printf '%s\n' "$migration_check"
           grep -Fx 'Pending migrations: none' <<< "$migration_check"

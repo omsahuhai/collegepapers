@@ -4,10 +4,10 @@
   "environments": {
     "development": {
       "project_ref": "ezbssbftfoxedcgshpjn",
-      "migration_head": "20261220075330",
-      "sha256": "79ecd795977e19abc3991bea31a37bbf42e2cd229da9505a36d0f916fe52bc23",
-      "object_count": 878,
-      "verified_on": "2026-12-20"
+      "migration_head": "20261224135142",
+      "sha256": "41cc312a9c3a1c7ba06ddcb4fcc1ca3a9dd1c3a515284437f19c6d3d14a08f2f",
+      "object_count": 903,
+      "verified_on": "2026-12-25"
     },
     "production": {
       "project_ref": "inwwoxirmmmhtjpdeflm",

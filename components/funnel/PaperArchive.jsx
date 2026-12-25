@@ -6,6 +6,7 @@ import Header from '../Header';
 import Footer from '../Footer';
 import PaperRow from '../PaperRow';
 import PapersFilterBar from '../PapersFilterBar';
+import StudyMaterials from './StudyMaterials';
 import BackButton from '../BackButton';
 import BreadcrumbNav from '../BreadcrumbNav';
 import { getBreadcrumbSteps, getBackUrl } from '../../lib/navigation';
@@ -29,6 +30,7 @@ export default function PaperArchive({
   titleOverride = null,
   kickerOverride = null,
   summaryText = null,
+  studyMaterials = [],
   topSlot = null,
   bottomSlot = null,
 }) {
@@ -62,6 +64,7 @@ export default function PaperArchive({
         </div>
 
         {summaryText && <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', marginBottom: '1rem' }}>{summaryText}</p>}
+        {studyMaterials.length > 0 && <StudyMaterials files={studyMaterials} />}
         <PapersFilterBar examTypes={examTypes} years={years} />
         {topSlot}
         <p aria-live="polite" style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1rem' }}>
