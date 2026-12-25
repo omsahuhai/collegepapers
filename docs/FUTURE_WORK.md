@@ -1,5 +1,9 @@
 # CollegePapers future work
 
+## PRSU academic schemes
+
+The [Development release](HANDOVER.md) is ready for founder testing. Review the [catalogue manifest](prsu/catalogue-manifest.md) for the disputed 2020 BCom start, college adoption dates and outstanding syllabus evidence. The [implementation plan](architecture/06-prsu-academic-schemes-implementation-plan.md) requires separate Production approval. Keep the Development schema baseline current before the next deployment.
+
 ## Main/ATKT archive release boundary
 
 See the [implementation plan](architecture/05-main-atkt-implementation-plan.md). The feature branch implements explicit Main/ATKT paper variants, grouped archive, independent exam/year filters and category-independent academic visibility. Development expand migration and its verified eight-paper backfill have been applied. Production code/SQL, final non-null enforcement when writers are migrated, and removal of legacy schema/compatibility writer must follow the approved production and recovery gates. Finalized-paper variant correction is a separate scoped decision; historical analytics data is preserved. Broad analytics instrumentation and AI comparison changes remain deferred.

@@ -1,12 +1,18 @@
 # CollegePapers handover
 
+## PRSU Development release — verified 25 December 2026
+
+[PR #33](https://github.com/omsahuhai/collegepapers/pull/33) merged to develop at `94b123a9ab2687c4efdd61b12d44287eb50db523`. The [protected Development workflow](https://github.com/omsahuhai/collegepapers/actions/runs/51600321296) applied all eight migrations and verified the [Development site](https://dev.collegepapers.site/) on READY deployment `dpl_ES3YHhsRmsCwjzc75VR1aC75ky1h`. Anonymous requests to the homepage, paper API and sitemap returned 401 with noindex and private no-store headers. Production remains at `78a41f3`. Founder testing and separate Production approval are pending.
+
+Development `ezbssbftfoxedcgshpjn` has 45 ledger entries through `20261224135142`. Its 903-object digest matches the workflow and the reviewed Development baseline. The 25 December read-only check matched all eight paper IDs, stored checksums, publication states, academic references and linked objects against the pre-migration snapshot. All eight are visible to SAGEMMC. The catalogue has eight schemes, 60 periods, 34 subjects, two offerings and two pinned original adoptions. The 2020 BCom record remains unverified. New programme structures are available to administrators. Student discovery depends on verified institutional offerings and published papers.
+
 ## PRSU feature branch — Phase 8 verification
 
-[Draft PR #33](https://github.com/omsahuhai/collegepapers/pull/33) targets Development. The separate local rehearsals model the 37 Production and eight Development paper records and academic relations with synthetic Storage paths. They preserve all 45 identities and 90 institution/paper visibility comparisons. They do not substitute for a hosted migration or a backup. Review the [catalogue manifest](prsu/catalogue-manifest.md) before applying the candidate. Obtain separate approval before hosted migrations.
+[PR #33](https://github.com/omsahuhai/collegepapers/pull/33) targets Development. The separate local rehearsals model the 37 Production and eight Development paper records and academic relations with synthetic Storage paths. They preserve all 45 identities and 90 institution/paper visibility comparisons. They do not substitute for a hosted migration or a backup. Review the [catalogue manifest](prsu/catalogue-manifest.md) before applying the candidate. Obtain separate approval before hosted migrations.
 
 ## PRSU feature branch — Phase 7
 
-The [catalogue manifest](prsu/catalogue-manifest.md) covers the verified programme records and the 25 MSc Environmental Science options in the candidate. The eight local migrations are pending hosted review. The [plan](architecture/06-prsu-academic-schemes-implementation-plan.md) records the outstanding full fixture and deployment gates. Admin navigation now disambiguates same-number periods by scheme, and AI labels use the actual academic period while the worker remains paused.
+The [catalogue manifest](prsu/catalogue-manifest.md) covers the verified programme records and the 25 MSc Environmental Science options in the candidate. This checkpoint predates the Development migration. The [plan](architecture/06-prsu-academic-schemes-implementation-plan.md) records the outstanding full fixture and deployment gates. Admin navigation now disambiguates same-number periods by scheme, and AI labels use the actual academic period while the worker remains paused.
 
 ## PRSU feature branch — Phase 5
 
@@ -26,7 +32,7 @@ The [PRSU plan](architecture/06-prsu-academic-schemes-implementation-plan.md) ru
 
 Read-only Supabase checks matched the reviewed 878-object schema digest and migration head `20261220075330` in both projects (43 Production and 37 Development ledger entries). Production has 37 published Main papers and 37 linked objects. Development has eight published Main papers and eight linked objects. All 45 paper relationships were consistent. The 37 public downloads and eight archived Development PDFs matched their recorded SHA-256 values. Production has 39 unique sitemap URLs covering all 25 paper-bearing subject archives. A compact share, its legacy prefixed equivalent and the BCA Environmental Studies archive returned HTTP 200.
 
-The [classification manifest](prsu/catalogue-manifest.md) records the different BCom identities and BSc coverage by environment. Treat Development as real data. Use disposable fixtures for mutation tests. The latest baseline takes precedence over the historical checkpoints below.
+The [classification manifest](prsu/catalogue-manifest.md) records the different BCom identities and BSc coverage by environment. Treat Development as real data. Use disposable fixtures for mutation tests. The 25 December release above supersedes this pre-migration snapshot.
 
 
 ## Main/ATKT feature branch — Development only (2026-12-20)
