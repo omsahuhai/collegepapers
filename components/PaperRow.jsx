@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import styles from '../styles/components/paper.module.css';
 import { paperArchiveTitle } from '../lib/paper-archive-state';
+import { getAnswerBook } from '../lib/study-materials.mjs';
 import { useBookmarks } from '../hooks/useBookmarks';
 import { sharePaperLink } from '../lib/share.js';
 import ExamIntelligenceModal from './ExamIntelligenceModal';
@@ -109,6 +110,7 @@ export default function PaperRow({ paper, aiEnabled = false, highlighted = false
 
   const downloadUrl = paper.download_url || `/api/download?id=${paper.id}&institution=${paper.institution_id}`;
   const saved = isSaved(paper.id);
+  const answerBook = getAnswerBook(paper.id);
 
   const handleToggleSave = (e) => {
     if (!saved) {
@@ -152,7 +154,7 @@ export default function PaperRow({ paper, aiEnabled = false, highlighted = false
           <h3 className={styles.subjectName}>{paper.paper_variant === 'atkt' && <span className={styles.atktBadge}>ATKT</span>}{paperArchiveTitle(paper)}</h3>
           <div className={styles.metaContainer}>
             {paper.subject_code && <span className={styles.codeBadge}>{paper.subject_code}</span>}
-            {paper.examination_session && <span className={styles.metaTag}>{paper.examination_session}</span>}
+            {answerBook && <span className={styles.metaTag}>{answerBook.examCode}</span>}
             {paper.file_size_bytes > 0 && (
               <span className={styles.metaTag}>{formatBytesLocalized(paper.file_size_bytes, language)}</span>
             )}
@@ -207,8 +209,13 @@ export default function PaperRow({ paper, aiEnabled = false, highlighted = false
             <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
-            {t('paper.download')}
+            {t(answerBook ? 'paper.questionPaper' : 'paper.download')}
           </a>
+          {answerBook && (
+            <a href={answerBook.href} className={`${styles.downloadButton} ${styles.answerBook}`} download>
+              {t('paper.answerBook')}
+            </a>
+          )}
         </div>
       </div>
 

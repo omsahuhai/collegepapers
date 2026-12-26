@@ -2,6 +2,8 @@
 
 ## Public study materials
 
+The model answer book for PRSU BCA Semester 3 Software Engineering, Dec-Jan 2026-27, A-2510, is a public PDF in `study-materials` under `prsu/bca/cbcs-2024/semester-3/casc-07/dec-jan-2026-27/a-2510-answer-book.pdf`. The exact paper ID in `lib/study-materials.mjs` links it to the Main exam card. The question paper uses the existing private download route. The answer book has its own public share URL and attachment link.
+
 The Production `study-materials` bucket holds public PDFs with a 5 MiB limit per file. The four PRSU BCA Semester 3 Software Engineering files are under `prsu/bca/cbcs-2024/semester-3/casc-07/`. The archive links to the same public assets from Preview and Production. Update the subject mapping in `lib/study-materials.mjs` when publishing new resources. Keep these files outside the private paper upload and examination workflows.
 
 ## Main/ATKT branch contract (Development expand phase)

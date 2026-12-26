@@ -14,8 +14,8 @@ test('archive renders every paper by default in exam order and newest-first with
   const groups = groupArchivePapers(papers);
   assert.deepEqual(groups.map(group => group.label), ['CIA 1', 'CIA 2', 'Semester Exam']);
   assert.deepEqual(groups.flatMap(group => group.papers.map(paper => paper.id)), ['cia1-2026', 'cia1-2024', 'cia2-2025', 'sem-main', 'sem-atkt']);
-  assert.equal(paperArchiveTitle(papers[0]), 'Environmental Studies CIA - 1 2024');
-  assert.equal(paperArchiveTitle(papers.at(-1)), 'Environmental Studies Semester Exam 2025');
+  assert.equal(paperArchiveTitle(papers[0]), 'CIA - 1 2024');
+  assert.equal(paperArchiveTitle(papers.at(-1)), 'Nov-Dec 2025');
   assert.equal(formatExamLabel('Custom assessment'), 'Custom assessment');
 });
 
