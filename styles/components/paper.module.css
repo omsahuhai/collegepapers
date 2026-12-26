@@ -1,5 +1,7 @@
 .paperRow {
   display: flex;
+  flex-wrap: wrap;
+  row-gap: 1rem;
   align-items: center;
   justify-content: space-between;
   background: var(--surface-card);
@@ -22,7 +24,8 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  flex: 1;
+  flex: 1 1 12rem;
+  min-width: 0;
   padding-right: 1.5rem;
 }
 
@@ -65,9 +68,10 @@
 
 .actionsGroup {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.65rem;
-  flex-shrink: 0;
+  max-width: 100%;
 }
 
 .iconBtn {
@@ -149,6 +153,12 @@
   box-shadow: var(--shadow-glow);
 }
 
+.answerBook {
+  background: var(--surface-elevated);
+  border-color: var(--text-accent);
+  color: var(--text-accent);
+}
+
 .downloadButton:active {
   transform: translateY(0);
 }
@@ -167,6 +177,7 @@
     border-radius: 18px;
   }
   .details {
+    flex-basis: auto;
     padding-right: 0;
   }
   .actionsGroup {
